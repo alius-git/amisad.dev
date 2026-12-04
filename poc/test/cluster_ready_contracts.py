@@ -337,10 +337,12 @@ class RealNodePortHttp(unittest.TestCase):
                 self.assertLess(elapsed, 3)
 
     def test_connection_refusal_has_bounded_retries(self):
+        # A closed port refuses connections. A bound socket without a
+        # listener can time out on macOS.
         with socket.socket() as reserved:
             reserved.bind(('127.0.0.1', 0))
             port = reserved.getsockname()[1]
-            result, elapsed = self.probe(port)
+        result, elapsed = self.probe(port)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('last curl exit: 7', result.stderr)
         self.assertLess(elapsed, 3)

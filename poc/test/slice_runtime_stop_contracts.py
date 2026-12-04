@@ -104,6 +104,17 @@ class StopSliceRuntime(unittest.TestCase):
                         'the fixture instance must be visible to pgrep -x slice-runtime')
         return pid
 
+    def start_shell_instance(self, setup=''):
+        # Darwin reports a script's interpreter as the process name. Run an
+        # executable named slice-runtime so the real exact-name lookup works.
+        binary = self.root / 'bin' / 'slice-runtime'
+        shutil.copy2(BASH, binary)
+        ready = self.root / 'ready'
+        command = setup + '\n: > "$1"\nwhile :; do sleep 0.1; done'
+        pid = self.start(binary, '-c', command, 'fixture', ready.as_posix())
+        self.assertTrue(wait_until(ready.is_file), 'the fixture must install its signal handlers before stopping')
+        return pid
+
     def stop(self, helpers, target='', *ssh_options, timeout=20):
         call = ' '.join(['amisad_stop_slice_runtime', repr(target) if target else "''", *ssh_options])
         return subprocess.run([BASH, '-c', f'export PATH="$PWD/bin:$PATH"; . {helpers.as_posix()!r}; {call}'],
@@ -129,9 +140,7 @@ class StopSliceRuntime(unittest.TestCase):
         self.assertEqual(named_instances(), [])
 
     def test_slow_exit_is_waited_for_rather_than_raced(self):
-        script = write_command(self.root, 'slice-runtime',
-                               'trap "sleep 1; exit 0" TERM\nwhile :; do sleep 0.1; done')
-        pid = self.start(script)
+        pid = self.start_shell_instance('trap "sleep 1; exit 0" TERM')
         started = time.monotonic()
         result = self.stop(self.helpers())
         elapsed = time.monotonic() - started
@@ -141,8 +150,7 @@ class StopSliceRuntime(unittest.TestCase):
         self.assertNotIn('SIGKILL', result.stdout)
 
     def test_instance_ignoring_sigterm_is_killed_and_reported(self):
-        script = write_command(self.root, 'slice-runtime', "trap '' TERM\nwhile :; do sleep 0.1; done")
-        pid = self.start(script)
+        pid = self.start_shell_instance("trap '' TERM")
         result = self.stop(self.helpers(term_ticks=3))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(alive(pid))
@@ -167,8 +175,7 @@ class StopSliceRuntime(unittest.TestCase):
                       'n=$#; i=0\nfor a in "$@"; do i=$((i+1)); [ "$i" -lt "$n" ] && printf "%s\\n" "$a"; done '
                       f'> {recorded.as_posix()!r}\n'
                       'exec bash -c "${!#}"')
-        script = write_command(self.root, 'slice-runtime', 'while :; do sleep 0.1; done')
-        pid = self.start(script)
+        pid = self.start_shell_instance()
         result = self.stop(self.helpers(), 'amisad-edge-a-admin@192.0.2.10',
                            '-i', '"$HOME/.ssh/amisad-demo-key"', '-o', 'StrictHostKeyChecking=accept-new')
         self.assertEqual(result.returncode, 0, result.stderr)
