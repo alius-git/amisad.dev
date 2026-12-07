@@ -95,7 +95,7 @@ captured ids -- driving one demo from two browsers splits the state.
   `POST /v1/needs` with 403 `participation revoked` whenever the newest consent
   entry for her pseudonymous subject is a revoke. The consent ledger is durable
   PostgreSQL, so a revoke left behind by an earlier run (s003.silence's pause,
-  s010.certification's corpus seeding) would refuse her very first step. Each
+  s010.certification's corpus seeding) would refuse her first step. Each
   scenario script seeds the same grants with `buyer-client resume` before it
   asserts anything; this is the console's equivalent. Only revoked grants are
   repaired, so the grant -> revoke -> re-grant history s003 puts on screen

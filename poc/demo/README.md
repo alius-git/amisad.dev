@@ -32,7 +32,7 @@ notebook; both servers serve the file at `/common/scenario-script.js`.
 The `STEPS` array is in presentation order. On each step, `persona` names who
 acts; `needs` lists the notebook ids the step consumes, so a console holds the
 step until they are captured; and `refusal` marks a step whose pass is a 4xx
-from the platform. `touches` names the data-view boxes the step can actually
+from the platform. `touches` names the data-view boxes the step can
 change: the data window fast-polls exactly those and stamps them with who
 caused the change, and a step that only reads touches nothing. The lists are
 deliberately conservative, since a box that changes without a hint is still
