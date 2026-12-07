@@ -133,7 +133,7 @@ narrative holds without them.
   still work; only the password display is lost.
 - **The laptop cannot reach `http://<host ip>:8091/`** -- confirm the banner
   lists the host IP. If it does and the laptop still times out, it is the host
-  firewall: rerun without `-SkipFirewall`, or open inbound TCP 8091 manually.
+  firewall: re-run without `-SkipFirewall`, or open inbound TCP 8091 manually.
 - **Every buyer step returns 403 `participation revoked`** -- the console
   re-grants Maya's signup consents at load and reports it in the header; a
   `bad` note there means the coordinator refused, so check `/api/topology` and
