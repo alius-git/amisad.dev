@@ -2,11 +2,11 @@
   "schema": "yuruna.sbom-inventory/v1",
   "generator": "tools/Sync-Sbom.py",
   "name": "amisad.dev",
-  "sourceInputsSha256": "9099858c052a4f2e2e1ebb71dd7f75959abfb780b73ef0058f3429762c9e7959",
+  "sourceInputsSha256": "601a8411c40853c95a86ce46fb126a268bbfc089bf5864d9c3a07631b53dccd1",
   "sourceFiles": {
     ".gitattributes": "35e0569ee4c3522d2b8d5a604a0bc3d86fb63abb7a7b4e6c2dda56624e4fc1db",
     ".gitignore": "06fed03f8ea5580fe49ec391fa6ef43935090193a347207acd856816b2d2c1e1",
-    "AGENTS.md": "899218c0ce2d7144aa3d5852606d982cb17aa97a63860653263270fbb0dd92c7",
+    "AGENTS.md": "89fe62c0f76c4aaf89b24abc5e007955b24fa026da0335a9d18bb7698f352f9e",
     "CHANGELOG.md": "e085bd208a7ab53270bf0b6bd377396c44fedd5c6ee295d4a68119215165c3bc",
     "CLAUDE.md": "cf5bfc36262f054c8c51d4170a9052be7e931fbb199eb38c21689c9f93268c00",
     "LICENSE.md": "78959bcccd8dbd121b3316f0d8ea6c0d85b2e6efbbac699c6fa55043f5e6e10c",
