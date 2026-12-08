@@ -143,7 +143,7 @@ independent without per-scenario VMs. Hostnames are set with the framework's
 ```
 [0] cleanup        remove every amisad lab VM (current and legacy names)
                       and any leftover test-* VMs with their storage dirs;
-                      delete a demo private key found in the status
+                      delete a demo private key found in the host
                       service's served tree; resolve the
                       stash service (pinned or discovered), verify /healthz,
                       and publish the address -- no stash, no run.
@@ -160,7 +160,7 @@ independent without per-scenario VMs. Hostnames are set with the framework's
                       maya/elena/tom/priya/marcel/kai/pat/alex/sam/dana/ingrid
                       and generate the core->edge demo keypair INSIDE this
                       VM -> snapshot amisad-core.
-[4] both edges started; each reports its IP to the status service.
+[4] both edges started; each reports its IP to the host service.
 [4b] the PUBLIC half of amisad-core's demo key is written into both edges'
                       authorized_keys over the harness SSH channel, and
                       amisad-core's login to each is proved.
@@ -190,7 +190,7 @@ pwsh poc/build/run-tests.ps1 -NoConfigGate
 ```
 
 `run-tests.ps1` removes every amisad lab VM and leftover `test-*` VM
-(enforcing the clean start), deletes a demo key found in the status service's
+(enforcing the clean start), deletes a demo key found in the host service's
 served tree, resolves the stash service and stops at once if
 none answers (see [one-time setup](#one-time-setup) step 4), builds the
 topology, hands the edges amisad-core's public demo key (see
@@ -207,7 +207,7 @@ is painting. For unattended runs, opt into the framework's virtual display once
 otherwise keep an active console/RDP session on the host during provisioning.
 
 **Repo delivery.** Guests fetch `/yuruna-project-archive.tar.gz` from the host
-status service. It archives HEAD of the framework's `<RepoRoot>/project` clone,
+host service. It archives HEAD of the framework's `<RepoRoot>/project` clone,
 with `poc/`, `test/`, and the rest of the project at the archive root. The
 runner populates that clone from `repositories.projectUrl`; uncommitted edits
 are excluded. Both the [compile script](test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh)
@@ -292,7 +292,7 @@ listener offers HTTP only, so there is no transport to prefer.
 
 | Input | Script | Variable in the launch command | Where the host gets it |
 | --- | --- | --- | --- |
-| Project tarball | compile, deploy | `AMISAD_PROJECT_ARCHIVE_SHA256` | `${ext:digest.GetArchiveSha256(project)}`: the status service is asked for the tarball over loopback and the bytes it answers are hashed. |
+| Project tarball | compile, deploy | `AMISAD_PROJECT_ARCHIVE_SHA256` | `${ext:digest.GetArchiveSha256(project)}`: the host service is asked for the tarball over loopback and the bytes it answers are hashed. |
 | `poc/db/schema.sql` | db | `AMISAD_SCHEMA_SHA256` | `${ext:digest.GetFileSha256(project/poc/db/schema.sql)}`: the file the service serves. |
 | Stash binaries tarball | deploy | `AMISAD_BINARIES_SHA256` | `${ext:digest.GetPublishedSha256(amisad-binaries)}`: right after the build uploads, the compile sequence's `callExtension` step asks the **build VM** for the SHA-256 of the file it built, over the harness SSH channel. |
 
@@ -418,7 +418,7 @@ foreign build.
 2. Append the sequence name to the `$Scenarios` registry in
    `poc/build/run-tests.ps1`.
 3. Both edges are started by the driver and stay live; resolve either from
-   its status-service IP report (see the s004 script).
+   its host-service IP report (see the s004 script).
 4. Update [usernames.md](usernames.md) and this file if the pattern changes.
 
 ## Focused recovery and packaging checks

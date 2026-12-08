@@ -62,7 +62,7 @@ if ($YurunaRoot) {
 $vmNames = 'amisad-core', 'amisad-edge-a', 'amisad-edge-b'
 
 # VM IP resolution: explicit param -> the host driver's guest report -> the
-# status service's handoff file (the edges' boot-time IP reporter posts
+# host service's handoff file (the edges' boot-time IP reporter posts
 # <hostname>.ip.txt there).
 if (-not $CoreIp) { $CoreIp = Resolve-VmIp -Name 'amisad-core' -YurunaRoot $YurunaRoot }
 if (-not $EdgeAIp) { $EdgeAIp = Resolve-VmIp -Name 'amisad-edge-a' -YurunaRoot $YurunaRoot }

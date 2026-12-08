@@ -100,7 +100,7 @@ class VerificationHelper(Contract):
 
     def test_failed_host_refresh_stops_fetching_and_preserves_the_reason(self):
         with tempfile.TemporaryDirectory() as directory:
-            Path(directory, 'host.env').write_text('YURUNA_STATUS_SERVICE_IP=192.0.2.1\nYURUNA_STATUS_SERVICE_PORT=8080\n')
+            Path(directory, 'host.env').write_text('YURUNA_HOST_SERVICE_IP=192.0.2.1\nYURUNA_HOST_SERVICE_PORT=8080\n')
             Path(directory, 'locate.sh').write_text('#!/bin/bash\necho "fixture resolver refused" >&2\nexit 9\n')
             helper = function_text(COMPILE, 'amisad_host_fetch').replace('/etc/yuruna/host.env', './host.env').replace(
                 '/usr/local/lib/yuruna/yuruna-host-locate.sh', './locate.sh')
@@ -113,11 +113,11 @@ class VerificationHelper(Contract):
 
     def edge_lookup(self, directory, locate_body, getent_body='return 2'):
         """Run amisad_edge_addr against a fixture host.env, locator and wget."""
-        Path(directory, 'host.env').write_text('YURUNA_STATUS_SERVICE_IP=192.0.2.1\nYURUNA_STATUS_SERVICE_PORT=8080\n')
+        Path(directory, 'host.env').write_text('YURUNA_HOST_SERVICE_IP=192.0.2.1\nYURUNA_HOST_SERVICE_PORT=8080\n')
         Path(directory, 'locate.sh').write_text('#!/bin/bash\n' + locate_body + '\n')
         helper = function_text(HELPERS, 'amisad_edge_addr').replace('/etc/yuruna/host.env', './host.env').replace(
             '/usr/local/lib/yuruna/yuruna-host-locate.sh', './locate.sh')
-        return run_bash('chmod +x ./locate.sh\n. ./host.env\nexport YURUNA_STATUS_SERVICE_IP YURUNA_STATUS_SERVICE_PORT\n'
+        return run_bash('chmod +x ./locate.sh\n. ./host.env\nexport YURUNA_HOST_SERVICE_IP YURUNA_HOST_SERVICE_PORT\n'
                         + helper + '\n'
                         'getent() { ' + getent_body + '; }\n'
                         'wget() { local a; for a in "$@"; do case "$a" in http://*) echo "$a" >> attempts;; esac; done; '
@@ -129,7 +129,7 @@ class VerificationHelper(Contract):
         # goes to the address the script started with and fails, the locator
         # rewrites host.env, and the second fetch reaches the host.
         with tempfile.TemporaryDirectory() as directory:
-            result = self.edge_lookup(directory, "printf 'YURUNA_STATUS_SERVICE_IP=192.0.2.9\\nYURUNA_STATUS_SERVICE_PORT=8080\\n' > ./host.env")
+            result = self.edge_lookup(directory, "printf 'YURUNA_HOST_SERVICE_IP=192.0.2.9\\nYURUNA_HOST_SERVICE_PORT=8080\\n' > ./host.env")
             self.assertIn('rc=0 ip=[192.168.122.50]', result.stdout)
             self.assertIn('refreshing the host coordinates and retrying', result.stderr)
             self.assertEqual(Path(directory, 'attempts').read_text().splitlines(),

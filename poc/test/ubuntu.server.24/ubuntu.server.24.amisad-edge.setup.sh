@@ -10,13 +10,13 @@ if [ -r /etc/yuruna/host.env ]; then
     # shellcheck disable=SC1091
     . /etc/yuruna/host.env
 fi
-if [ -z "${YURUNA_STATUS_SERVICE_IP:-}" ] || [ -z "${YURUNA_STATUS_SERVICE_PORT:-}" ]; then
-    echo "no host.env - cannot locate the host status service" >&2
+if [ -z "${YURUNA_HOST_SERVICE_IP:-}" ] || [ -z "${YURUNA_HOST_SERVICE_PORT:-}" ]; then
+    echo "no host.env - cannot locate the host service" >&2
     exit 2
 fi
 
 echo "== boot-time IP reporter =="
-# Posts this VM's IP to the status service's log-upload sink at every boot (and
+# Posts this VM's IP to the host service's log-upload sink at every boot (and
 # now), so vm-core resolves the edge without DNS: GET /log/handoff/<hostname>.ip.txt
 sudo tee /usr/local/lib/amisad-ip-report.sh >/dev/null <<'EOS'
 #!/bin/bash
@@ -31,9 +31,9 @@ for _ in $(seq 1 30); do
         . /etc/yuruna/host.env
     fi
     ip=$(hostname -I | awk '{print $1}')
-    if [ -n "$ip" ] && [ -n "${YURUNA_STATUS_SERVICE_IP:-}" ] && [ -n "${YURUNA_STATUS_SERVICE_PORT:-}" ]; then
+    if [ -n "$ip" ] && [ -n "${YURUNA_HOST_SERVICE_IP:-}" ] && [ -n "${YURUNA_HOST_SERVICE_PORT:-}" ]; then
         curl -fsS --noproxy '*' --connect-timeout 5 --max-time 15 -X PUT --data "$ip" \
-            "http://${YURUNA_STATUS_SERVICE_IP}:${YURUNA_STATUS_SERVICE_PORT}/log-upload/handoff/$(hostname).ip.txt" && exit 0
+            "http://${YURUNA_HOST_SERVICE_IP}:${YURUNA_HOST_SERVICE_PORT}/log-upload/handoff/$(hostname).ip.txt" && exit 0
     fi
     sleep 5
 done
@@ -44,7 +44,7 @@ sudo chmod 755 /usr/local/lib/amisad-ip-report.sh
 sudo tee /etc/systemd/system/amisad-ip-report.service >/dev/null <<'EOS'
 # --- REGION: [Unit]
 [Unit]
-Description=Report this edge VM's IP to the Yuruna status service
+Description=Report this edge VM's IP to the Yuruna host service
 Wants=network-online.target
 After=network-online.target
 

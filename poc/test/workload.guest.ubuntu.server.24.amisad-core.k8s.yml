@@ -40,7 +40,7 @@ workload:
     description: "Wait for the node to be Ready"
 
   # The schema runs as the postgres superuser, so its SHA-256 rides in the launch
-  # command (hashed by the host at step time from the file the status service
+  # command (hashed by the host at step time from the file the host service
   # serves) and the script verifies the download before psql reads it. See
   # poc/test.md "Verified nested downloads".
   - action: sshFetchAndExecute

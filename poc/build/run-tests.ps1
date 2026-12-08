@@ -122,7 +122,7 @@ if (-not $storage.allowed) { Write-Error "Topology storage admission refused: $(
 # the private half never leaves it and only the public half is handed to the
 # edges, after both exist (see [4b] below and poc/usernames.md). A host that ran
 # an older version of this driver holds a pair under test/status/handoff, which
-# the status service serves to the whole LAN; it is deleted and said so.
+# the host service serves to the whole LAN; it is deleted and said so.
 foreach ($line in (Remove-LegacyDemoKey -YurunaRoot $YurunaRoot -Confirm:$false)) { Write-Warning $line }
 
 # --- REGION: Resolve stash service

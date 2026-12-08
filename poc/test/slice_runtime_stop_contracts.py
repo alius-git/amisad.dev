@@ -269,7 +269,7 @@ class StartSliceRuntime(unittest.TestCase):
         self.directory.cleanup()
 
     def host_env(self):
-        (self.root / 'host.env').write_text('YURUNA_STATUS_SERVICE_IP=192.0.2.1\nYURUNA_STATUS_SERVICE_PORT=8080\n')
+        (self.root / 'host.env').write_text('YURUNA_HOST_SERVICE_IP=192.0.2.1\nYURUNA_HOST_SERVICE_PORT=8080\n')
 
     def run_case(self, script, **env):
         text = HELPERS.read_text()
@@ -315,7 +315,7 @@ class StartSliceRuntime(unittest.TestCase):
         self.assertIn('slice-runtime at http://198.51.100.7:8080\nSLICE_EP=http://198.51.100.7:8080\n', result.stdout)
         self.assertEqual(self.calls('pgrep', 'pkill', 'slice-runtime'), [], 'nothing runs on this VM')
 
-    def test_explicit_edge_host_wins_over_the_status_service(self):
+    def test_explicit_edge_host_wins_over_the_host_service(self):
         self.host_env()
         target = 'amisad-edge-a-admin@192.0.2.10'
         result = self.run_case('amisad_start_slice_runtime http://L http://R',

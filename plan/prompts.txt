@@ -233,7 +233,7 @@ All previous VMs have been stopped and deleted, and there is no executing runner
 
 Change the implementation so that "amisad.build" becomes an independent build VM used only to build binaries, which are then transferred to the amisad.s001.fulfillment, which starts from the minimally updated ubuntu.server.24, only adding runtime dependencies, as needed.
 
-Create a mechanism to transfer binaries across the guest through the host, likely packing those and posting to the status server from the build host, and then retrieving from the other guest runtime host.
+Create a mechanism to transfer binaries across the guest through the host, likely packing those and posting to the host service from the build host, and then retrieving from the other guest runtime host.
 
 Anticipate this mechanism will also be used for amisad.s002.fitting. Implement that scenario 002, deciding it is best implemented as a new VM or as an added scenario to the same VM already implementing scenario 001.
 

@@ -73,28 +73,28 @@ ending in `amisad-demo`: a re-run replaces it instead of appending, so a rotated
 key invalidates the previous one. The edges cannot be given the key when they are
 provisioned, because they are built before vm-core exists.
 
-**Why the status service is not the channel.** The status service answers every
+**Why the host service is not the channel.** The host service answers every
 machine that can reach its port, so a file it serves is readable by the whole LAN:
 a design that parks the private key where guests can download it publishes the
 key, and a "trusted lab LAN" does not bound who can read a served file. So nothing
-here creates, copies or serves a private key under a directory the status service
+here creates, copies or serves a private key under a directory the host service
 serves (`test/status`, its `runtime/` and `log/` mounts, or the
 checkout it serves as `yuruna-repo/`), and the framework's listener also refuses
 private-key file names wherever they sit. The public key is not secret and travels over SSH. The edges' IP reports
-(`<hostname>.ip.txt` under the status service's `log/handoff/`, which is how vm-core
+(`<hostname>.ip.txt` under the host service's `log/handoff/`, which is how vm-core
 resolves them without DNS) are also not secret and travel by
 that route.
 
 **Rotation (operator).** A host that ran an older version of this lab generated
 the pair under `test/status/handoff/` and had the guests download both halves
-from the status service, so it may have served the private key to the LAN: treat
+from the host service, so it may have served the private key to the LAN: treat
 it as exposed. `Initialize-Lab.ps1` and
 `run-tests.ps1` delete `test/status/handoff/amisad-demo-key` and its `.pub` when they
 find them and say so, and every VM built from then on trusts a new key. A
 long-lived VM built earlier still trusts the old one: rebuild it, or remove the
 `authorized_keys` line ending in `amisad-demo`
 (`sed -i '/ amisad-demo$/d' ~/.ssh/authorized_keys`) and let the driver add the new
-one. Restart the host's status service too, so a listener started before the
+one. Restart the host's host service too, so a listener started before the
 framework refused key names is not left running.
 
 ---

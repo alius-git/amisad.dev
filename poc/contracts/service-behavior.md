@@ -262,7 +262,7 @@ the edge VMs.
 - `amisad_edge_addr` prints an edge's address, or nothing, and returns 0
   either way: the caller decides what an unresolved edge means. `getent`
   answers first, because vm-core resolves the edge without the host when it
-  can. Otherwise the address comes from the handoff file the host's status
+  can. Otherwise the address comes from the handoff file the host's host
   service serves. The host can take a new address while a scenario runs, when
   its DHCP lease expires and the server hands it another, and the coordinates
   in the environment are the ones the host had when the script started, so a

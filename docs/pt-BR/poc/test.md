@@ -157,7 +157,7 @@ os cenários independentes sem VMs por cenário. Os nomes dos hospedeiros são d
 ```
 [0] cleanup        remove every amisad lab VM (current and legacy names)
                       and any leftover test-* VMs with their storage dirs;
-                      delete a demo private key found in the status
+                      delete a demo private key found in the host
                       service's served tree; resolve the
                       stash service (pinned or discovered), verify /healthz,
                       and publish the address -- no stash, no run.
@@ -174,7 +174,7 @@ os cenários independentes sem VMs por cenário. Os nomes dos hospedeiros são d
                       maya/elena/tom/priya/marcel/kai/pat/alex/sam/dana/ingrid
                       and generate the core->edge demo keypair INSIDE this
                       VM -> snapshot amisad-core.
-[4] both edges started; each reports its IP to the status service.
+[4] both edges started; each reports its IP to the host service.
 [4b] the PUBLIC half of amisad-core's demo key is written into both edges'
                       authorized_keys over the harness SSH channel, and
                       amisad-core's login to each is proved.
@@ -207,7 +207,7 @@ pwsh poc/build/run-tests.ps1 -NoConfigGate
 
 `run-tests.ps1` remove todas as VMs de laboratório amisad e as VMs `test-*` remanescentes
 (para garantir um início limpo), exclui uma chave de demonstração encontrada na árvore servida pelo
-status service, resolve o endereço do stash service e interrompe a execução imediatamente se
+host service, resolve o endereço do stash service e interrompe a execução imediatamente se
 nenhum responder (veja a etapa 4 da [configuração inicial](#one-time-setup)), monta a
 topologia, entrega aos nós de borda a chave pública de demonstração do amisad-core (veja
 [usernames.md](usernames.md#core-edge-access)) e executa, em ordem, cada cenário de seu
@@ -223,7 +223,7 @@ está sendo renderizada. Para execuções sem supervisão, habilite uma vez a te
 caso contrário, mantenha uma sessão ativa de console/RDP no hospedeiro durante o provisionamento.
 
 **Entrega do repositório.** Os convidados baixam `/yuruna-project-archive.tar.gz` do
-status service do hospedeiro. Ele arquiva o HEAD do clone `<RepoRoot>/project` do framework,
+host service do hospedeiro. Ele arquiva o HEAD do clone `<RepoRoot>/project` do framework,
 com `poc/`, `test/` e o restante do projeto na raiz do arquivo. O
 executor preenche esse clone a partir de `repositories.projectUrl`; edições sem commit
 são excluídas. Tanto o [script de compilação](../../../poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh)
@@ -299,7 +299,7 @@ insere no comando de inicialização, por SSH, nunca contra um valor trazido pel
 download. Isso protege o script iniciado, mas não o que ele baixa
 depois. Os scripts de convidado daqui baixam mais conteúdo -- um arquivo tar do projeto que extraem e
 compilam, um arquivo SQL que executam como o superusuário `postgres`, um arquivo tar de binários que
-transformam em imagens executadas como root -- pelo HTTP sem criptografia dos status service e stash service, em que
+transformam em imagens executadas como root -- pelo HTTP sem criptografia dos host service e stash service, em que
 quem responde à requisição determina os bytes. Portanto, cada uma dessas entradas é verificada
 contra um SHA-256 incluído no **mesmo comando de inicialização** (o `command:` da
 etapa `sshFetchAndExecute`), calculado no hospedeiro durante a etapa e **antes** de a entrada
@@ -308,7 +308,7 @@ oferece apenas HTTP, portanto não há outro transporte a preferir.
 
 | Entrada | Script | Variável no comando de inicialização | De onde o hospedeiro a obtém |
 | --- | --- | --- | --- |
-| Arquivo tar do projeto | compile, deploy | `AMISAD_PROJECT_ARCHIVE_SHA256` | `${ext:digest.GetArchiveSha256(project)}`: o arquivo tar é solicitado ao status service por loopback, e os bytes da resposta são submetidos ao hash. |
+| Arquivo tar do projeto | compile, deploy | `AMISAD_PROJECT_ARCHIVE_SHA256` | `${ext:digest.GetArchiveSha256(project)}`: o arquivo tar é solicitado ao host service por loopback, e os bytes da resposta são submetidos ao hash. |
 | `poc/db/schema.sql` | db | `AMISAD_SCHEMA_SHA256` | `${ext:digest.GetFileSha256(project/poc/db/schema.sql)}`: o arquivo servido pelo serviço. |
 | Arquivo tar dos binários do stash | deploy | `AMISAD_BINARIES_SHA256` | `${ext:digest.GetPublishedSha256(amisad-binaries)}`: logo após a compilação enviar os binários, a etapa `callExtension` da sequência de compilação solicita à **VM de compilação** o SHA-256 do arquivo que ela criou, pelo canal SSH do harness. |
 
@@ -441,7 +441,7 @@ de outra arquitetura.
 2. Acrescente o nome da sequência ao registro `$Scenarios` em
    `poc/build/run-tests.ps1`.
 3. Os dois nós de borda são iniciados pelo orquestrador e permanecem em execução; resolva o endereço de qualquer um
-   pelo relatório de IP enviado ao serviço de status (veja o script s004).
+   pelo relatório de IP enviado ao serviço do hospedeiro (veja o script s004).
 4. Atualize [usernames.md](usernames.md) e este arquivo se o padrão mudar.
 
 <a id="focused-recovery-and-packaging-checks"></a>

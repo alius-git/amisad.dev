@@ -6,14 +6,15 @@
       "source": "poc/test.md",
       "locale": "pt-BR",
       "translated": "docs/pt-BR/poc/test.md",
-      "sourceHash": "16f72e31ece08de85cfbfe96954907616d92e144370976020aef4453cdf92fbd"
+      "sourceHash": "a0f114ebd3910f1904abb4d07863348d4d72a6e40f385883df89a26559550169",
+      "origin": "machine"
     },
     {
       "repo": "amisad.dev",
       "source": "poc/usernames.md",
       "locale": "pt-BR",
       "translated": "docs/pt-BR/poc/usernames.md",
-      "sourceHash": "61189a90e396a116c179f5462f9ec0067f70f54e74fdfa2523f42590d429bfdc",
+      "sourceHash": "a9f477459f5d87bed31221563481391ddc4bcb0b0b38121c15f069a30bf4f0a7",
       "origin": "machine"
     }
   ]

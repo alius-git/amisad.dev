@@ -681,12 +681,12 @@ function Save-AmisAdEdgeAddressEvidence {
 function Remove-LegacyDemoKey {
     <#
     .SYNOPSIS
-        Delete a core->edge demo key that an earlier lab run left in the status
+        Delete a core->edge demo key that an earlier lab run left in the host
         service's served tree.
     .DESCRIPTION
         See https://yuruna.link/42010605-00ab.
     .PARAMETER YurunaRoot
-        Yuruna framework checkout whose status service served the file.
+        Yuruna framework checkout whose host service served the file.
     .OUTPUTS
         [string[]] progress lines to print; empty when nothing was found.
     #>
@@ -701,7 +701,7 @@ function Remove-LegacyDemoKey {
         if (-not (Test-Path -LiteralPath $path)) { continue }
         if (-not $PSCmdlet.ShouldProcess($path, 'Delete the legacy served demo key')) { continue }
         Remove-Item -LiteralPath $path -Force
-        $lines.Add("Removed the legacy demo key file '$path'. That directory is served to the whole LAN by the status service, so treat the key as exposed: a long-lived VM that still trusts it must be rebuilt, or have its authorized_keys line ending in 'amisad-demo' removed.")
+        $lines.Add("Removed the legacy demo key file '$path'. That directory is served to the whole LAN by the host service, so treat the key as exposed: a long-lived VM that still trusts it must be rebuilt, or have its authorized_keys line ending in 'amisad-demo' removed.")
     }
     if ((Test-Path -LiteralPath $handoff -PathType Container) -and -not (Get-ChildItem -LiteralPath $handoff -Force)) {
         if ($PSCmdlet.ShouldProcess($handoff, 'Remove the empty legacy hand-off directory')) {

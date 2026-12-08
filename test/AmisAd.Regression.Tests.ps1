@@ -1913,7 +1913,7 @@ Describe 'AmisAd edge address evidence' {
 # Keeping the private key out of every served tree is a property of the whole
 # repository, not of one function, so it is held by reading the sources: a later
 # edit that brings the old shape back (a key made on the host, a key fetched from
-# the status service) fails here before it reaches a lab.
+# the host service) fails here before it reaches a lab.
 Describe 'AmisAd key handling policy' {
     BeforeAll {
         $script:Sources = @(Get-ChildItem -LiteralPath $script:RepoRoot -Recurse -File -Include '*.ps1', '*.psm1', '*.sh', '*.yml', '*.py', '*.cjs' |

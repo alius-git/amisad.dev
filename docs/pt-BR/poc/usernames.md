@@ -88,23 +88,23 @@ a substitui em vez de acrescentar outra, de modo que a rotação da chave
 invalida a anterior. As bordas não podem receber a chave durante o
 provisionamento, pois são criadas antes de vm-core existir.
 
-**Por que o serviço de status não é o canal.** O serviço de status responde a
+**Por que o serviço do hospedeiro não é o canal.** O serviço do hospedeiro responde a
 qualquer máquina que alcance sua porta, portanto um arquivo servido por ele
 pode ser lido por toda a LAN: um projeto que coloca a chave privada onde os
 convidados podem baixá-la publica essa chave, e uma LAN de laboratório
 considerada confiável não limita quem pode ler um arquivo servido. Por isso,
 nada aqui cria, copia ou serve uma chave privada sob um diretório servido pelo
-serviço de status (`test/status`, suas montagens `runtime/` e `log/`, ou o
+serviço do hospedeiro (`test/status`, suas montagens `runtime/` e `log/`, ou o
 checkout servido como `yuruna-repo/`), e o listener do framework também
 recusa nomes de arquivos de chave privada, onde quer que estejam. A chave
 pública não é secreta e trafega por SSH. Os relatórios de IP das bordas
-(`<hostname>.ip.txt` em `log/handoff/` do serviço de status, usados
+(`<hostname>.ip.txt` em `log/handoff/` do serviço do hospedeiro, usados
 por vm-core para localizar as bordas sem DNS) também não são secretos e
 trafegam por essa rota.
 
 **Rotação (operador).** Um hospedeiro que executou uma versão anterior deste
 laboratório gerou o par em `test/status/handoff/` e fez os convidados
-baixarem ambas as metades pelo serviço de status, portanto pode ter servido
+baixarem ambas as metades pelo serviço do hospedeiro, portanto pode ter servido
 a chave privada para a LAN: trate-a como exposta. `Initialize-Lab.ps1`
 e `run-tests.ps1` excluem `test/status/handoff/amisad-demo-key` e seu
 `.pub` quando os encontram e informam a exclusão; toda VM criada a partir
@@ -112,7 +112,7 @@ de então confia em uma chave nova. Uma VM persistente criada antes ainda
 confia na antiga: reconstrua-a ou remova a linha de `authorized_keys`
 terminada em `amisad-demo`
 (`sed -i '/ amisad-demo$/d' ~/.ssh/authorized_keys`) e deixe o controlador
-adicionar a nova. Reinicie também o serviço de status do hospedeiro, para
+adicionar a nova. Reinicie também o serviço do hospedeiro, para
 que não permaneça em execução um listener iniciado antes de o framework
 passar a recusar nomes de chaves.
 

@@ -26,7 +26,7 @@ if [ -r /etc/yuruna/host.env ]; then
     # shellcheck disable=SC1091
     . /etc/yuruna/host.env
 fi
-if [ -z "${YURUNA_STATUS_SERVICE_IP:-}" ]; then
+if [ -z "${YURUNA_HOST_SERVICE_IP:-}" ]; then
     echo "no host.env - cannot resolve the edges" >&2
     exit 2
 fi

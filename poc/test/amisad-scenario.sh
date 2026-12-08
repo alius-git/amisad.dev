@@ -53,10 +53,10 @@ amisad_edge_addr() { # <edge-vm-name>
             fi
         fi
         ip=$(wget --no-proxy --timeout=10 --tries=2 -qO- \
-            "http://${YURUNA_STATUS_SERVICE_IP}:${YURUNA_STATUS_SERVICE_PORT}/log/handoff/${edge}.ip.txt" 2>/dev/null || true)
+            "http://${YURUNA_HOST_SERVICE_IP}:${YURUNA_HOST_SERVICE_PORT}/log/handoff/${edge}.ip.txt" 2>/dev/null || true)
         if [ -n "$ip" ]; then printf '%s' "$ip"; return 0; fi
         if [ "$attempt" -eq 1 ]; then
-            echo "edge '${edge}' handoff fetch from ${YURUNA_STATUS_SERVICE_IP}:${YURUNA_STATUS_SERVICE_PORT} failed; refreshing the host coordinates and retrying." >&2
+            echo "edge '${edge}' handoff fetch from ${YURUNA_HOST_SERVICE_IP}:${YURUNA_HOST_SERVICE_PORT} failed; refreshing the host coordinates and retrying." >&2
         fi
     done
     return 0
@@ -161,7 +161,7 @@ amisad_wait_slice_runtime() { # <endpoint>
 # refusal below has to end the scenario with exit 4.
 amisad_start_slice_runtime() { # <ledger-url> <resource-url> [region]
     local ledger="$1" resource="$2" region="${3:-}" edge_host edge_ip node_ip
-    # Resolve the edge from its boot-time IP report on the status service; an
+    # Resolve the edge from its boot-time IP report on the host service; an
     # explicit EDGE_HOST env wins.
     if [ -r /etc/yuruna/host.env ]; then
         # shellcheck disable=SC1091
@@ -169,7 +169,7 @@ amisad_start_slice_runtime() { # <ledger-url> <resource-url> [region]
     fi
     edge_host="${EDGE_HOST:-}"
     # See https://yuruna.link/4220a755-0019
-    if [ -z "$edge_host" ] && [ -n "${YURUNA_STATUS_SERVICE_IP:-}" ]; then
+    if [ -z "$edge_host" ] && [ -n "${YURUNA_HOST_SERVICE_IP:-}" ]; then
         edge_ip=$(amisad_edge_addr amisad-edge-a)
         if [ -n "$edge_ip" ]; then edge_host="amisad-edge-a-admin@${edge_ip}"; fi
     fi

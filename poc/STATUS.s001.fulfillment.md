@@ -257,7 +257,7 @@ automatically if it appears.
 - **Auth vault**: `amisad-pat` (operator-owned key) holds the PAT for the
   production GitHub-clone path; lab mode doesn't need it.
 - **Guest source (lab mode)**: guest fetches
-  `/yuruna-repo/project-poc.tar.gz` from the host status service;
+  `/yuruna-repo/project-poc.tar.gz` from the host service;
   `poc/build/serve-local.ps1` republishes from HEAD after every commit
   (currently published).
 - **Sequences**: `build.amisad` pair + two chained baselines active; ten
@@ -269,7 +269,7 @@ automatically if it appears.
 The operator's own runner ran cycles 237-240 this morning (old project),
 was **paused at 13:02** and its outer loop **stopped ~13:59** -- before this
 session started. Removing `control.cycle-pause` did not revive it (outer
-loop is dead; only the status service still answers on 8080). Starting a
+loop is dead; only the host service still answers on 8080). Starting a
 new runner requires Hyper-V, hence Administrator.
 
 ## Changes made (committed locally to main, NOT pushed)

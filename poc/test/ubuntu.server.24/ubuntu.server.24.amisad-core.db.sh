@@ -10,8 +10,8 @@ if [ -r /etc/yuruna/host.env ]; then
     # shellcheck disable=SC1091
     . /etc/yuruna/host.env
 fi
-if [ -z "${YURUNA_STATUS_SERVICE_IP:-}" ] || [ -z "${YURUNA_STATUS_SERVICE_PORT:-}" ]; then
-    echo "no host.env - cannot locate the host status service" >&2
+if [ -z "${YURUNA_HOST_SERVICE_IP:-}" ] || [ -z "${YURUNA_HOST_SERVICE_PORT:-}" ]; then
+    echo "no host.env - cannot locate the host service" >&2
     exit 2
 fi
 
@@ -27,9 +27,9 @@ amisad_host_fetch() {
             # shellcheck disable=SC1091
             . /etc/yuruna/host.env
         fi
-        if [ -n "${YURUNA_STATUS_SERVICE_IP:-}" ] && [ -n "${YURUNA_STATUS_SERVICE_PORT:-}" ] && \
+        if [ -n "${YURUNA_HOST_SERVICE_IP:-}" ] && [ -n "${YURUNA_HOST_SERVICE_PORT:-}" ] && \
            wget --no-proxy --timeout=30 --tries=2 -qO "$dest" \
-                "http://${YURUNA_STATUS_SERVICE_IP}:${YURUNA_STATUS_SERVICE_PORT}/${path}"; then
+                "http://${YURUNA_HOST_SERVICE_IP}:${YURUNA_HOST_SERVICE_PORT}/${path}"; then
             return 0
         fi
         if [ "$attempt" -eq 1 ]; then
@@ -97,7 +97,7 @@ amisad_verify_download() {
         echo "!!   expected: ${expected}"
         echo "!!   actual:   ${actual:-<unreadable>}"
         echo "!!   The download was deleted. Either the bytes changed after the host hashed them (the"
-        echo "!!   clone moved, or something on the path answered instead of the status service) or"
+        echo "!!   clone moved, or something on the path answered instead of the host service) or"
         echo "!!   the host and this guest disagree about which input this is."
         echo ""
     } >&2

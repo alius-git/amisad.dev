@@ -115,7 +115,7 @@ if (Get-Command Initialize-HostDisplay -ErrorAction SilentlyContinue) {
 # --- REGION: Remove legacy demo key
 # The core->edge keypair is generated INSIDE vm-core and its private half never
 # leaves it (stage [6] moves only the public half). A host that ran an older
-# version of this lab holds a pair under test/status/handoff, which the status
+# version of this lab holds a pair under test/status/handoff, which the host
 # service serves to the whole LAN; it is deleted and said so.
 foreach ($line in (Remove-LegacyDemoKey -YurunaRoot $YurunaRoot -Confirm:$false)) { Write-Warning $line }
 

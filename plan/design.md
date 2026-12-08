@@ -26,7 +26,7 @@ Four VMs plus the dev host, all provisioned and driven by Yuruna, and a stash se
 
 | Node | Role |
 |------|------|
-| **Dev host** | Yuruna test runner, status service, VM provisioning (Hyper-V/KVM/UTM -- any supported host) |
+| **Dev host** | Yuruna test runner, host service, VM provisioning (Hyper-V/KVM/UTM -- any supported host) |
 | **Stash service** | A Yuruna stash service VM -- started on this host, shared by a pool, or at an address the operator states -- that carries the binaries tarball from vm-build to vm-core |
 | **vm-build** | Rust toolchain and Bazel: runs the Bazel gate and the tests, compiles the workspace once per run and uploads the binaries tarball to the stash service |
 | **vm-core** | Kubernetes cluster: the seven server-side application services, foundation services, PostgreSQL, NATS; no source build and no Rust toolchain |
