@@ -24,9 +24,9 @@
 .DESCRIPTION
     See https://yuruna.link/42010605-00b0.
 .PARAMETER YurunaRoot
-    Path to the Yuruna framework checkout that holds test/. Optional -- see
-    Resolve-YurunaRoot for the discovery order (the runner's
-    YURUNA_CONFIG_PATH makes it exact in-cycle).
+    Path to the Yuruna framework checkout that holds test/. Optional.
+    The runner exports YURUNA_ROOT for in-cycle discovery. See
+    Resolve-YurunaRoot for the rest of the discovery order.
 .EXAMPLE
     pwsh test/Clear-Lab.ps1
 .EXAMPLE

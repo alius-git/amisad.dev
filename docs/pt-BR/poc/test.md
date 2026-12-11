@@ -84,13 +84,22 @@ os arquivos de execução do Bazel nem a cadeia de ferramentas das imagens de co
 2. **Aponte o Yuruna para o AmisAd.** Na pasta `yuruna`:
 
    ```powershell
-   Copy-Item test/test.config.yml.template test/test.config.yml
+   pwsh test/Test-Config.ps1
    ```
 
-   Edite `test/test.config.yml`:
+   O comando cria `config/current/test.config.yml` a partir do modelo, com
+   acesso restrito ao proprietário. Edite a cópia atual.
+
    - `repositories.projectUrl`: `https://github.com/alius-git/amisad.dev.git`
      (ou o caminho de um clone local) -- as sequências são descobertas em `poc/test/`.
-   - `repositories.ghToken`: um PAT do GitHub com acesso de leitura (clone no hospedeiro).
+   - Se o clone no hospedeiro precisar de um PAT do GitHub com acesso de leitura,
+     execute estes comandos no hospedeiro e defina `repositories.ghToken` como
+     `vault:github-token`.
+
+     ```powershell
+     Import-Module ./test/extension/authentication/default.psm1
+     Set-Password -Username github-token -NewPassword (Read-Host -MaskInput 'GitHub PAT')
+     ```
    - O ciclo executa as sequências listadas em `test/test.runner.yml` deste repositório
      (`amisad.end-to-end`); `guestSequence` só é lido quando esse arquivo não resolve nenhum plano.
 

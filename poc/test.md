@@ -71,13 +71,21 @@ Bazel runfiles, or the pinned container image toolchain.
 2. **Point Yuruna at AmisAd.** From the `yuruna` folder:
 
    ```powershell
-   Copy-Item test/test.config.yml.template test/test.config.yml
+   pwsh test/Test-Config.ps1
    ```
 
-   Edit `test/test.config.yml`:
+   This creates `config/current/test.config.yml` from its template with
+   owner-only access. Edit the current copy.
+
    - `repositories.projectUrl`: `https://github.com/alius-git/amisad.dev.git`
      (or a local clone path) -- sequences are discovered under `poc/test/`.
-   - `repositories.ghToken`: a GitHub PAT with read access (host-side clone).
+   - For a host-side clone that needs a GitHub PAT with read access, run these
+     commands on the host and set `repositories.ghToken` to `vault:github-token`.
+
+     ```powershell
+     Import-Module ./test/extension/authentication/default.psm1
+     Set-Password -Username github-token -NewPassword (Read-Host -MaskInput 'GitHub PAT')
+     ```
    - The cycle runs the sequences listed in this repository's `test/test.runner.yml`
      (`amisad.end-to-end`); `guestSequence` is read only when that file resolves no plan.
 

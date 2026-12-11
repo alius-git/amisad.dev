@@ -24,7 +24,7 @@ Console logins on `amisad-core` ([usernames.md](usernames.md)):
 - **administrator**: `amisad-core-admin`
 
 Passwords are in the host vault,
-`<yuruna-root>/test/status/extension/authentication/vault.yml`.
+`<yuruna-root>/vault/current/vault.yml`.
 
 The last scenario's state is still live after a run -- you can inspect it, or
 re-arm below for a fresh walkthrough.
