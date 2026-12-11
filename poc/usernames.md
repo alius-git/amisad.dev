@@ -94,7 +94,7 @@ find them and say so, and every VM built from then on trusts a new key. A
 long-lived VM built earlier still trusts the old one: rebuild it, or remove the
 `authorized_keys` line ending in `amisad-demo`
 (`sed -i '/ amisad-demo$/d' ~/.ssh/authorized_keys`) and let the driver add the new
-one. Restart the host's host service too, so a listener started before the
+one. Restart the host service too, so a listener started before the
 framework refused key names is not left running.
 
 ---
