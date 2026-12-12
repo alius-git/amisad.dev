@@ -262,12 +262,10 @@ the edge VMs.
 - `amisad_edge_addr` prints an edge's address, or nothing, and returns 0
   either way: the caller decides what an unresolved edge means. `getent`
   answers first, because vm-core resolves the edge without the host when it
-  can. Otherwise the address comes from the host service's handoff file. The
-  host can take a new address while a scenario runs, when
-  its DHCP lease expires and the server hands it another, and the coordinates
-  in the environment are the ones the host had when the script started, so a
-  fetch that fails is retried once after the guest's own locator has refreshed
-  them.
+  can. Otherwise the address comes from the host service's handoff file.
+  When the host's DHCP lease expires during a scenario, the DHCP server can
+  assign it a new address. The environment holds the startup coordinates, so
+  after a failed fetch the guest's locator refreshes them before one retry.
 - The edge VMs are never restored between scenarios, so the previous
   scenario's slice-runtime is still running when the next one delivers its
   binary. pkill returns as soon as SIGTERM is sent, not when the process is
