@@ -179,6 +179,18 @@ to No, and a Yes counts only after the operator also types the confirmation
 word `CONFIRM`, or its translation in the operator's locale. Any other answer
 declines the action.
 
+## Keep host runtime files in the Yuruna roots
+
+Put framework-owned files on pool hosts and Syzygy hosts under the Yuruna
+checkout (normally `~/git/yuruna`) or `~/.yuruna`. Use those roots for new
+runtime data, logs, caches, VM artifacts and local SMB share backing directories.
+Windows may use the storage paths required by Hyper-V for VM files.
+
+Use the operating system's facilities for mount points and system configuration.
+NAS share data follows its configured network location. Keep host-specific
+private state inaccessible to VM and SMB service accounts. Inside a VM, the
+guest or the project being tested defines its own file layout.
+
 ## Preserve standalone execution contracts
 
 When a script is designed to run as a single downloaded or copied file, keep
