@@ -2,7 +2,7 @@
   "schema": "yuruna.sbom-inventory/v1",
   "generator": "tools/Sync-Sbom.py",
   "name": "amisad.dev",
-  "sourceInputsSha256": "a4562290f215eab80fb11b1c74033d1df9d184d6fd4d9604958cb155d24f737f",
+  "sourceInputsSha256": "5b0a8843208f388f903a8efa9ac41e5da10bc1ff5095eb1cfadc60d0557075e9",
   "sourceFiles": {
     ".gitattributes": "35e0569ee4c3522d2b8d5a604a0bc3d86fb63abb7a7b4e6c2dda56624e4fc1db",
     ".gitignore": "06fed03f8ea5580fe49ec391fa6ef43935090193a347207acd856816b2d2c1e1",
@@ -159,7 +159,7 @@
     "poc/contracts/openapi/resource-svc.yaml": "cb6938b90245349705c8fa9971c16f41aaa29df430550226bdf00b75d6917543",
     "poc/contracts/openapi/seller-svc.yaml": "3dad989a97f7abed9a31fb6ec41e2b4422fcc6fa4ca564fb66131afd7720dba6",
     "poc/contracts/openapi/slice-runtime.yaml": "70865f7dd25d494747c1035068d38a70a3a41ace959dd40a544c9e0e897b5a73",
-    "poc/contracts/service-behavior.md": "891f0e6ab9025484baa23865f100477218d0995112675d7ec661c85ea345548e",
+    "poc/contracts/service-behavior.md": "2ba8be0d82843dd00e24832ec83008f35eb7097b9adad3793f5ad35ceac1b775",
     "poc/db/schema.sql": "b79d72ae8a2cf193a39f6a9ec596f1a4d025f6007099b4269897bf89f838cb79",
     "poc/db/seed/s001.fulfillment.sql": "74dc16216613c722fd1669eaec398e65243d54d62c9199fbfa3042da042a0916",
     "poc/db/seed/s002.fitting.sql": "c8350095066c40e539fa79e447d74e13c6a7c63ad91d6522010ffdccbafc802f",
