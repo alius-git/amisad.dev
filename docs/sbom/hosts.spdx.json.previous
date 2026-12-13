@@ -3,7 +3,7 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "amisad.dev-hosts",
-  "documentNamespace": "https://github.com/alius-git/amisad.dev/sbom/hosts/a12edefb98c9dc74fba63e296d6660444291bb5dee193b4bee4fa93f2cc85cde",
+  "documentNamespace": "https://github.com/alius-git/amisad.dev/sbom/hosts/5628f75b515105676f0dbbf19360b82f2d9aa7282bc593c9616408eb101aafcc",
   "creationInfo": {
     "created": "2026-10-03T16:48:41Z",
     "creators": [
@@ -25,7 +25,7 @@
       "licenseDeclared": "LicenseRef-Yuruna",
       "copyrightText": "NOASSERTION",
       "supplier": "Organization: Alisson Sol et al.",
-      "comment": "Declared hosts inventory; source-inputs SHA256 a12edefb98c9dc74fba63e296d6660444291bb5dee193b4bee4fa93f2cc85cde. Not an installed-system scan.",
+      "comment": "Declared hosts inventory; source-inputs SHA256 5628f75b515105676f0dbbf19360b82f2d9aa7282bc593c9616408eb101aafcc. Not an installed-system scan.",
       "versionInfo": "2026.12.12"
     }
   ],

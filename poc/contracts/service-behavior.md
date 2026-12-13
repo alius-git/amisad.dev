@@ -264,8 +264,9 @@ the edge VMs.
   answers first, because vm-core resolves the edge without the host when it
   can. Otherwise the address comes from the host service's handoff file.
   When the host's DHCP lease expires during a scenario, the DHCP server can
-  assign it a new address. The environment holds the startup coordinates, so
-  after a failed fetch the guest's locator refreshes them before one retry.
+  assign it a new address. The environment holds the startup coordinates.
+  After a failed handoff fetch, the guest retries once if its locator succeeds,
+  reloading `/etc/yuruna/host.env` first when readable.
 - The edge VMs are never restored between scenarios, so the previous
   scenario's slice-runtime is still running when the next one delivers its
   binary. pkill returns as soon as SIGTERM is sent, not when the process is
