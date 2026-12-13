@@ -268,9 +268,17 @@ when the documented runner proves that the suite's inputs, toolchain and
 environment are unchanged since that pass; report how many suites it reused. A
 release runs every suite again and reuses no recorded pass.
 
+Keep every discovered fixture in the results and report all skips. Apply the
+skip limit for the host running the suite only to fixtures that host supports.
+Exclude a skip from the limit only when an explicit platform guard or host
+declaration shows that the fixture runs exclusively on other host types. A
+missing tool, unavailable service, insufficient privileges or an unexplained
+skip on a supported host counts against that host's limit. A baseline refresh
+must never turn exclusions for other hosts into spare allowance for this one.
+
 Never delete or weaken assertions, lower coverage baselines, disable gates or
-add skips just to obtain a passing result. Preserve documented platform skips;
-report unexpected skips, missing discovery/results and unavailable prerequisites.
+add skips just to obtain a passing result. Preserve documented platform skips.
+Report unexpected skips, missing discovery/results and unavailable prerequisites.
 If tests still fail (including pre-existing failures), cannot run, or clean code
 requires a decision beyond the task's scope, report the evidence and ask the
 operator for a human decision before declaring the work complete or proceeding
