@@ -28,7 +28,7 @@ paths:
       responses:
         "201": { description: "Match record (match_id, environment_id, offer, need_context) or shortlist (environment_id, shortlist, need_context) for manual policy" }
         "400": { description: "Bad envelope (aborted + destroyed attested), or a policy other than 'manual' (invalid_request; refused before an environment exists, nothing attested)" }
-        "404": { description: "No fitting offer for an auto-close need (executed + destroyed attested)" }
+        "404": { description: "No fitting offer for a need with automatic closing (executed + destroyed attested)" }
         "503": { description: "Armed isolation fault: aborted BEFORE the envelope is opened (aborted + destroyed attested with fault reason); body: status, environment_id, fault" }
   /v1/faults:
     post:

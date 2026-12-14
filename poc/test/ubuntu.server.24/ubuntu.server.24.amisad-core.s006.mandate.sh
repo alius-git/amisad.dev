@@ -36,7 +36,7 @@ amisad_curl -X POST "${SELLER}/v1/offers" \
 amisad_curl -X POST "${SELLER}/v1/offers" \
     -d '{"offer_id":"premium-vase-06","tenant":"elena-atelier","title":"Premium crystal vase","category":"housewares","region":"region-a","price_cents":18000,"deliver_by_days":10,"auto_close":false,"attributes":["premium"]}'
 
-echo "== Maya grants Pat a household-goods mandate (per-item cap 14000) =="
+echo "== Maya grants Pat a household-goods mandate (per-item limit 14000) =="
 target/release/buyer-client grant-mandate pat housewares 14000 | python3 -c "
 import sys, json
 m = json.load(sys.stdin)
@@ -53,18 +53,18 @@ assert len(p) == 1 and p[0]['category'] == 'housewares' and p[0]['per_item_cents
 print('ASSERT delegate workspace shows the principal OK')
 "
 
-echo "== Pat closes an in-scope under-cap match on his own authority =="
+echo "== Pat closes an in-scope match within the per-item limit on his own authority =="
 target/release/buyer-client delegate-need pat housewares 12000 | python3 -c "
 import sys, json
 r = json.load(sys.stdin)
 assert r['status'] == 'committed' and r['via'] == 'delegate', r
-print('ASSERT in-scope under-cap closes on delegate authority OK')
+print('ASSERT in-scope match within the per-item limit closes on delegate authority OK')
 "
-ATTEST_AFTER_UNDER=$(PSQL "SELECT count(*) FROM ledger.attestation_ledger")
+PSQL "SELECT count(*) FROM ledger.attestation_ledger" >/dev/null
 RESP=$(amisad_curl "${SELLER}/v1/orders")
 ORDERS_AFTER_UNDER=$(echo "$RESP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["count"])')
 
-echo "== TVP: Maya's activity trail carries dual attribution =="
+echo "== Target verification point: Maya's activity trail carries dual attribution =="
 target/release/buyer-client activity | python3 -c "
 import sys, json
 a = json.load(sys.stdin)['activity']
@@ -75,36 +75,36 @@ assert 'pat' not in json.dumps(a).lower() and 'maya' not in json.dumps(a).lower(
 print('ASSERT dual attribution on the activity trail OK')
 "
 
-echo "== Pat's over-cap match is HELD for Maya's approval =="
+echo "== Pat's match above the per-item limit is pending approval by Maya =="
 HELD=$(target/release/buyer-client delegate-need pat housewares 20000 premium)
 echo "$HELD" | python3 -c "
 import sys, json
 r = json.load(sys.stdin)
 assert r['status'] == 'held-for-approval' and 'handle' in r, r
-print('ASSERT over-cap held for approval OK')
+print('ASSERT match above the per-item limit pending approval OK')
 "
 HANDLE=$(echo "$HELD" | python3 -c 'import sys,json;print(json.load(sys.stdin)["handle"])')
-# TVP: the over-cap closing does NOT exist before the principal's approval.
+# Target verification point: closing above the per-item limit does NOT exist before the principal's approval.
 RESP=$(amisad_curl "${SELLER}/v1/orders")
 ORDERS_BEFORE_APPROVE=$(echo "$RESP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["count"])')
 if [ "$ORDERS_BEFORE_APPROVE" != "$ORDERS_AFTER_UNDER" ]; then
-    echo "over-cap match committed before approval (${ORDERS_AFTER_UNDER} -> ${ORDERS_BEFORE_APPROVE})" >&2
+    echo "match above the per-item limit committed before approval (${ORDERS_AFTER_UNDER} -> ${ORDERS_BEFORE_APPROVE})" >&2
     exit 9
 fi
-echo "ASSERT no over-cap closing before approval OK"
+echo "ASSERT no closing above the per-item limit before approval OK"
 
-echo "== Maya approves -> the over-cap closing completes via approval =="
+echo "== Maya approves the match above the per-item limit =="
 target/release/buyer-client approve "$HANDLE" | python3 -c "
 import sys, json
 r = json.load(sys.stdin)
 assert r['status'] == 'committed' and r['via'] == 'approval', r
-print('ASSERT over-cap closes via principal approval OK')
+print('ASSERT match above the per-item limit closes via principal approval OK')
 "
 RESP=$(amisad_curl "${SELLER}/v1/orders")
 ORDERS_AFTER_APPROVE=$(echo "$RESP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["count"])')
 python3 -c "assert int('${ORDERS_AFTER_APPROVE}') == int('${ORDERS_AFTER_UNDER}') + 1; print('ASSERT approved closing added one order OK')"
 
-echo "== TVP: an out-of-scope need is refused at submission (zero environments) =="
+echo "== Target verification point: an out-of-scope need is refused at submission (zero environments) =="
 ATTEST_BEFORE_OOS=$(PSQL "SELECT count(*) FROM ledger.attestation_ledger")
 OOS=$(target/release/buyer-client delegate-need pat dresses 20000 2>&1 || true)
 if ! echo "$OOS" | grep -q "out of mandate scope"; then
@@ -132,7 +132,7 @@ if ! echo "$POST" | grep -q "no valid mandate"; then
 fi
 echo "ASSERT no delegated action after revocation OK"
 
-echo "== TVP: consent ledger holds the mandate grant + revoke; chains verify =="
+echo "== Target verification point: consent ledger holds the mandate grant + revoke; chains verify =="
 MANDATE_ROWS=$(PSQL "SELECT count(*) FROM ledger.consent_ledger WHERE grant_type='mandate' AND payload::jsonb->>'action' IN ('grant','revoke')")
 if [ "$MANDATE_ROWS" != "2" ]; then
     echo "expected 2 mandate consent rows (grant+revoke), got ${MANDATE_ROWS}" >&2

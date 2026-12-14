@@ -189,7 +189,7 @@ os cenários independentes sem VMs por cenário. Os nomes dos hospedeiros são d
                       amisad-core's login to each is proved.
 [5] scenarios in order, each: restore amisad-core -> drive over SSH
     (sshWaitReady + sshFetchAndExecute; no OCR, so live edge VMs cannot
-    disturb it) -> full TVP asserts. slice-runtime runs on amisad-edge-a
+    disturb it) -> check every target verification point. slice-runtime runs on amisad-edge-a
     (s004 also on amisad-edge-b, with attested region identity).
 ```
 
@@ -197,7 +197,7 @@ Após o primeiro login de cada VM, conduzido uma única vez por OCR em `start.gu
 SSH com a chave do harness e sudo sem senha.
 
 Os dois pontos de entrada no hospedeiro usam o mesmo auxiliar de admissão dos nós de borda: iniciam ambos antes
-de aguardar e exigem um relatório de IP recente e válido de cada um. Um relatório ausente ou uma falha
+de aguardar e exigem um arquivo de endereço IP recente e válido de cada um. Um arquivo ausente ou uma falha
 na inicialização interrompe a execução antes dos cenários. Veja as
 [restrições de orquestração no hospedeiro](https://yuruna.link/42010605-0006) e a
 [fronteira de confiança do download](https://yuruna.link/42010605-0008).
@@ -224,15 +224,15 @@ registro. Uma execução bem-sucedida termina com `ALL SCENARIOS PASSED`,
 deixando `amisad-core` e as duas VMs de borda em execução como ambiente da demonstração. Os logs das etapas
 ficam em `<temp>/amisad-tests/` (substitua com `-LogDir`); acompanhe o progresso em
 `http://localhost:8080/status/`. Espere ~15 min para a compilação, ~15 min por
-nó de borda, ~20 min para vm-core e alguns minutos por cenário.
+nó de borda, ~20 min para a VM do cluster e alguns minutos por cenário.
 
 **Execuções sem interface gráfica.** As teclas enviadas à interface gráfica no primeiro login só são confiáveis enquanto uma tela
 está sendo renderizada. Para execuções sem supervisão, habilite uma vez a tela virtual do framework
 (`[Environment]::SetEnvironmentVariable('YURUNA_VIRTUAL_DISPLAY','1','User')`);
 caso contrário, mantenha uma sessão ativa de console/RDP no hospedeiro durante o provisionamento.
 
-**Entrega do repositório.** Os convidados baixam `/yuruna-project-archive.tar.gz` do
-host service do hospedeiro. Ele arquiva o HEAD do clone `<RepoRoot>/project` do framework,
+**Entrega do repositório.** Os convidados baixam o arquivo de código-fonte do projeto
+(`/yuruna-project-archive.tar.gz`) do serviço do hospedeiro. Ele arquiva o HEAD do clone `<RepoRoot>/project` do framework,
 com `poc/`, `test/` e o restante do projeto na raiz do arquivo. O
 executor preenche esse clone a partir de `repositories.projectUrl`; edições sem commit
 são excluídas. Tanto o [script de compilação](../../../poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh)
@@ -241,12 +241,12 @@ usam esse endpoint e verificam o conteúdo recebido antes de extraí-lo (veja
 [Downloads internos verificados](#verified-nested-downloads)). O caminho de produção (mantido para uso futuro) faz um clone Git com o
 PAT do cofre em uma etapa `sensitive: true`.
 
-**Armazenamento persistente.** A etapa de banco de dados provisiona o banco `amisad` com o papel de aplicação
+**Armazenamento persistente.** A etapa de banco de dados provisiona o banco `amisad` com o papel da aplicação no banco de dados
 `amisad`, que ela cria sem senha, abre `listen_addresses`/pg_hba para as redes dos pods e dos nós
 e concede SELECT e INSERT nas três tabelas de ledger que só permitem acréscimos,
 sem conceder UPDATE ou DELETE. Também concede SELECT, INSERT e UPDATE em
 `ledger.settlement_instructions`. A mesma
-papel de aplicação recebe SELECT, INSERT e UPDATE em `seller.offers`, `seller.orders`
+papel da aplicação no banco de dados recebe SELECT, INSERT e UPDATE em `seller.offers`, `seller.orders`
 e `seller.inventory`; o acesso ao inventário é necessário tanto na inicialização do serviço seller
 quanto nas atualizações de estoque. Também recebe SELECT, INSERT e UPDATE em
 `resource.allocation_policies`, que o resource-svc lê na inicialização e atualiza
@@ -306,8 +306,8 @@ GRANT SELECT, INSERT, UPDATE ON resource.allocation_policies TO amisad;
 O framework verifica o script iniciado por uma sequência contra um SHA-256 que o hospedeiro
 insere no comando de inicialização, por SSH, nunca contra um valor trazido pelo próprio
 download. Isso protege o script iniciado, mas não o que ele baixa
-depois. Os scripts de convidado daqui baixam mais conteúdo -- um arquivo tar do projeto que extraem e
-compilam, um arquivo SQL que executam como o superusuário `postgres`, um arquivo tar de binários que
+depois. Os scripts de convidado daqui baixam mais conteúdo -- um arquivo de código-fonte do projeto que extraem e
+compilam, um arquivo SQL que executam como o superusuário `postgres`, um arquivo de binários específico da arquitetura que
 transformam em imagens executadas como root -- pelo HTTP sem criptografia dos host service e stash service, em que
 quem responde à requisição determina os bytes. Portanto, cada uma dessas entradas é verificada
 contra um SHA-256 incluído no **mesmo comando de inicialização** (o `command:` da
@@ -317,9 +317,9 @@ oferece apenas HTTP, portanto não há outro transporte a preferir.
 
 | Entrada | Script | Variável no comando de inicialização | De onde o hospedeiro a obtém |
 | --- | --- | --- | --- |
-| Arquivo tar do projeto | compile, deploy | `AMISAD_PROJECT_ARCHIVE_SHA256` | `${ext:digest.GetArchiveSha256(project)}`: o arquivo tar é solicitado ao host service por loopback, e os bytes da resposta são submetidos ao hash. |
+| Arquivo de código-fonte do projeto | compile, deploy | `AMISAD_PROJECT_ARCHIVE_SHA256` | `${ext:digest.GetArchiveSha256(project)}`: o arquivo tar é solicitado ao host service por loopback, e os bytes da resposta são submetidos ao hash. |
 | `poc/db/schema.sql` | db | `AMISAD_SCHEMA_SHA256` | `${ext:digest.GetFileSha256(project/poc/db/schema.sql)}`: o arquivo servido pelo serviço. |
-| Arquivo tar dos binários do stash | deploy | `AMISAD_BINARIES_SHA256` | `${ext:digest.GetPublishedSha256(amisad-binaries)}`: logo após a compilação enviar os binários, a etapa `callExtension` da sequência de compilação solicita à **VM de compilação** o SHA-256 do arquivo que ela criou, pelo canal SSH do harness. |
+| Arquivo de binários específico da arquitetura | deploy | `AMISAD_BINARIES_SHA256` | `${ext:digest.GetPublishedSha256(amisad-binaries)}`: logo após a compilação enviar os binários, a etapa `callExtension` da sequência de compilação solicita à **VM de compilação** o SHA-256 do arquivo que ela criou, pelo canal SSH do harness. |
 
 Cada script verifica o download, exclui-o quando há divergência e falha de forma segura com
 código de saída 7 e uma mensagem que identifica a variável quando o digest está **ausente** -- um valor vazio
@@ -340,7 +340,7 @@ commit, para que o download posterior ao hash receba os bytes sobre os quais o h
 o HEAD do clone mudar entre as duas operações (um `git pull` em `project/` no meio da etapa), o
 convidado rejeita o download; execute a etapa novamente.
 
-**O arquivo tar de binários é selecionado pelo digest, não pela data mais recente.** O stash é compartilhado
+**O arquivo de binários específico da arquitetura é selecionado pelo digest, não pela data mais recente.** O stash é compartilhado
 por todo o laboratório; outra execução ou outro hospedeiro pode enviar o mesmo rótulo após a compilação
 desta execução. O script de implantação examina os dez envios mais recentes em busca daquele cujo
 SHA-256 corresponde ao da compilação. Assim, um envio alterado ou substituído em seu caminho
@@ -379,7 +379,9 @@ possa bloquear a fila.
 
 <a id="project-archive-helper"></a>
 
-## Auxiliar de arquivamento do projeto
+<a id="auxiliar-de-arquivamento-do-projeto"></a>
+
+## Publicador do arquivo do projeto
 
 [build/Publish-ProjectArchive.ps1](../../../poc/build/Publish-ProjectArchive.ps1) publica o
 HEAD com commit deste checkout em `<yuruna-root>/project-poc.tar.gz`, servido em
@@ -450,7 +452,7 @@ de outra arquitetura.
 2. Acrescente o nome da sequência ao registro `$Scenarios` em
    `poc/build/run-tests.ps1`.
 3. Os dois nós de borda são iniciados pelo orquestrador e permanecem em execução; resolva o endereço de qualquer um
-   pelo relatório de IP enviado ao serviço do hospedeiro (veja o script s004).
+   pelo arquivo de endereço IP enviado ao serviço do hospedeiro (veja o script s004).
 4. Atualize [usernames.md](usernames.md) e este arquivo se o padrão mudar.
 
 <a id="focused-recovery-and-packaging-checks"></a>
@@ -495,7 +497,7 @@ Os diagnósticos HTTP dos cenários, a resolução dos nós de borda e a inicial
 slice-runtime (entrega à borda, o fallback condicionado de VM única e a espera pela
 verificação de saúde) são compartilhados em `test/amisad-scenario.sh`,
 carregado do arquivo extraído do projeto. `build/Publish-ProjectArchive.ps1`
-é o comando canônico de arquivamento; `build/serve-local.ps1` encaminha a chamada por compatibilidade.
+é o publicador do arquivo do projeto.
 Seller, ledger e resource compilam diretamente o módulo de banco de dados `amisad-common/src/database.rs`;
 a biblioteca common em si continua usando apenas std. Erros SQL retornam
 503 `store_unavailable` sem encerrar uma conexão ativa; uma conexão fechada provoca a saída para reinicialização.

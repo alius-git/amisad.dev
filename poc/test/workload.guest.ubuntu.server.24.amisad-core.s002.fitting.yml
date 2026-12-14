@@ -2,17 +2,16 @@
 # Copyright (c) 2019-2026 by Alisson Sol et al.
 # yaml-language-server: $schema=../../../yuruna/test/schemas/sequence.schema.yml
 #
-# AmisAd POC - s002.fitting (Considered Purchase, Constraint Fidelity, and
-# In-Person Booking): restore amisad-core (the per-scenario state reset -
+# AmisAd POC - s002.fitting (The dress): restore amisad-core (the per-scenario state reset -
 # s001's orders are gone), then over SSH start slice-runtime on amisad-edge-a.
 
 sequenceGuid: 4255ee05-8f3a-4c17-9d2b-6e4a7c90d155
 sequenceRevision: 3
 
-description: "AmisAd s002.fitting: restore amisad-core, run the manual shortlist + Thursday booking with slice-runtime on amisad-edge-a, assert full TVP."
+description: "AmisAd s002.fitting — The dress: restore amisad-core, run the manual shortlist + Thursday booking with slice-runtime on amisad-edge-a, check every target verification point."
 keystrokeMechanism: ssh
-# --- REGION: resource
-resource:
+# --- REGION: guestPrerequisites
+guestPrerequisites:
   ubuntu.server.24:
     - workload.guest.ubuntu.server.24.amisad-core.deploy
 requiresSnapshot:
@@ -49,7 +48,7 @@ workload:
   - action: sshFetchAndExecute
     command: "/usr/local/lib/yuruna/fetch-and-execute.sh project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s002.fitting.sh"
     timeoutSeconds: 1800
-    description: "Run s002.fitting shortlist + booking (edge on amisad-edge-a), assert full TVP"
+    description: "Run s002.fitting shortlist + booking (edge on amisad-edge-a), check every target verification point"
 
   - action: saveSystemDiagnostic
     id: "amisad.s002.fitting"

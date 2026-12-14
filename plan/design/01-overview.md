@@ -8,13 +8,13 @@ See [../design.md](../design.md#9-diagrams). Dashed = designed, not built.
 
 ```mermaid
 flowchart TD
-    buyer["Buyer clients<br/>buyer-client CLI - Flutter app"]
-    web["Web SPA shell<br/>7 role-scoped module routes"]
+    buyer["Buyer clients<br/>Buyer CLI - Android buyer app"]
+    web["AmisAd web app<br/>7 workspace routes"]
     core["Application services<br/>seller - resource - ads - insights - platform - audit - connect"]
     found["Foundation services<br/>fabric-coordinator - identity-mock - ledger-svc"]
-    edge["Slice runtime<br/>ephemeral match environments"]
+    edge["Edge runtime<br/>match environments"]
     data["Data plane<br/>PostgreSQL - NATS JetStream"]
-    yuruna["Yuruna harness<br/>provision - deploy - sequences"]
+    yuruna["Yuruna test runner<br/>provision - deploy - sequences"]
 
     buyer -->|"tokens - need envelopes - consent - order status"| found
     web -.->|"REST /v1"| core
@@ -33,47 +33,47 @@ flowchart TD
 | Block | Realization | Defined in |
 |-------|-------------|-----------|
 | Buyer clients | `buyer-client`, a headless Rust CLI, is the scenario driver and the only holder of individual data; the side-loaded Flutter app carries the same path for the by-hand demo | [02-buyer.md](02-buyer.md) |
-| Web SPA shell | React + TS, one build, seven module routes -- a shell whose workspaces are placeholders, not deployed to the cluster | docs 3-9 |
+| AmisAd web app | React + TS, one build, seven module routes -- a shell whose workspaces are placeholders, not deployed to the cluster | docs 3-9 |
 | Application services | Seven Rust services, one Cargo workspace | docs 3-9 |
-| Foundation services | Fabric coordinator, mock token issuer, three hash-chained ledgers | [../design.md](../design.md) section 4 |
-| Slice runtime | Stateless Rust binary on edge VMs; one attested environment per dispatch | [../design.md](../design.md) section 2 |
+| Foundation services | Coordinator, mock token issuer, three hash-chained ledgers | [../design.md](../design.md) section 4 |
+| Edge runtime | Stateless Rust binary on edge VMs; one attested environment per dispatch | [../design.md](../design.md) section 2 |
 | Data plane | One PostgreSQL (schema per service) for the ledgers, the seller store and the resource-svc allocation policies; NATS JetStream provisioned, its subjects still carried as direct HTTP notifies | [../design.md](../design.md) section 1 |
-| Yuruna harness | VM provisioning, deployment, s001...s010 as sequences | [../scenarios.md](../scenarios.md) |
+| Yuruna test runner | VM provisioning, deployment, s001...s010 as sequences | [../scenarios.md](../scenarios.md) |
 
 ## Deployment topology
 
 ```mermaid
 flowchart LR
     dev-host["Dev host runner"]
-    vm-build["vm-build Rust toolchain"]
+    vm-build["Build VM - Rust toolchain"]
     stash-service["Stash service VM"]
-    vm-core["vm-core kubeadm cluster"]
-    vm-edge-a["vm-edge-a region A"]
-    vm-edge-b["vm-edge-b region B"]
+    vm-core["Cluster VM - kubeadm cluster"]
+    vm-edge-a["Region A edge VM"]
+    vm-edge-b["Region B edge VM"]
     test-device["Test mobile device"]
 
     dev-host -->|"provision - deploy - assert"| vm-core
     dev-host --> vm-build
     dev-host --> vm-edge-a
     dev-host --> vm-edge-b
-    vm-build -->|"binaries tarball (scp)"| stash-service
-    stash-service -->|"binaries tarball (HTTP)"| vm-core
+    vm-build -->|"architecture-specific binary archive (scp)"| stash-service
+    stash-service -->|"architecture-specific binary archive (HTTP)"| vm-core
     test-device -->|"lab LAN - NodePorts, by-hand demo"| vm-core
     vm-core -->|"allocations"| vm-edge-a
     vm-core --> vm-edge-b
 ```
 
-Two edge VMs are the minimum honest topology (see [../design.md](../design.md) section 2): s004.failover asserts a jurisdiction-restricted allocation choosing the compliant region, and s009.suppression asserts one region above and one below the anonymity threshold. The slice VMs hold no state -- a reboot is indistinguishable from a fresh provision, and `slice-runtime` is delivered to them per scenario run.
+Two edge VMs are the minimum honest topology (see [../design.md](../design.md) section 2): s004.failover asserts a jurisdiction-restricted allocation choosing the compliant region, and s009.suppression asserts one region above and one below the anonymity threshold. The edge VMs hold no state -- a reboot is indistinguishable from a fresh provision, and `slice-runtime` is delivered to them per scenario run.
 
-**vm-build compiles; vm-core runs.** Only vm-build holds a Rust toolchain: it produces the release binaries once per run and publishes them to the lab's stash service, and vm-core downloads that tarball, builds thin images from it, and deploys the ten services. vm-core therefore never carries a compiler, which is what keeps it shaped like a production node.
+**The build VM compiles the code. The cluster VM runs it.** Only the build VM holds a Rust toolchain: it produces the release binaries once per run and publishes them to the lab's stash service, and the cluster VM downloads that tarball, builds thin images from it, and deploys the ten services. The cluster VM therefore never carries a compiler, which is what keeps it shaped like a production node.
 
 Each lab node is one box; the stash service runs on its own VM -- started on this host, shared by a pool, or at an address the operator states -- so it is drawn as a seventh box. What runs on each node:
 
-- Dev host: the Yuruna runner and the host service.
-- vm-build: the Rust toolchain and Bazel, running the Bazel gate, `cargo test` and `cargo build --release`.
-- vm-core: a kubeadm cluster with the 7 app services plus fabric-coordinator, identity-mock and ledger-svc; PostgreSQL and NATS JetStream (idle) run there as host services.
-- vm-edge-a and vm-edge-b: `slice-runtime` plus the attestation sim, one region each.
-- Test mobile device: the side-loaded buyer app.
+- Dev host: the Yuruna test runner and the host service.
+- Build VM: the Rust toolchain and Bazel, running the Bazel gate, `cargo test` and `cargo build --release`.
+- Cluster VM: a kubeadm cluster with the 7 app services plus fabric-coordinator, identity-mock and ledger-svc; PostgreSQL and NATS JetStream (idle) run there as host services.
+- Region A edge VM and region B edge VM: `slice-runtime` plus the attestation simulator, one region each.
+- Test mobile device: the side-loaded Android buyer app.
 
 Services are reached on NodePorts 30080-30089 (there is no ingress in the POC), and PostgreSQL and NATS are host services on vm-core rather than in-cluster workloads; pods dial PostgreSQL over the node network, and no service dials NATS yet.
 

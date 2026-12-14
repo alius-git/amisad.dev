@@ -4,7 +4,7 @@ Service behavior, retry rules, HTTP limits, and localized errors are documented 
 [service contracts](contracts/service-behavior.md).
 
 Code skeletons for the AmisAd proof of concept, laid out in the
-**yuruna-project convention** so the Yuruna runner discovers and drives them.
+**yuruna-project convention** so the Yuruna test runner discovers and drives them.
 Design: [../plan/design.md](../plan/design.md) - scenarios:
 [../plan/scenarios.md](../plan/scenarios.md).
 
@@ -16,14 +16,14 @@ Repository and deployment software declarations are recorded in the
 | Path | Contents |
 |------|----------|
 | `MODULE.bazel`, `.bazelversion`, `BUILD.bazel` | Bazel root (bzlmod, pinned via bazelisk) |
-| `build/` | `doctor.ps1` (toolchain check), `build-all.ps1`, `images.ps1`, `run-tests.ps1` (the scenario driver), `Publish-ProjectArchive.ps1` (optional manual HEAD archive) |
+| `build/` | `doctor.ps1` (toolchain check), `build-all.ps1`, `images.ps1`, `run-tests.ps1` (the PowerShell scenario runner), `Publish-ProjectArchive.ps1` (project archive publisher for HEAD) |
 | `contracts/` | OpenAPI specs per service -- real `/v1` routes for the implemented scenarios, plus `/health`/`/version` -- + event-schema placeholders |
 | `components/services/` | 10 Rust services (seller, resource, ads, insights, platform, audit, connect, fabric-coordinator, identity-mock, ledger) |
-| `components/edge/slice-runtime/` | Stateless edge match runtime (Rust) |
-| `components/apps/buyer-client/` | Headless buyer (Rust CLI) -- drives the s001-s010 buyer, delegate, campaign, and disclosure paths |
-| `components/apps/buyer-flutter/` | Flutter buyer app (Android side-loaded) |
-| `components/apps/web-spa/` | React + TS + Vite shell, 7 role-scoped module routes |
-| `components/lib/amisad-common/` | Shared config/health plumbing crate |
+| `components/edge/slice-runtime/` | Stateless edge runtime (Rust) |
+| `components/apps/buyer-client/` | Buyer CLI in Rust -- drives the s001-s010 buyer, delegate, campaign, and disclosure paths |
+| `components/apps/buyer-flutter/` | Android buyer app (Flutter, side-loaded) |
+| `components/apps/web-spa/` | AmisAd web app (React, TypeScript, Vite), 7 workspace routes |
+| `components/lib/amisad-common/` | AmisAd shared crate for configuration and health checks |
 | `components/art/` | Brand assets from amisad.com + palette tokens (canonical) |
 | `config/localhost/` | Three-phase deploy skeletons (resources -> components -> workloads) |
 | `workloads/services/` | Minimal Helm chart per service (liveness probe on `/health`) |
@@ -67,7 +67,7 @@ Node 20.19+ on 20.x or Node 22.12+ on newer supported lines.
   `pubspec.yaml`, `lib/`, and `assets/` are source of truth.
 - **All ten scenarios (s001-s010) are implemented and asserted end to end**
   against the design topology. Each restores the `amisad-core` snapshot as its
-  state reset and drives the full Target Verification Point over SSH
+  state reset and drives each target verification point over SSH
   ([test.md](test.md)).
 
 ## Running it
@@ -82,22 +82,22 @@ Node 20.19+ on 20.x or Node 22.12+ on newer supported lines.
 
 The lab builds the design topology
 ([plan/design/01-overview.md](../plan/design/01-overview.md)):
-`amisad-build` compiles the workspace and uploads the binaries tarball to
+`amisad-build` compiles the workspace and uploads the architecture-specific binary archive to
 the stash service (`yuruna-stash-service`, durable per-upload record);
 `amisad-core` downloads it, builds thin distroless images, and deploys the
-ten services; `amisad-edge-a`/`-b` are the stateless region slice VMs
+ten services; `amisad-edge-a`/`-b` are the stateless region edge VMs
 (`slice-runtime` delivered per scenario run over SSH).
 
 ## s001.fulfillment implementation notes
 
-s001.fulfillment is the base path: `buyer-client` (the headless buyer)
+s001.fulfillment is the base path: `buyer-client` (the buyer CLI)
 submits Maya's gift need as an opaque envelope; the coordinator verifies the
 token, gets a jurisdiction-checked placement, and dispatches envelope + offers
 to `slice-runtime`; the environment matches, attests its full lifecycle,
 emits the settlement instruction, and destroys itself; seller fulfillment
 confirms the four-way split on the hash-chained ledger. It spans the full
-topology (see "Running it" above), asserting the full Target Verification
-Point at the end.
+topology (see "Running it" above), asserting each target verification
+point at the end.
 
 Deviations from the target design, deliberate and to be retired in later
 scenarios -- the wire contracts (`contracts/openapi/`) are unchanged by all of
@@ -105,9 +105,9 @@ them:
 
 - **PostgreSQL for the ledgers, the seller and the jurisdiction policies;
   in-memory for the rest.** ledger-svc, seller-svc and resource-svc write
-  through to the vm-core PostgreSQL (`DATABASE_URL` from the helm values;
+  through to PostgreSQL on the cluster VM (`DATABASE_URL` from the helm values;
   `db/schema.sql`) and reload on start -- chains, orders, offers, and
-  jurisdiction policies survive pod restarts, and the app role has no
+  jurisdiction policies survive pod restarts, and the application database role has no
   UPDATE/DELETE on ledger tables, so append-only is database-enforced.
   Without `DATABASE_URL` the same binaries run in-memory (that is how
   `cargo test` stays hermetic). resource-svc's edge registry, telemetry and
@@ -148,20 +148,20 @@ them:
   dispatch the needs still open again, each in a new attested environment, so
   a resend can append attestation rows. The JetStream wiring stays a later
   step.
-- **Logical ephemeral environments.** `slice-runtime` is a persistent edge
+- **Ephemeral match environments.** `slice-runtime` is a persistent edge
   process; each request runs one attested created->attested->executed->destroyed
   environment whose state drops at response time.
 - **Real edge required by default.** slice-runtime runs on `amisad-edge-a`
-  (resolved from its hostname or host-service IP report). An unresolved edge
+  (resolved from its hostname or host service IP address file). An unresolved edge
   stops the scenario unless `AMISAD_ALLOW_SINGLE_VM=1` explicitly permits
-  running it on vm-core. A resolved but unreachable edge still fails.
+  running it on the cluster VM. A resolved but unreachable edge still fails.
 
 ## s002.fitting implementation notes
 
-s002.fitting adds the manual-policy path on the same services: the sealed
+s002.fitting adds manual approval on the same services: the match
 environment evaluates the extended constraints (required attributes,
 exclusions, fitting availability) and, for a manual need, returns a
-**shortlist** and commits nothing -- no match id, no settlement instruction.
+**shortlist** and commits nothing -- no match ID, no settlement instruction.
 The buyer's explicit booking (`buyer-client book`) is the commitment: the
 coordinator posts the settlement instruction (splits shared with the sealed
 auto path via `amisad-common`), creates the seller order with an
@@ -176,21 +176,21 @@ s003.silence makes consent the third hash-chained ledger and the fabric's
 execution-time gate. A need with no fitting offer now stays **open** on the
 coordinator; publishing an offer fires an offer-published event that re-runs
 matching over the open needs -- and the consent check inside that cycle is
-what makes revocation *silent*: `buyer-client pause` appends a participation
-revocation (keyed by a pseudonymous subject hash, never a name), after which
+what makes revocation *silent*: **Pause** (`buyer-client pause`) appends only a participation
+revocation (keyed by a buyer pseudonym, never a name), after which
 a perfectly fitting new offer produces no environment, no match, and no
 notification, while the pre-revocation order still settles normally.
-`withdraw` ends aggregate contribution (insights-svc's minimal aggregation
+**Withdraw** (`withdraw`) ends aggregate contribution (insights-svc's minimal aggregation
 cycle counts only consent-contributing open needs -- counts, never content);
-`resume` re-grants and the coordinator immediately re-serves the open needs.
-The TVP asserts zero attestation-ledger growth across the paused window, the
+**Resume** (`resume`) grants both participation and contribution. The coordinator immediately retries open needs.
+The target verification point asserts zero growth in the attestation log across the paused window, the
 full grant -> revoke -> re-grant history on the verifying consent chain, and
 its rows in PostgreSQL.
 
 s003-specific deviations, deliberate: the coordinator's open needs are
 in-memory (a pod restart drops them while the consent chain persists);
 bookings still ride the handle as bearer and are not consent-gated (the
-booking step's consent check is future work); and the subject pseudonym is an
+booking step's consent check is future work); and the buyer pseudonym is an
 unsalted hash of the verified actor with a world-readable per-subject consent
 history -- pseudonymous, not anonymous.
 
@@ -204,52 +204,50 @@ region-b is excluded at allocation time (both facts positively asserted). The
 harness arms two consecutive **isolation faults**: each armed environment
 self-terminates BEFORE the envelope is opened (created -> attested -> aborted
 -> destroyed, fault reason attested, no match record, nothing need-derived in
-the abort trail), the abort telemetry raises incidents in Tom's queue, and
+the abort trail), the abort telemetry raises incidents in Tom's incident queue, and
 the coordinator's automatic retry (three attempts, same compliant placement)
 completes the match with exactly one settlement -- hosting revenue for the
 completed environment only. Tom escalates the systemic pattern to Priya:
-platform-svc's first real surface, a cross-party incident case linking both
-aborted lifecycles by environment id only.
+platform-svc's first real surface, an operations case linking both
+aborted lifecycles by environment ID only.
 
 ## s005.attribution implementation notes
 
 s005.attribution turns ads-svc real and proves attribution survives without
 tracking. Marcel creates a campaign and a creative brief; Kai produces an
 approved asset; Marcel activates it. The coordinator fetches active campaigns
-for the region and passes them INTO the sealed environment, where slice-runtime
+for the region and passes them INTO the match environment, where slice-runtime
 boosts a qualifying offer with the creative (logged in the environment
 ingress log) - the creative is rendered inside the environment, never outside.
-On accept, the booking settles a 5-way split: seller/network/platform from the
-offer price as before, plus agency + creator credit funded by the campaign's
-per-match commitment ON TOP of the price (seller revenue unchanged). ads-svc
+On **Accept**, the booking settles a five-way split: seller/network/platform from the
+offer price as before, plus ad partner credit for the agency and creator funded by the campaign's
+cost per boosted match in addition to the price (seller revenue unchanged). ads-svc
 records the attribution, decrements the budget by the commitment (not
-impressions), and serves aggregate-only agency/creator dashboards. The TVP
+impressions), and serves aggregate-only agency/creator dashboards. The target verification point
 asserts non-zero agency+creator credit referencing campaign+asset ids,
 dashboard/ledger consistency, the creative in ingress, and zero buyer signal
 on the campaign side.
 
 ## s006.mandate implementation notes
 
-s006.mandate adds delegated authority. Maya grants Pat a scoped mandate
-(category, per-item cap, expiry) recorded on the consent ledger as a third
-grant type ('mandate') and held in the coordinator for scope. Pat's delegate
-workspace shows Maya as principal. Every delegated need is dispatched with a
+s006.mandate adds delegated authority. Maya grants Pat a mandate
+(category, per-item limit, expiry) recorded on the consent ledger as a third
+grant type ('mandate') and held in the coordinator for scope. In delegate mode, Pat sees Maya as principal. Every delegated need is dispatched with a
 manual policy, so the environment returns a shortlist whatever the sealed
-envelope says and the coordinator decides commit or hold against the cap; an
+envelope says and the coordinator decides commit or hold against the per-item limit; an
 approval whose commit fails stays held for Maya's retry, and one given after
 the mandate expired, or was re-granted for another category, is refused (403
-`mandate_not_valid`). An in-scope, under-cap need closes on Pat's authority
+`mandate_not_valid`). An in-scope need within the per-item limit closes on Pat's authority
 with dual attribution (actor Pat, principal Maya, mandate ref) on Maya's
 activity trail, and a commit that fails part-way stays pending, so Pat's retry
 of the same need resumes it with the same match (unless the seller refused the
 order outright or the mandate was revoked, which leave nothing pending); an
-over-cap match is HELD - the closing exists only
+above-limit match is **pending approval** (`held-for-approval`). Closing occurs only
 after Maya's recorded approval; an out-of-scope category is refused at
 submission (scope is fabric-enforceable, so it is checked before any
 environment - zero environments, zero ledger entries); and revocation clears
-the delegate workspace and fails every subsequent delegated attempt
-immediately. Booking is generalized to allow a plain accept (no fitting
-slot).
+the workspace in delegate mode and fails every subsequent delegated attempt
+immediately. **Accept** also works without booking a fitting slot.
 
 ## s007.inventory implementation notes
 
@@ -266,8 +264,8 @@ nothing returned; and revocation kills the credentials while Elena's catalog
 stays intact. No buyer identity or need content crosses the integration
 surface. The seller->connect order webhook is sent from a detached thread and
 resent like the offer-published event; connect-svc drops a repeated
-(match id, state) delivery and never moves its mirror backwards, so a resend
-leaves the mirror as it was.
+(match id, state) delivery and never rolls back its ERP order replica, so a resend
+leaves the replica unchanged.
 
 ## s008.mediation implementation notes
 
@@ -290,9 +288,9 @@ ledger its `adjust` endpoint.
 s009.suppression is the analytics window, and its central assertion is a
 SUPPRESSION. insights-svc records demand/supply per (category, region); any
 aggregate below the anonymity threshold is omitted entirely - absent from
-Dana's workbench, from every published versioned outlook, and from the
+Dana's demand workbench, from every published demand outlook, and from the
 unmet-demand flags (never zeroed, indistinguishable from no data). Dana
-publishes an immutable versioned outlook; Elena's seller demand-outlook view
+publishes an immutable demand outlook; Elena's seller demand-outlook view
 and Marcel's ads demand view are thin reads of that same version, so their
 figures are identical by construction. The harness proves the below-threshold
 region appears in no view anywhere downstream.

@@ -5,12 +5,12 @@
 <!-- AmisAd data-view demo, action window: the whole scenario script as a
      persona swimlane chart plus the runner that executes the selected step
      against the live lab. Served by ../serve-data-view.ps1; the companion
-     data view is at /data and the deck at /slides.html. -->
+     Data is at /data and Slides at /slides.html. -->
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>AmisAd -- actions</title>
+  <title>AmisAd -- Actions</title>
   <link rel="icon" href="/art/icon.svg" />
   <link rel="stylesheet" href="/ui/shared.css" />
 <style>
@@ -107,7 +107,7 @@
 <body>
   <div class="bar">
     <img src="/art/icon.svg" alt="AmisAd" width="30" height="30" />
-    <h1>AmisAd <span>actions</span></h1>
+    <h1>AmisAd <span>Actions</span></h1>
     <label for="persona-select" class="chip">Persona</label>
     <select id="persona-select">
       <option value="">-- overview --</option>
@@ -115,14 +115,14 @@
     <span id="topology" class="chip">resolving topology...</span>
     <span id="consents" class="chip"></span>
     <span class="spacer"></span>
-    <a href="/data" target="_blank" rel="noopener">Data view ^</a>
+    <a href="/data" target="_blank" rel="noopener">Data ^</a>
     <a href="/slides.html" target="_blank" rel="noopener">Slides ^</a>
     <button id="reset-demo" class="danger" type="button">Reset demo</button>
   </div>
 
   <main>
     <div class="panel tl-panel">
-      <h2>The whole demo, all eleven people at once</h2>
+      <h2>Swimlane diagram</h2>
       <div id="timeline"></div>
       <div class="tl-legend">
         <span class="swatch" style="background:var(--act-1)"></span><b>Act I</b>

@@ -1,6 +1,8 @@
-# s005.attribution sequence — Campaign-Boosted Match, Edge Creative Serving, and Attribution Credit
+<a id="s005attribution-sequence--campaign-boosted-match-edge-creative-serving-and-attribution-credit"></a>
 
-> One sentence: brief becomes creative, creative rides into the sealed environment with the qualified offer, and closing yields agency and creator credit computed in the fabric -- attribution without tracking.
+# s005.attribution sequence — The campaign
+
+> One sentence: brief becomes creative, creative rides into the match environment with the qualified offer, and closing yields agency and creator credit computed in the fabric -- attribution without tracking.
 
 See [../design.md](../design.md#9-diagrams) - [s005.attribution](../scenarios.md#s005attribution-campaign-boosted-match-edge-creative-serving-and-attribution-credit). Maya is folded into the buyer client; Elena's offer arrives via the coordinator's seller-svc fetch. insights-svc is left out: the s005 driver publishes no outlook (Marcel's demand view, an ads-svc read of the insights-svc outlook, runs in s009).
 
@@ -31,7 +33,7 @@ sequenceDiagram
     Coordinator->>AdsSvc: Credit assignment - campaign, asset, opaque match id
     AdsSvc->>AdsSvc: Budget decrements by the per-match commitment, not impressions
     Note over LedgerSvc: Elena's fulfillment in seller-svc confirms the split
-    Note over Marcel,LedgerSvc: Yuruna asserts - settlement includes non-zero ad-partner credit referencing campaign and asset IDs, dashboards match the ledger, creative in the ingress log, zero buyer signal campaign-side, decrement equals per-match commitment, seller revenue unchanged by the boost
+    Note over Marcel,LedgerSvc: Yuruna asserts - settlement includes non-zero ad partner credit referencing campaign and asset IDs, dashboards match the ledger, creative in the ingress log, zero buyer signal campaign-side, decrement equals per-match commitment, seller revenue unchanged by the boost
 ```
 
 ---

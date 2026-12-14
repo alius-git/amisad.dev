@@ -1,6 +1,6 @@
 # AmisAd/ads — POC design
 
-> One sentence: ads-svc runs campaigns and the creative studio as two role-scoped modes over one marketplace core, with creative rendered only inside sealed environments and credit arriving only from the fabric when a boosted match closes.
+> One sentence: ads-svc runs campaigns and the creative studio as two role-scoped modes over one marketplace core, with creative rendered only inside match environments and credit arriving only from the fabric when a boosted match closes.
 
 See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadads). Dashed = designed, not built. Every box except insights-svc, fabric-coordinator and ledger-svc is part of ads-svc (vm-core); the creative studio box merges the brief marketplace (Kai's demand queue) with the asset store, and the SPA ads module is not drawn because it is still a placeholder page.
 
@@ -8,14 +8,14 @@ See [../design.md](../design.md#9-diagrams) - [../applications.md](../applicatio
 flowchart TD
     campaigns["Campaign workspace<br/>budget - pacing - aggregate targeting"]
     studio["Creative studio<br/>briefs - assets"]
-    attribution["Attribution reports<br/>agency + creator credit"]
-    demand["Demand view<br/>published outlook, read through"]
+    attribution["Attribution reports<br/>ad partner credit"]
+    demand["Demand view<br/>published demand outlook, read through"]
     insights["insights-svc"]
     coordinator["fabric-coordinator"]
     ledger["ledger-svc"]
 
     studio -->|"placing an approved asset activates the campaign"| campaigns
-    insights -->|"published outlook version"| demand
+    insights -->|"published demand outlook version"| demand
     coordinator -->|"fetch active campaigns for the region"| campaigns
     coordinator -->|"credit assignment on close: campaign + asset"| attribution
     attribution -->|"budget decrements by the per-match commitment"| campaigns
@@ -24,10 +24,10 @@ flowchart TD
 
 **POC notes**
 
-- **Two modes, one service:** the agency tenant and the creator account work the same APIs from different ends -- campaign and brief routes for Marcel, asset routes and the performance view for Kai. Scoping those routes by a role claim in the token is a growth-path step; the POC separates the modes by route, not by credential.
-- **Creative travels into the environment:** the coordinator fetches the region's active campaigns and ships them into the sealed environment with the offers, and the environment is where a campaign qualifies an offer and the creative is rendered (s005.attribution asserts the asset in the environment's ingress log and no buyer signal anywhere campaign-side).
+- **Two modes, one service:** the agency tenant and the creator account work the same APIs from different ends -- campaign and brief routes for Marcel, asset routes and the Attribution view for Kai. Scoping those routes by a role claim in the token is a growth-path step; the POC separates the modes by route, not by credential.
+- **Creative travels into the environment:** the coordinator fetches the region's active campaigns and ships them into the match environment with the offers, and the environment is where a campaign qualifies an offer and the creative is rendered (s005.attribution asserts the asset in the environment's ingress log and no buyer signal anywhere campaign-side).
 - **Attribution is computed in the fabric**, not here: this service records the credit assignment the coordinator posts when a boosted match closes, keyed by campaign, asset, and an opaque match id. There is no code path from campaign data to any individual match participant, and the reports it serves carry only aggregate totals and per-match credit records keyed by the opaque match id, with no buyer field.
-- **Budget pacing decrements on match outcomes**, never on impressions, and the cap is enforced at attribution time -- a commitment the remaining budget cannot fund is refused rather than booked. The POC asserts the decrement equals the per-match commitment.
+- **Budget pacing decrements on match outcomes**, never on impressions, and the campaign budget is enforced at attribution time -- a commitment the remaining budget cannot fund is refused rather than booked. The POC asserts the decrement equals the per-match commitment.
 - **Asset store** is metadata plus a creative reference for the POC, and an asset lands approved. The brief -> draft -> approved -> placed lifecycle and revision history are the design; only approval-to-placement is exercised, and placement is what activates the campaign.
 
 **Scenario coverage:** s005.attribution, s009.suppression.

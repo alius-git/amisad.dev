@@ -309,11 +309,11 @@
   <ul>
     <li>Elena publishes a standing offer -- <b>her catalog, her words, her terms</b>.</li>
     <li>Maya states the need once. It travels as an <b>opaque envelope</b>; upstream services carry it, never read it.</li>
-    <li>The sealed environment matches, attests its lifecycle, <b>destroys itself</b> -- and the offer closes automatically.</li>
+    <li>The match environment matches, attests its lifecycle, <b>destroys itself</b> -- and the offer closes automatically.</li>
     <li>Elena ships to a delivery point. Maya sees <b>delivered</b>. Elena never sees Maya.</li>
   </ul>
   <div class="proof"><b>Watch for:</b> the need request contains no name, no address, no identifier -- and the match still lands.</div>
-  <div class="notes"><b>Console:</b> Elena -> "Publish the standing offer". Switch to <b>Maya</b> -> "Submit the gift need" -- open the response, point at handle + match id, then open the call log entry and show the envelope: nothing personal in it. Switch to <b>Elena</b> -> "Ship it", then "Confirm fulfilled -> settled". Switch to <b>Maya</b> -> "Check delivery" (status: delivered). ~3 min. If the response mentions degraded/fallback mode, the edge was unreachable -- the flow and the privacy story are unchanged.</div>
+  <div class="notes"><b>Console:</b> Elena -> "Publish the standing offer". Switch to <b>Maya</b> -> "Submit" -- open the response, point at handle + match id, then open the call log entry and show the envelope: nothing personal in it. Switch to <b>Elena</b> -> "Ship it", then "Confirm fulfilled -> settled". Switch to <b>Maya</b> -> "Check delivery" (status: delivered). ~3 min. If the response mentions degraded/fallback mode, the edge was unreachable -- the flow and the privacy story are unchanged.</div>
   <div class="footer">Act I -- The Buyer Loop</div>
 </section>
 
@@ -357,7 +357,7 @@
     <li>She resumes -- and the open need is served <b>immediately</b>. The whole history is on the chain.</li>
   </ul>
   <div class="proof"><b>Watch for:</b> the empty notification list while paused, and "rematched" the moment she returns.</div>
-  <div class="notes"><b>Console:</b> Maya -> "Sign up", "Open a need nothing fits yet", "Pause participation". Switch to <b>Elena</b> -> "Publish a PERFECT decanter offer" -- let it hang a beat. Switch to <b>Maya</b> -> "...silence" (green check: empty list), then "Resume" (find "rematched" in the response), then "Consent history". ~3 min. This is the act's landing -- pause on the empty list.</div>
+  <div class="notes"><b>Console:</b> Maya -> "Sign up", "Open a need nothing fits yet", "Pause". Switch to <b>Elena</b> -> "Publish a PERFECT decanter offer" -- let it hang a beat. Switch to <b>Maya</b> -> "...silence" (green check: empty list), then "Resume" (grants participation and contribution, see "rematched" in the response), then "Consent history". ~3 min. This is the act's landing -- pause on the empty list.</div>
   <div class="footer">Act I -- The Buyer Loop</div>
 </section>
 
@@ -378,11 +378,11 @@
   <ul>
     <li>Marcel targets <b>aggregates</b> -- a region, a need category. Never individuals.</li>
     <li>Kai answers a real brief with a real asset; Marcel activates.</li>
-    <li>The boost is applied <b>inside the sealed environment</b> -- the creative renders in Maya's shortlist and nowhere else.</li>
-    <li>On close: a <b>five-way split</b>. Agency and creator credit ride on top of the price; Elena's revenue is untouched.</li>
+    <li>The boost is applied <b>inside the match environment</b> -- the creative renders in Maya's shortlist and nowhere else.</li>
+    <li>On close: a <b>five-way split</b>. Ad partner credit goes to the agency and creator in addition to the price; Elena's revenue is untouched.</li>
   </ul>
   <div class="proof"><b>Watch for:</b> "boosted": true on the accept -- and attribution that references a campaign and an asset, never a person.</div>
-  <div class="notes"><b>Console:</b> Marcel -> "Create the campaign", "Send the creative brief". Switch to <b>Kai</b> -> "Check the demand queue", "Deliver the asset". <b>Marcel</b> -> "Activate". <b>Elena</b> -> "Publish the summer offer". <b>Maya</b> -> "State the summer need" (creative in the shortlist), "Accept the boosted offer" (boosted:true). <b>Elena</b> -> "Fulfill". <b>Marcel</b> -> "The five-way split" (agency 1200 + creator 800). <b>Kai</b> -> "Performance view". Five persona switches -- announce each one; the switching IS the point.</div>
+  <div class="notes"><b>Console:</b> Marcel -> "Create the campaign", "Send the creative brief". Switch to <b>Kai</b> -> "Briefs", "Deliver the asset". <b>Marcel</b> -> "Activate". <b>Elena</b> -> "Publish the summer offer". <b>Maya</b> -> "State the summer need" (creative in the shortlist), "Accept" (boosted:true). <b>Elena</b> -> "Fulfill". <b>Marcel</b> -> "The five-way split" (agency 1200 + creator 800). <b>Kai</b> -> "Attribution". Five persona switches -- announce each one; the switching IS the point.</div>
   <div class="footer">Act II -- The Economy</div>
 </section>
 
@@ -391,12 +391,12 @@
   <div class="kicker">Act II - scene 5 - s006.mandate</div>
   <h1>The delegate</h1>
   <ul>
-    <li>Maya grants Pat a mandate: <b>one category, a per-item cap, an expiry</b> -- a native consent-ledger record.</li>
-    <li>In scope and under cap: closes on Pat's authority, with <b>dual attribution</b> -- actor Pat, principal Maya.</li>
-    <li>Over the cap: the closing is <b>held</b> until Maya approves. Out of scope: refused before any environment exists.</li>
+    <li>Maya grants Pat a mandate: <b>one category, a per-item limit, an expiry</b> -- a native consent-ledger record.</li>
+    <li>In scope and within the per-item limit: closes on Pat's authority, with <b>dual attribution</b> -- actor Pat, principal Maya.</li>
+    <li>Above the per-item limit, the match stays <b>pending approval</b> until Maya decides. Out of scope: refused before any environment exists.</li>
   </ul>
   <div class="proof"><b>Watch for:</b> Maya's activity trail -- every delegated action visible to her, attributed to Pat under the recorded grant.</div>
-  <div class="notes"><b>Console:</b> Elena -> "Publish the household offers". <b>Maya</b> -> "Grant Pat a scoped mandate". Switch to <b>Pat</b> -> "Open the delegate workspace" (Maya as principal), "Buy under the cap" (committed), "Try the premium vase" (held). Switch to <b>Maya</b> -> "Approve the held closing", "Her activity trail". ~2 min. Optional if ahead: Pat's out-of-scope refusal (the 4xx is the pass) and Maya's revoke.</div>
+  <div class="notes"><b>Console:</b> Elena -> "Publish the household offers". <b>Maya</b> -> "Grant Pat a mandate". Switch to <b>Pat</b> -> "Open delegate mode" (Maya as principal), "Buy within the per-item limit" (committed), "Try the premium vase (above the per-item limit)" (pending approval). Switch to <b>Maya</b> -> "Approve the pending match", "Her activity trail". ~2 min. Optional if ahead: Pat's out-of-scope refusal (the 4xx is the pass) and Maya's revoke.</div>
   <div class="footer">Act II -- The Economy</div>
 </section>
 
@@ -410,7 +410,7 @@
     <li>The buyer's match lands on the in-stock item -- <b>not the cheaper one that is gone</b>. Orders mirror back idempotently.</li>
   </ul>
   <div class="proof"><b>Watch for:</b> no buyer identity or need content ever crosses the integration surface -- no such API exists to misuse.</div>
-  <div class="notes"><b>Console:</b> Alex -> "Register + certify". Switch to <b>Elena</b> -> "Grant scoped credentials". <b>Alex</b> -> "Sync the ERP catalog", "Stockroom sells the last lamp". Switch to <b>Maya</b> -> "Need a lamp" (matches the clock, not the zeroed 8000c lamp). <b>Alex</b> -> "The ERP mirror agrees". ~1.5 min. Optional: the out-of-scope query -> 403.</div>
+  <div class="notes"><b>Console:</b> Alex -> "Register + certify". Switch to <b>Elena</b> -> "Grant scoped credentials". <b>Alex</b> -> "Sync the ERP catalog", "Stockroom sells the last lamp". Switch to <b>Maya</b> -> "Need a lamp" (matches the clock, not the zeroed 8000c lamp). <b>Alex</b> -> "The ERP order replica agrees". ~1.5 min. Optional: the out-of-scope query -> 403.</div>
   <div class="footer">Act II -- The Economy</div>
 </section>
 
@@ -446,10 +446,10 @@
     <li>Two regions, one policy: the restricted jurisdiction is <b>pinned to its compliant region</b> -- the roomier one is excluded at allocation time.</li>
     <li>Two injected isolation faults: each environment <b>self-terminates before the envelope is opened</b>. Attested, aborted, destroyed.</li>
     <li>Automatic retry completes the match -- <b>same compliant placement, exactly one settlement</b>.</li>
-    <li>The systemic pattern becomes a <b>cross-party case</b> for the platform operator -- linked by environment id only.</li>
+    <li>The systemic pattern becomes an <b>operations case</b> for the platform operator -- linked by environment ID only.</li>
   </ul>
   <div class="proof"><b>Watch for:</b> the unrestricted placement answers region-b; the sovereign one answers region-a. Policy is the only difference.</div>
-  <div class="notes"><b>Console:</b> Tom -> "Register both regions", "Unrestricted placement -> region-b" (roomier wins), "Pin sovereignty -> region-a" (policy wins). <b>Elena</b> -> "Publish the ceramics offer". <b>Tom</b> -> "Arm two isolation faults" -- announce the harness hat. Switch to <b>Maya</b> -> "Submit the ceramics need" (abort, abort, clean match). <b>Tom</b> -> "The incident queue" (two incidents; envs land in the notebook), "An aborted environment's attestation" (created->attested->aborted->destroyed), "Escalate". Switch to <b>Priya</b> -> "The cross-party case". ~3.5 min.</div>
+  <div class="notes"><b>Console:</b> Tom -> "Register both regions", "Unrestricted placement -> region-b" (roomier wins), "Pin sovereignty -> region-a" (policy wins). <b>Elena</b> -> "Publish the ceramics offer". <b>Tom</b> -> "Arm two isolation faults" -- announce the harness hat. Switch to <b>Maya</b> -> "Submit the ceramics need" (abort, abort, clean match). <b>Tom</b> -> "The incident queue" (two incidents; envs land in the notebook), "An aborted environment's attestation" (created->attested->aborted->destroyed), "Escalate". Switch to <b>Priya</b> -> "The operations case". ~3.5 min.</div>
   <div class="footer">Act III -- Trust &amp; Operations</div>
 </section>
 
@@ -507,7 +507,7 @@
     <li><b>Budget:</b> intro 3 - Act I 9 - Act II 8 - Act III 8 - close 2 = 30 min. Optional steps are the buffer.</li>
     <li><b>Recovery:</b> any step can be re-run; "Reset demo state" only clears the browser notebook, never the lab.</li>
   </ul>
-  <div class="notes">Not an audience slide. If a VM rebooted before the demo, re-arm per poc/demo.md (coordinator memory is lost on reboot; ledgers survive). If the core IP is unresolved, restart the server with -CoreIp. Persona passwords come from the host authentication vault via the persona card.</div>
+  <div class="notes">Not an audience slide. If a VM rebooted before the demo, re-arm per poc/demo.md (coordinator memory is lost on reboot; ledgers survive). If the core IP is unresolved, restart the server with -CoreIP. Persona passwords come from the host authentication vault via the persona card.</div>
   <div class="footer">AmisAd demo</div>
 </section>
 

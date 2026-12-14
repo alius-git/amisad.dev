@@ -124,6 +124,13 @@ def service(name, log=None, **env):
 
 
 class Contracts(unittest.TestCase):
+    def test_buyer_help_distinguishes_consent_actions(self):
+        usage = subprocess.run([BIN / 'buyer-client'], capture_output=True, text=True, timeout=5)
+        self.assertNotEqual(usage.returncode, 0)
+        self.assertIn('Pause revokes participation only.', usage.stderr)
+        self.assertIn('Resume grants both participation and contribution.', usage.stderr)
+        self.assertIn('Withdraw revokes contribution.', usage.stderr)
+
     def test_http_bounds_and_service_survival(self):
         with service('connect-svc') as url:
             for wire in [
@@ -313,6 +320,30 @@ class Contracts(unittest.TestCase):
                 self.assertLess(time.monotonic() - started, 23)
             writer.join(timeout=2)
             self.assertEqual(call(url, '/health')[0], 200)
+
+    def test_four_and_five_way_splits_keep_recipient_names_and_hash_continuity(self):
+        import hashlib
+        with service('ledger-svc') as ledger:
+            previous = '0' * 64
+            count = 0
+            for match_id, parties in [('m1', dict(seller=80, network=10, platform=10, ads=0)),
+                                      ('m2', dict(seller=75, network=10, platform=10, agency=3, creator=2))]:
+                instruction = dict(match_id=match_id, value_cents=100,
+                                   splits={p + '_cents': n for p, n in parties.items()})
+                self.assertEqual(call(ledger, '/v1/settlements/instructions', instruction)[0], 201)
+                self.assertEqual(call(ledger, '/v1/settlements/confirm', dict(match_id=match_id))[0], 201)
+                chain = call(ledger, '/v1/settlements')[1]
+                entries = chain['entries'][count:]
+                self.assertEqual(len(entries), len(parties))
+                self.assertEqual({e['payload']['party']: e['payload']['amount_cents'] for e in entries}, parties)
+                for entry in entries:
+                    self.assertEqual(entry['prev'], previous)
+                    payload = json.dumps(entry['payload'], separators=(',', ':'))
+                    previous = hashlib.sha256((previous + payload).encode()).hexdigest()
+                    self.assertEqual(entry['hash'], previous)
+                self.assertEqual(chain['head'], previous)
+                count += len(parties)
+            self.assertTrue(call(ledger, '/v1/verify')[1]['settlement_ok'])
 
     def test_audit_validates_lifecycle_order_and_settlement_amounts(self):
         import hashlib

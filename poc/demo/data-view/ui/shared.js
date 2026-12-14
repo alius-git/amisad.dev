@@ -84,16 +84,16 @@ var AD = (function () {
   // --- REGION: the script
   var STEPS = AmisAdScript.steps({ state: state, post: post, get: get, token: token, topo: topo });
 
-  function scenarioById(id) {
+  function scenarioByID(id) {
     for (var i = 0; i < SCENARIOS.length; i++) { if (SCENARIOS[i].id === id) return SCENARIOS[i]; }
     return null;
   }
-  function stepById(id) {
+  function stepByID(id) {
     for (var i = 0; i < STEPS.length; i++) { if (STEPS[i].id === id) return STEPS[i]; }
     return null;
   }
   function actOf(step) {
-    var sc = scenarioById(step.scenario);
+    var sc = scenarioByID(step.scenario);
     return sc ? sc.act : "I";
   }
 
@@ -177,8 +177,8 @@ var AD = (function () {
       title: "Hash chains", tier: "fast", url: "core/30081/v1/verify",
       note: "Three append-only chains, re-verified end to end on every poll.",
       pick: function (d) {
-        return [["attestation", n(d.attestation_len) + (d.attestation_ok ? " [OK]" : " [X]")],
-                ["settlement", n(d.settlement_len) + (d.settlement_ok ? " [OK]" : " [X]")],
+        return [["attestation log", n(d.attestation_len) + (d.attestation_ok ? " [OK]" : " [X]")],
+                ["settlement ledger", n(d.settlement_len) + (d.settlement_ok ? " [OK]" : " [X]")],
                 ["consent", n(d.consent_len) + (d.consent_ok ? " [OK]" : " [X]")]];
       } },
 
@@ -199,9 +199,14 @@ var AD = (function () {
         for (var i = 0; i < keys.length; i++) { if (keys[i] && state[keys[i]]) return "core/30081/v1/settlements/match/" + state[keys[i]]; }
         return null;
       },
-      note: "Split across seller, network, platform -- and the ad parties when a campaign funded the match.",
+      note: "The carrier share includes any refund adjustments. Campaigns fund ad partner credit.",
       pick: function (d) {
+        // Signed ledger entries use the network recipient for the carrier.
+        var carrierCents = (d.entries || []).reduce(function (sum, entry) {
+          return entry.party === "network" ? sum + entry.amount_cents : sum;
+        }, 0);
         return [["value", money(d.value_cents)],
+                ["carrier share", money(carrierCents)],
                 ["confirmed", d.confirmed ? "yes" : "no"],
                 ["entries", len(d.entries)],
                 ["net", money(d.total_cents)]];
@@ -209,7 +214,7 @@ var AD = (function () {
 
     { id: "seller.orders", vm: "core", svc: "seller-svc", port: 30083,
       title: "Order board", tier: "fast", url: "core/30083/v1/orders",
-      note: "Every order carries a match id and the context line the buyer chose to share -- never who she is.",
+      note: "Every order carries a match ID and the context line the buyer chose to share -- never who she is.",
       pick: function (d) {
         var rows = [["orders", n(d.count)]];
         return rows.concat(rowsFromTally(tally(d.orders, "state")));
@@ -225,7 +230,7 @@ var AD = (function () {
       pick: function (d) { return [["offers", len(d.offers)]]; } },
 
     { id: "resource.edges", vm: "core", svc: "resource-svc", port: 30082,
-      title: "Edge fleet", tier: "fast", url: "core/30082/v1/edges",
+      title: "Edge registry", tier: "fast", url: "core/30082/v1/edges",
       pick: function (d) {
         var rows = [], list = d.edges || [];
         for (var i = 0; i < list.length; i++) rows.push([list[i].region, "cap " + n(list[i].capacity)]);
@@ -242,7 +247,7 @@ var AD = (function () {
       } },
 
     { id: "resource.incidents", vm: "core", svc: "resource-svc", port: 30082,
-      title: "Operator incidents", tier: "fast", url: "core/30082/v1/incidents",
+      title: "Incident queue", tier: "fast", url: "core/30082/v1/incidents",
       pick: function (d) { return [["incidents", len(d.incidents)]]; } },
 
     { id: "insights.workbench", vm: "core", svc: "insights-svc", port: 30085,
@@ -270,7 +275,7 @@ var AD = (function () {
       pick: function (d) { return [["flags", len(d.unmet)]]; } },
 
     { id: "platform.incidents", vm: "core", svc: "platform-svc", port: 30086,
-      title: "Cross-party cases", tier: "fast", url: "core/30086/v1/incidents",
+      title: "Operations cases", tier: "fast", url: "core/30086/v1/incidents",
       pick: function (d) { return [["cases", len(d.cases)]]; } },
 
     { id: "platform.disclosure", vm: "core", svc: "platform-svc", port: 30086,
@@ -294,7 +299,7 @@ var AD = (function () {
       } },
 
     { id: "ads.briefs", vm: "core", svc: "ads-svc", port: 30087,
-      title: "Open creative briefs", tier: "fast", url: "core/30087/v1/briefs",
+      title: "Briefs", tier: "fast", url: "core/30087/v1/briefs",
       pick: function (d) { return [["open", len(d.briefs)]]; } },
 
     { id: "ads.campaign", vm: "core", svc: "ads-svc", port: 30087,
@@ -304,12 +309,12 @@ var AD = (function () {
       pick: function (d) {
         return [["state", d.state || "--"],
                 ["budget left", money(n(d.budget_cents) - n(d.spent_cents))],
-                ["per match", money(d.ad_cents_per_match)]];
+                ["cost per boosted match", money(d.ad_cents_per_match)]];
       } },
 
     { id: "ads.attributions", vm: "core", svc: "ads-svc", port: 30087,
       title: "Attribution", tier: "fast", url: "core/30087/v1/attributions",
-      note: "Credit by campaign and asset id. Zero buyer signal on the campaign side.",
+      note: "Credit by campaign and asset ID. Zero buyer signal on the campaign side.",
       pick: function (d) {
         return [["closed matches", n(d.closed_matches)],
                 ["agency", money(d.agency_cents_total)],
@@ -326,7 +331,7 @@ var AD = (function () {
       pick: function (d) { return [["refused", len(d.audit)]]; } },
 
     { id: "connect.erp", vm: "core", svc: "connect-svc", port: 30088,
-      title: "ERP mirror", tier: "lazy",
+      title: "ERP order replica", tier: "lazy",
       url: function () { return state.s007_match ? "core/30088/v1/erp/orders/" + state.s007_match : null; },
       pick: function (d) { return [["state", d.state || "--"]]; } },
 
@@ -341,12 +346,12 @@ var AD = (function () {
       } },
 
     { id: "identity.presence", vm: "core", svc: "identity-mock", port: 30084,
-      title: "Identity service", tier: "slow", url: "core/30084/health",
+      title: "Mock token issuer", tier: "slow", url: "core/30084/health",
       note: "Knows the login -- by design, and nothing downstream does. Issued tokens are deliberately not listable.",
       pick: function (d) { return [["status", (d && d.status) || "up"]]; } },
 
     { id: "edge-a.runtime", vm: "edge-a", svc: "slice-runtime", port: 8080,
-      title: "Slice runtime", tier: "fast", url: "edge-a/v1/egress", presence: true,
+      title: "Edge runtime", tier: "fast", url: "edge-a/v1/egress", presence: true,
       note: "The sealed environment host: creates, attests, opens, destroys -- per match.",
       pick: function (d) { return [["reachable", "yes"]]; } },
 
@@ -361,7 +366,7 @@ var AD = (function () {
       pick: function (d) { return [["records", len(d.entries)]]; } },
 
     { id: "edge-b.runtime", vm: "edge-b", svc: "slice-runtime", port: 8080,
-      title: "Slice runtime", tier: "slow", url: "edge-b/v1/egress", presence: true,
+      title: "Edge runtime", tier: "slow", url: "edge-b/v1/egress", presence: true,
       note: "Registered, standing by -- sovereignty means this jurisdiction's traffic never arrives here.",
       pick: function (d) { return [["reachable", "yes"]]; } },
 
@@ -374,7 +379,7 @@ var AD = (function () {
       pick: function (d) { return [["records", len(d.entries)]]; } }
   ];
 
-  function boxById(id) {
+  function boxByID(id) {
     for (var i = 0; i < BOXES.length; i++) { if (BOXES[i].id === id) return BOXES[i]; }
     return null;
   }
@@ -586,13 +591,13 @@ var AD = (function () {
   return {
     PERSONAS: PERSONAS, PERSONA_ORDER: PERSONA_ORDER, ACTS: ACTS,
     SCENARIOS: SCENARIOS, STEPS: STEPS, NOTEBOOK: NOTEBOOK,
-    BOXES: BOXES, boxById: boxById,
+    BOXES: BOXES, boxByID: boxByID,
     state: state, done: done, save: save, clearLocal: clearLocal,
     topo: topo, subjects: subjects,
     call: call, post: post, get: get, token: token, mk: AmisAdScript.mk, offer: AmisAdScript.offer,
     deepFind: AmisAdScript.deepFind, deepFindAll: AmisAdScript.deepFindAll,
     hooks: hooks,
-    scenarioById: scenarioById, stepById: stepById, actOf: actOf,
+    scenarioByID: scenarioByID, stepByID: stepByID, actOf: actOf,
     missingNeeds: missingNeeds, verdictFor: verdictFor,
     scanIdentity: scanIdentity, scanContext: scanContext,
     CONTEXT_MARKERS: CONTEXT_MARKERS, IDENTITY_MARKERS: IDENTITY_MARKERS,

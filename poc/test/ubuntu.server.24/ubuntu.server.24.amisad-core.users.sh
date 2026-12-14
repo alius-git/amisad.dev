@@ -41,4 +41,4 @@ chmod 644 "$DEMO_KEY.pub"
 chown -R "$REAL_USER:$REAL_USER" "$SSH_DIR"
 echo "demo key fingerprint: $(ssh-keygen -lf "$DEMO_KEY.pub")"
 
-echo "amisad vm-core demo users provisioned"
+echo "AmisAd cluster VM demo users provisioned"

@@ -1,4 +1,6 @@
-# s009.suppression sequence — Aggregate Insight Publication and the Demand-Planning Loop
+<a id="s009suppression-sequence--aggregate-insight-publication-and-the-demand-planning-loop"></a>
+
+# s009.suppression sequence — The forecast
 
 > One sentence: match activity reaches insights only as per-cell counts, the threshold gate suppresses the small region into indistinguishable absence, and one published outlook drives both stocking and campaign decisions.
 
@@ -17,8 +19,8 @@ sequenceDiagram
     Note over Activity,Marcel: Seeded - match activity places region A above and region B below the anonymity threshold in one category. This scenario runs entirely on vm-core - the contributions arrive as recorded per-cell counts, never as content
     Activity->>InsightsSvc: Region A aggregate contributions (above threshold) - category, region, need or offer
     Activity->>InsightsSvc: Region B aggregate contributions (below threshold)
-    InsightsSvc->>InsightsSvc: Threshold gate - below-floor cells suppressed, not zeroed
-    Dana->>InsightsSvc: Open insights workbench
+    InsightsSvc->>InsightsSvc: Threshold gate - below-threshold cells suppressed, not zeroed
+    Dana->>InsightsSvc: Open demand workbench
     InsightsSvc-->>Dana: Region A shows rising demand - region B entirely absent
     Dana->>InsightsSvc: Publish demand outlook - versioned and immutable
     Elena->>SellerSvc: Open the demand-outlook view for that version

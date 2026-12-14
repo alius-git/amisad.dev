@@ -2,11 +2,31 @@
 // Copyright (c) 2019-2026 by Alisson Sol et al.
 // GUID: 427a1d43-d2f9-4650-8db9-4e01a1f71024
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:amisad_buyer/main.dart';
 
 void main() {
+  testWidgets('Submit sends the buyer budget in cents and the need context', (tester) async {
+    Map<String, dynamic>? need;
+    await tester.pumpWidget(MaterialApp(home: NeedsScreen(
+      post: (url, body) async {
+        if (url.endsWith('/tokens')) return {'token': 't'};
+        need = jsonDecode(body['envelope'] as String) as Map<String, dynamic>;
+        return {'handle': 'h', 'offer': {'title': 'Gift'}};
+      },
+    )));
+    expect(find.text('Buyer budget'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'Gift');
+    await tester.enterText(find.byType(TextField).last, '12.34');
+    await tester.tap(find.text('Submit'));
+    await tester.pumpAndSettle();
+    expect(need?['budget_cents'], 1234);
+    expect(need?['context'], 'Gift');
+    expect(need?['auto_close'], isTrue);
+  });
+
   testWidgets('late submit cannot update a disposed screen', (tester) async {
     final token = Completer<Map<String, dynamic>>();
     var calls = 0;
@@ -14,7 +34,7 @@ void main() {
       calls++;
       return token.future;
     })));
-    await tester.tap(find.text('State the need'));
+    await tester.tap(find.text('Submit'));
     await tester.pump();
     await tester.pumpWidget(const SizedBox());
     token.complete({'token': 't'});
@@ -31,12 +51,12 @@ void main() {
         : {'handle': 'h${++matches}', 'offer': {'title': 'Offer $matches'}},
       get: (url) => old.future,
     )));
-    await tester.tap(find.text('State the need'));
+    await tester.tap(find.text('Submit'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Refresh status'));
     await tester.tap(find.text('Refresh status'));
-    await tester.ensureVisible(find.text('State the need'));
-    await tester.tap(find.text('State the need'));
+    await tester.ensureVisible(find.text('Submit'));
+    await tester.tap(find.text('Submit'));
     await tester.pumpAndSettle();
     old.complete({'status': 'stale order'});
     await tester.pumpAndSettle();

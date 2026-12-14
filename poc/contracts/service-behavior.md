@@ -62,14 +62,14 @@ one busy with a slow database statement. The charts' liveness probe reads
   `held_match_not_found`; revoking the mandate drops its holds. Holds stay in
   memory, like shortlists. Every delegated need is dispatched with policy
   `manual`, so the environment returns a shortlist and the coordinator decides
-  commit or hold against the mandate cap. A match record that comes back anyway
+  commit or hold against the mandate's per-item limit. A match record that comes back anyway
   answers 502 `manual_dispatch_ignored` with no consent use or order recorded,
   which leaves the environment's own instruction for the auditor to report as
   unbacked. Approving a held match whose mandate no longer covers it -- the
   mandate expired, or was re-granted for another category -- answers 403
   `mandate_not_valid` with no mandate use, instruction or order recorded, and
-  the match stays held; the cap is not re-checked, since approving an over-cap
-  match is the approval's purpose. The approval executes under the mandate, so
+  the match stays pending approval. The per-item limit is not checked again
+  because Maya can approve matches that exceed it. The approval executes under the mandate, so
   one the mandate no longer covers would record a mandate use the auditor
   counts as a violation; the scope is checked as on the under-cap resume, and
   a repeat answers the same refusal. An under-cap delegated commit that fails
@@ -80,7 +80,7 @@ one busy with a slow database statement. The charts' liveness probe reads
   one more mandate use while the instruction and order replay with 200; a
   committed need leaves nothing pending, so stating it again is a new
   purchase. The retry passes the mandate check first, so an expired mandate
-  refuses it, and a pending commit the current mandate's cap or scope no
+  refuses it, and a pending commit the current mandate's per-item limit or scope no
   longer covers is dropped and the need dispatched anew. Revoking the mandate
   drops its pending commits, as it drops holds, so a re-grant dispatches the
   need anew. A seller that refuses the order outright (a 4xx, such as 409 or
@@ -133,12 +133,18 @@ one busy with a slow database statement. The charts' liveness probe reads
   duplicate, partial, excessive, or contradictory monetary evidence fails certification.
   Lifecycle rows are grouped in one pass.
 
+The ledger service exposes the ledger entry hash (`row_hash`) as `hash` and
+the previous ledger entry hash (`prev_hash`) as `prev`. The `network` recipient
+gets the carrier share. In a five-way split, the cost per boosted match
+(`ad_cents_per_match`) funds the ad partner credit (`ad_cents`), in cents.
+The seller service returns the appointment day (`slot_day`) as `day`.
+
 ## Consent chain
 
 ledger-svc keeps one immutable consent chain for four grant types:
 `participation` and `contribution` are the buyer's own consents (s003.silence),
-`mandate` is a delegated-authority grant (s006.mandate), and `disclosure` is a
-scoped, time-boxed support-case grant (s008.mediation). All four fold the same
+`mandate` is the mandate a buyer grants a delegate (s006.mandate), and `disclosure` is a
+scoped, time-boxed disclosure grant for a support case (s008.mediation). All four fold the same
 way: the newest `grant` or `revoke` entry for a subject and grant type makes it
 `granted` or `revoked`, and a subject with no entry reads `none`, which leaves
 the default policy to the coordinator; the ledger only reports facts. A `use`
@@ -157,7 +163,7 @@ process default when no request language is supplied. Protocol keys, IDs, route
 names, and order states remain unchanged. JSON is UTF-8, including Hebrew text;
 consuming UIs are responsible for text direction and bidi isolation around IDs.
 
-Every response carries `X-Request-Id`. A caller's value of 1 to 64 letters,
+Every response carries the request ID in `X-Request-Id`. A caller's value of 1 to 64 letters,
 digits, `.`, `_` or `-` is kept; anything else, or no value, is replaced by a
 minted 16-character hexadecimal ID. Calls a handler makes to other services
 forward it, error bodies that are JSON objects repeat it as `correlation_id`,
@@ -197,7 +203,7 @@ Running additional replicas outside these charts is unsupported. Container build
 copy the committed Cargo lock and use `--locked`; dependency changes must update
 that lock explicitly.
 
-With `DATABASE_URL`, resource-svc writes each jurisdiction policy to
+With `DATABASE_URL`, resource-svc writes each allocation policy to
 `resource.allocation_policies` before applying it and reloads the policies on
 start, so a restart cannot let a restricted jurisdiction fall back to any
 region; a refused write answers 503 `store_unavailable` and changes nothing.
@@ -229,7 +235,7 @@ The amisad-core deploy step
 secrets for each build and publishes each only as a Kubernetes Secret in the
 `amisad` namespace.
 
-`amisad_publish_database_password` gives the app role `amisad` a new password
+`amisad_publish_database_password` gives the application database role `amisad` a new password
 and publishes it as Secret `amisad-database` (key `password`), which the ledger,
 seller and resource charts read. 48 hex characters fit in `DATABASE_URL`
 without escaping. It is the deploy step's first contact with the cluster and
@@ -261,8 +267,8 @@ the edge VMs.
 
 - `amisad_edge_addr` prints an edge's address, or nothing, and returns 0
   either way: the caller decides what an unresolved edge means. `getent`
-  answers first, because vm-core resolves the edge without the host when it
-  can. Otherwise the address comes from the host service's handoff file.
+  answers first, because the cluster VM resolves the edge without the host when it
+  can. Otherwise the address comes from the host service's IP address file.
   When the host's DHCP lease expires during a scenario, the DHCP server can
   assign it a new address. The environment holds the startup coordinates.
   After a failed handoff fetch, the guest retries once if its locator succeeds,
@@ -275,7 +281,7 @@ the edge VMs.
   port. `amisad_stop_slice_runtime` therefore waits for the exit, and sends
   SIGKILL to an instance that outlives the SIGTERM allowance.
 - `amisad_deliver_slice_runtime` copies the binary to an edge and starts it
-  once the previous instance has exited. vm-core logs in as the edge admin with
+  once the previous instance has exited. The cluster VM logs in as the edge admin with
   the demo keypair the users step generated in the admin home. Each step names
   the edge when it fails and returns that step's status, so the function
   behaves the same called plainly under errexit and inside `$( )`, where

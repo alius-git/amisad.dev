@@ -174,7 +174,7 @@ independent without per-scenario VMs. Hostnames are set with the framework's
                       amisad-core's login to each is proved.
 [5] scenarios in order, each: restore amisad-core -> drive over SSH
     (sshWaitReady + sshFetchAndExecute; no OCR, so live edge VMs cannot
-    disturb it) -> full TVP asserts. slice-runtime runs on amisad-edge-a
+    disturb it) -> check every target verification point. slice-runtime runs on amisad-edge-a
     (s004 also on amisad-edge-b, with attested region identity).
 ```
 
@@ -182,7 +182,7 @@ After `start.guest`'s one OCR-driven first login per VM, everything runs over
 SSH with the harness key and passwordless sudo.
 
 Both host entrypoints use the same edge admission helper: start both edges before
-waiting and require a fresh, valid IP report from each. A missing report or failed
+waiting and require a fresh, valid IP address file from each. A missing file or failed
 start stops the run before scenarios. See the
 [host orchestration constraints](https://yuruna.link/42010605-0006) and
 [download trust boundary](https://yuruna.link/42010605-0008).
@@ -207,15 +207,15 @@ registry in order. Green ends with `ALL SCENARIOS PASSED`,
 leaving `amisad-core` and both edge VMs live as the demo environment. Stage
 logs land under `<temp>/amisad-tests/` (override with `-LogDir`); watch live progress at
 `http://localhost:8080/status/`. Expect ~15 min for the build, ~15 min per
-edge, ~20 min for vm-core, and a few minutes per scenario.
+edge, ~20 min for the cluster VM, and a few minutes per scenario.
 
 **Headless runs.** First-login GUI keystrokes are only reliable while a display
 is painting. For unattended runs, opt into the framework's virtual display once
 (`[Environment]::SetEnvironmentVariable('YURUNA_VIRTUAL_DISPLAY','1','User')`);
 otherwise keep an active console/RDP session on the host during provisioning.
 
-**Repo delivery.** Guests fetch `/yuruna-project-archive.tar.gz` from the host
-host service. It archives HEAD of the framework's `<RepoRoot>/project` clone,
+**Repo delivery.** Guests fetch the project source archive (`/yuruna-project-archive.tar.gz`)
+from the host service. It archives HEAD of the framework's `<RepoRoot>/project` clone,
 with `poc/`, `test/`, and the rest of the project at the archive root. The
 runner populates that clone from `repositories.projectUrl`; uncommitted edits
 are excluded. Both the [compile script](test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh)
@@ -224,13 +224,13 @@ use this endpoint, and verify what it returns before extracting it (see
 [Verified nested downloads](#verified-nested-downloads)). The production path (kept for later) git-clones with the
 vault PAT in a `sensitive: true` step.
 
-**Durable stores.** The db step provisions the `amisad` database with the app
-role `amisad`, which it creates without a password, opens
+**Durable stores.** The db step provisions the `amisad` database with the
+application database role `amisad`, which it creates without a password, opens
 `listen_addresses`/pg_hba to the pod and node networks, and grants SELECT and
 INSERT on the three append-only ledger tables, with no UPDATE or DELETE grant.
 It also grants SELECT, INSERT, and UPDATE on
 `ledger.settlement_instructions`. The same
-app role receives SELECT, INSERT, and UPDATE on `seller.offers`, `seller.orders`,
+application database role receives SELECT, INSERT, and UPDATE on `seller.offers`, `seller.orders`,
 and `seller.inventory`; inventory access is required during seller startup as
 well as during stock updates. It also receives SELECT, INSERT, and UPDATE on
 `resource.allocation_policies`, which resource-svc reads at startup and upserts
@@ -289,8 +289,8 @@ GRANT SELECT, INSERT, UPDATE ON resource.allocation_policies TO amisad;
 The framework verifies the script a sequence launches against a SHA-256 the host
 types into the launch command, over SSH, never against anything the download
 itself carries. That protects the launched script and nothing it fetches
-afterwards. The guest scripts here fetch more -- a project tarball they extract and
-build, a SQL file they run as the `postgres` superuser, a binaries tarball they
+afterwards. The guest scripts here fetch more -- a project source archive they extract and
+build, a SQL file they run as the `postgres` superuser, an architecture-specific binary archive they
 turn into images that run as root -- over the status and stash services' plain HTTP, where
 whatever answers the request decides the bytes. So every such input is checked
 against a SHA-256 carried by the **same launch command** (the `command:` of the
@@ -300,9 +300,9 @@ listener offers HTTP only, so there is no transport to prefer.
 
 | Input | Script | Variable in the launch command | Where the host gets it |
 | --- | --- | --- | --- |
-| Project tarball | compile, deploy | `AMISAD_PROJECT_ARCHIVE_SHA256` | `${ext:digest.GetArchiveSha256(project)}`: the host service is asked for the tarball over loopback and the bytes it answers are hashed. |
+| Project source archive | compile, deploy | `AMISAD_PROJECT_ARCHIVE_SHA256` | `${ext:digest.GetArchiveSha256(project)}`: the host service is asked for the tarball over loopback and the bytes it answers are hashed. |
 | `poc/db/schema.sql` | db | `AMISAD_SCHEMA_SHA256` | `${ext:digest.GetFileSha256(project/poc/db/schema.sql)}`: the file the service serves. |
-| Stash binaries tarball | deploy | `AMISAD_BINARIES_SHA256` | `${ext:digest.GetPublishedSha256(amisad-binaries)}`: right after the build uploads, the compile sequence's `callExtension` step asks the **build VM** for the SHA-256 of the file it built, over the harness SSH channel. |
+| Architecture-specific binary archive | deploy | `AMISAD_BINARIES_SHA256` | `${ext:digest.GetPublishedSha256(amisad-binaries)}`: right after the build uploads, the compile sequence's `callExtension` step asks the **build VM** for the SHA-256 of the file it built, over the harness SSH channel. |
 
 Each script verifies, deletes the download on a mismatch, and fails closed with
 exit 7 and a message naming the variable when the digest is **absent** -- an empty
@@ -323,7 +323,7 @@ commit, so the download that follows the hash gets the bytes that were hashed. I
 the clone's HEAD moves between the two (a `git pull` in `project/` mid-step), the
 guest refuses the download; re-run the step.
 
-**The binaries tarball is selected by digest, not by recency.** The stash is shared
+**The architecture-specific binary archive is selected by digest, not by recency.** The stash is shared
 by the whole lab, so another pass or host can upload the same label after this
 pass's build. The deploy script looks back through the ten newest uploads for the
 one whose SHA-256 is the build's, so an upload altered or replaced on its way
@@ -361,7 +361,9 @@ hold the lane.
   distroless runtime base): referenced by tag, not by digest. The images that run
   the ten services are built locally from the verified binaries.
 
-## Project archive helper
+<a id="project-archive-helper"></a>
+
+## Project archive publisher
 
 [build/Publish-ProjectArchive.ps1](build/Publish-ProjectArchive.ps1) publishes this checkout's committed
 HEAD to `<yuruna-root>/project-poc.tar.gz`, served at
@@ -426,7 +428,7 @@ foreign build.
 2. Append the sequence name to the `$Scenarios` registry in
    `poc/build/run-tests.ps1`.
 3. Both edges are started by the driver and stay live; resolve either from
-   its host-service IP report (see the s004 script).
+   its IP address file on the host service (see the s004 script).
 4. Update [usernames.md](usernames.md) and this file if the pattern changes.
 
 ## Focused recovery and packaging checks
@@ -464,7 +466,7 @@ request-deadline, navigation/disposal, and stale-response checks.
 Scenario HTTP diagnostics, edge lookup, and the slice-runtime start (delivery to
 the edge, the gated single-VM fallback, and the health wait) are shared in
 `test/amisad-scenario.sh`, loaded from the extracted project archive. `build/Publish-ProjectArchive.ps1`
-is the canonical archive command; `build/serve-local.ps1` forwards for compatibility.
+is the project archive publisher.
 Seller, ledger, and resource compile the database-specific `amisad-common/src/database.rs`
 module directly; the common library itself remains std-only. SQL errors return
 503 `store_unavailable` without terminating a live connection; a closed

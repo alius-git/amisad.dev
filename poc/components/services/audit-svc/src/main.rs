@@ -100,7 +100,7 @@ fn lifecycle_violations(entries: &[json::Json]) -> i64 {
 /// the grants and revokes before it. A buyer's own match needs participation
 /// that was not revoked (absent history reads as granted, as at execution); a
 /// delegated match needs an active, unexpired mandate whose category matches
-/// and whose per-item cap holds unless the principal approved the match; a
+/// and whose per-item limit holds unless the principal approved the match; a
 /// disclosure needs an unexpired grant for that one case. Every settlement
 /// instruction (one per match) must be backed by at least one participation or
 /// mandate use: a retried commit records a use per attempt, each checked at
@@ -505,7 +505,7 @@ mod tests {
         let ok = chain(&[
             mandate_grant(1),
             mandate_use(2, "m1", "housewares", 12000, "delegate"),
-            // Over the per-item cap is in scope only when Maya approved it.
+            // Over the per-item limit is in scope only when Maya approved it.
             mandate_use(3, "m2", "housewares", 15000, "approval"),
         ]);
         assert_eq!(consent_violations(&ok, &instructions(&["m1", "m2"])), 0);

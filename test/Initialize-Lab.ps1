@@ -113,7 +113,7 @@ if (Get-Command Initialize-HostDisplay -ErrorAction SilentlyContinue) {
 }
 
 # --- REGION: Remove legacy demo key
-# The core->edge keypair is generated INSIDE vm-core and its private half never
+# The core->edge keypair is generated INSIDE the cluster VM and its private half never
 # leaves it (stage [6] moves only the public half). A host that ran an older
 # version of this lab holds a pair under test/status/handoff, which the host
 # service serves to the whole LAN; it is deleted and said so.
@@ -127,7 +127,7 @@ $stash = Resolve-StashService -YurunaRoot $YurunaRoot -Pin $StashServiceHost
 foreach ($line in $stash.Lines) { Write-Information $line }
 if (-not $stash.Address) {
     Write-AmisAdStashFailure -YurunaRoot $YurunaRoot -Result $stash -HostType $HostType
-    Write-Error ("No stash service answered /healthz; the build has nowhere to upload binaries and vm-core has nowhere to fetch them - stopping before the provisioning stages. " +
+    Write-Error ("No stash service answered /healthz; the build has nowhere to upload binaries and the cluster VM has nowhere to fetch them - stopping before the provisioning stages. " +
         "Start one on this host (Start-StashServiceVM.ps1), join a pool that runs one, or pin an address with -StashServiceHost / `$env:YURUNA_STASH_SERVICE_HOST.")
     exit 1
 }
@@ -138,7 +138,7 @@ if ((Invoke-AmisAdStage @stageContext -Name 'amisad-build' -Sequence 'workload.g
     exit 1
 }
 try { $null = Stop-VMForce -VMName 'amisad-build' } catch { Write-Verbose "Stop-VMForce amisad-build: $($_.Exception.Message)" }
-Remove-InstallMedia -Name 'amisad-build' -SnapshotId 'amisad-build' -HostType $HostType
+Remove-InstallMedia -Name 'amisad-build' -SnapshotID 'amisad-build' -HostType $HostType
 Write-Information "amisad-build stopped (kept on disk)."
 
 # --- REGION: Provision edges
@@ -148,7 +148,7 @@ foreach ($edge in 'amisad-edge-a', 'amisad-edge-b') {
         exit 1
     }
     Set-EdgeMemory -Name $edge -HostType $HostType
-    Remove-InstallMedia -Name $edge -SnapshotId $edge -HostType $HostType
+    Remove-InstallMedia -Name $edge -SnapshotID $edge -HostType $HostType
 }
 
 # --- REGION: Deploy core
@@ -156,7 +156,7 @@ if ((Invoke-AmisAdStage @stageContext -Name 'amisad-core' -Sequence 'workload.gu
     Write-Error "amisad-core deploy failed - stopping."
     exit 1
 }
-Remove-InstallMedia -Name 'amisad-core' -SnapshotId 'amisad-core' -HostType $HostType
+Remove-InstallMedia -Name 'amisad-core' -SnapshotID 'amisad-core' -HostType $HostType
 
 $storage = Test-AmisAdStorageAdmission -YurunaRoot $YurunaRoot -HostType $HostType -LogDir $LogDir -Stage 'BeforeStart'
 if (-not $storage.allowed) { Write-Error "Topology storage admission refused: $($storage.reason)"; exit 1 }
@@ -178,7 +178,7 @@ if (-not $edgeStartup.Ok) {
     $edgeFailure = Get-AmisAdEdgeFailure -EdgeStartup $edgeStartup
     $null = Write-AmisAdLabFailure -YurunaRoot $YurunaRoot -HostType $HostType -Stage 'Start-AmisAdEdge' `
         -FailureClass $edgeFailure.FailureClass -ErrorMessage $edgeFailure.ErrorMessage -DependencyFailures $edgeFailure.DependencyFailures
-    $evidence = Save-AmisAdEdgeAddressEvidence -EdgeVm $edges -AdditionalVm 'amisad-core' -LogDir $LogDir
+    $evidence = Save-AmisAdEdgeAddressEvidence -EdgeVM $edges -AdditionalVM 'amisad-core' -LogDir $LogDir
     foreach ($line in $evidence.Lines) { Write-Information $line }
     $snapshot = Save-AmisAdControlSnapshot -EdgeStartup $edgeStartup -LogDir $LogDir
     if ($snapshot -and $snapshot.Written) { Write-Information "Hypervisor control snapshot: $($snapshot.Path)" }
@@ -195,15 +195,15 @@ foreach ($vm in @('amisad-core', 'amisad-edge-a', 'amisad-edge-b', 'amisad-build
 # --- REGION: Authorize demo public key
 # See https://yuruna.link/42010605-00b1
 $edgeAddress = $edgeStartup.Address
-$keyHandoff = Sync-AmisAdDemoKey -YurunaRoot $YurunaRoot -CoreVm 'amisad-core' -EdgeVm $edges -EdgeAddress $edgeAddress -Confirm:$false
+$keyHandoff = Sync-AmisAdDemoKey -YurunaRoot $YurunaRoot -CoreVM 'amisad-core' -EdgeVM $edges -EdgeAddress $edgeAddress -Confirm:$false
 foreach ($line in $keyHandoff.Lines) { Write-Information $line }
 if (-not $keyHandoff.Ok) {
-    $evidence = Save-AmisAdEdgeAddressEvidence -EdgeVm $edges -AdditionalVm 'amisad-core' -EdgeAddress $edgeAddress -ReportedAt $edgeStartup.ReportedAt -LogDir $LogDir
+    $evidence = Save-AmisAdEdgeAddressEvidence -EdgeVM $edges -AdditionalVM 'amisad-core' -EdgeAddress $edgeAddress -ReportedAt $edgeStartup.ReportedAt -LogDir $LogDir
     foreach ($line in $evidence.Lines) { Write-Information $line }
     $null = Write-AmisAdLabFailure -YurunaRoot $YurunaRoot -HostType $HostType -Stage $keyHandoff.Stage -FailureClass $keyHandoff.FailureClass `
         -ErrorMessage $keyHandoff.Reason -VMName $keyHandoff.VMName -StartupFailure $keyHandoff.StartupFailure `
         -Address $keyHandoff.Address -ProbeFailure $keyHandoff.ProbeFailure
-    Write-Error "$($keyHandoff.Stage): $($keyHandoff.Reason). Stopping the warm-up before the scenarios."
+    Write-Error "$($keyHandoff.Stage): $($keyHandoff.Reason). Stopping lab initialization before the scenarios."
     exit 1
 }
 

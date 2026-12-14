@@ -1,8 +1,8 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 42b99bce-3cb7-4303-b6d5-2d5e0ad5c7b8
-// AmisAd buyer app - s001.fulfillment manual demo.
-// The needs-list screen drives the same APIs as the automated buyer-client:
+// Android buyer app - s001.fulfillment manual demo.
+// The needs-list screen drives the same APIs as the buyer CLI:
 // obtain a token, submit the need as an opaque envelope, show the match, and
 // follow the pseudonymous order status. UI automation is out of scope; the
 // automated sequence uses buyer-client instead.
@@ -85,10 +85,10 @@ class NeedsScreen extends StatefulWidget {
 }
 
 class _NeedsScreenState extends State<NeedsScreen> {
-  final _contextController = TextEditingController(
+  final _needContextController = TextEditingController(
     text: "Wedding gift from the couple's wish list, deliver to their city",
   );
-  final _budgetController = TextEditingController(text: '120.00');
+  final _buyerBudgetController = TextEditingController(text: '120.00');
 
   int _generation = 0;
   bool _busy = false;
@@ -101,36 +101,36 @@ class _NeedsScreenState extends State<NeedsScreen> {
   @override
   void dispose() {
     _generation++;
-    _contextController.dispose();
-    _budgetController.dispose();
+    _needContextController.dispose();
+    _buyerBudgetController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     final generation = ++_generation;
-    final contextText = _contextController.text.trim();
+    final needContext = _needContextController.text.trim();
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final budgetCents =
-          (double.parse(_budgetController.text.trim()) * 100).round();
+      final buyerBudgetCents =
+          (double.parse(_buyerBudgetController.text.trim()) * 100).round();
       final tokenReply = await widget.post('$identityUrl/v1/tokens',
           {'actor': 'maya', 'class': 'person'});
       if (!mounted || generation != _generation) return;
       final need = {
         'category': 'housewares',
-        'budget_cents': budgetCents,
+        'budget_cents': buyerBudgetCents,
         'region': 'region-a',
         'deadline_days': 14,
         'auto_close': true,
-        'context': contextText,
+        'context': needContext,
       };
       final result = await widget.post('$coordinatorUrl/v1/needs', {
         'token': tokenReply['token'],
         'jurisdiction': 'region-a',
-        // Opaque envelope: only the sealed environment opens it.
+        // Opaque envelope: only the match environment opens it.
         'envelope': jsonEncode(need),
       });
       if (!mounted || generation != _generation) return;
@@ -186,7 +186,7 @@ class _NeedsScreenState extends State<NeedsScreen> {
           ),
           const SizedBox(height: 16),
           TextField(
-            controller: _contextController,
+            controller: _needContextController,
             decoration: const InputDecoration(
               labelText: 'What do you need?',
               border: OutlineInputBorder(),
@@ -195,9 +195,9 @@ class _NeedsScreenState extends State<NeedsScreen> {
           ),
           const SizedBox(height: 12),
           TextField(
-            controller: _budgetController,
+            controller: _buyerBudgetController,
             decoration: const InputDecoration(
-              labelText: 'Budget',
+              labelText: 'Buyer budget',
               prefixText: r'$ ',
               border: OutlineInputBorder(),
             ),
@@ -207,7 +207,7 @@ class _NeedsScreenState extends State<NeedsScreen> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: amisadTerracotta),
             onPressed: _busy ? null : _submit,
-            child: Text(_busy ? 'Matching privately...' : 'State the need'),
+            child: Text(_busy ? 'Matching privately...' : 'Submit'),
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),

@@ -1,23 +1,23 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 42dec13a-adba-4dc1-98f4-9681eac22a10
-// AmisAd web SPA shell - POC skeleton.
-// One shell, seven role-scoped modules (per plan/design.md): seller, resource,
-// ads, insights, platform, audit, connect. Each module is an empty placeholder
+// AmisAd web app.
+// Seven workspaces (per plan/design.md): seller, resource,
+// ads, insights, platform, audit, connect. Each workspace is an empty placeholder
 // until its scenarios land.
 
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import { notFoundMessages } from "./messages";
 import RoleModule from "./modules/RoleModule";
 
-const MODULES = [
+const WORKSPACES = [
   { path: "seller", title: "Seller" },
-  { path: "resource", title: "Resource" },
-  { path: "ads", title: "Ads" },
-  { path: "insights", title: "Insights" },
-  { path: "platform", title: "Platform" },
+  { path: "resource", title: "Carrier control plane" },
+  { path: "ads", title: "Advertising" },
+  { path: "insights", title: "Demand workbench" },
+  { path: "platform", title: "Operations and support" },
   { path: "audit", title: "Audit" },
-  { path: "connect", title: "Connect" },
+  { path: "connect", title: "Integration gateway" },
 ];
 
 function Home() {
@@ -25,9 +25,9 @@ function Home() {
     <div className="amisad-home">
       <img src="/icon.svg" alt="" width={64} height={64} />
       <h1>AmisAd</h1>
-      <p>POC skeleton - pick a workspace.</p>
+      <p>Choose an AmisAd POC workspace.</p>
       <nav>
-        {MODULES.map((m) => (
+        {WORKSPACES.map((m) => (
           <Link key={m.path} to={`/${m.path}`}>
             {m.title}
           </Link>
@@ -51,7 +51,7 @@ export default function App() {
       <Routes>
         <Route path="*" element={<NotFound />} />
         <Route path="/" element={<Home />} />
-        {MODULES.map((m) => (
+        {WORKSPACES.map((m) => (
           <Route
             key={m.path}
             path={`/${m.path}`}

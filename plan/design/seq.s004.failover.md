@@ -1,4 +1,6 @@
-# s004.failover sequence — Sovereign Slice Allocation, Isolation Fault, and Attested Failover
+<a id="s004failover-sequence--sovereign-slice-allocation-isolation-fault-and-attested-failover"></a>
+
+# s004.failover sequence — The sovereign slice
 
 > One sentence: jurisdiction rules pick the compliant region over the roomier one, an injected isolation fault destroys the environment safely and retries clean, and the systemic pattern escalates across party lines.
 
@@ -31,7 +33,7 @@ sequenceDiagram
     SliceA->>SliceA: Match completes
     SliceA->>LedgerSvc: Attestation lifecycle + settlement instruction
     Note over Tom,Priya: Two aborts in a row - the pattern is systemic
-    Tom->>PlatformSvc: Escalate cross-party incident, linking both environment ids
+    Tom->>PlatformSvc: Escalate cross-party incident, linking both environment IDs
     PlatformSvc->>Priya: Case opened, referencing both aborted lifecycles
     Note over LedgerSvc: seller-svc fulfillment confirms the retry's split
     LedgerSvc-->>Tom: Exactly one settlement - the aborted environments earned nothing

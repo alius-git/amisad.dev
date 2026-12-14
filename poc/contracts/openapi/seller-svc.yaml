@@ -4,7 +4,7 @@
 openapi: 3.0.3
 info:
   title: seller-svc
-  description: "Seller catalog with standing auto-close deals, fitting slots, and the order state machine (s001.fulfillment + s002.fitting surface). Order records structurally contain no buyer identity."
+  description: "Seller catalog with standing deals with automatic closing, fitting slots, and the order state machine (s001.fulfillment + s002.fitting surface). Order records structurally contain no buyer identity."
   version: 0.2.0
 paths:
   /health:

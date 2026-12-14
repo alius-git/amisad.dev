@@ -23,11 +23,11 @@ var AmisAdScript = (function () {
               blurb: "States a need once, in her own words. Nothing about her leaves -- not to the seller, not to anyone." },
     elena:  { name: "Elena",  role: "The Seller",                  app: "AmisAd/seller",
               blurb: "A dress atelier meeting real intent, not audiences. She never touches anyone's data." },
-    tom:    { name: "Tom",    role: "The Telco Administrator",     app: "AmisAd/resource",
-              blurb: "Runs the sealed slices close to the buyer, inside the law -- and books the network's share." },
-    marcel: { name: "Marcel", role: "The Ad Agency Administrator", app: "AmisAd/ads",
+    tom:    { name: "Tom",    role: "Carrier administrator",       app: "AmisAd/resource",
+              blurb: "Runs the sealed slices close to the buyer, inside the law -- and records the carrier share." },
+    marcel: { name: "Marcel", role: "Ad agency administrator",     app: "AmisAd/ads",
               blurb: "Campaigns that reach real needs, measured on the only number that matters: did it fit?" },
-    kai:    { name: "Kai",    role: "The Creative Partner",        app: "AmisAd/ads (studio)",
+    kai:    { name: "Kai",    role: "Creator",                     app: "AmisAd/ads (creative studio)",
               blurb: "Sells creative talent: briefs in, assets out, and proof the work performed." },
     priya:  { name: "Priya",  role: "The Platform Operator",       app: "AmisAd/platform",
               blurb: "Steward of the marketplace nobody can see into -- precisely because nobody can see into it." },
@@ -37,10 +37,10 @@ var AmisAdScript = (function () {
               blurb: "Works the one window that exists: aggregate demand above the anonymity threshold." },
     alex:   { name: "Alex",   role: "The Integration Partner",     app: "AmisAd/connect",
               blurb: "Connects the seller's ERP so external truth governs matching -- under scopes that are a hard ceiling." },
-    sam:    { name: "Sam",    role: "The Support Agent",           app: "AmisAd/platform (support)",
+    sam:    { name: "Sam",    role: "The Support Agent",           app: "AmisAd/platform (support desk)",
               blurb: "Mediates from metadata alone. Support and surveillance stay permanently different things." },
-    pat:    { name: "Pat",    role: "The Buyer-Side Delegate",     app: "AmisAd/buyer (delegate)",
-              blurb: "Acts for Maya under a scoped, capped, expiring mandate -- every action on her trail." }
+    pat:    { name: "Pat",    role: "Delegate",                    app: "AmisAd/buyer (delegate mode)",
+              blurb: "Acts for Maya under a mandate with a per-item limit and an expiration date -- every action on her trail." }
   };
   var PERSONA_ORDER = ["maya", "elena", "tom", "marcel", "kai", "priya", "ingrid", "dana", "alex", "sam", "pat"];
 
@@ -52,15 +52,15 @@ var AmisAdScript = (function () {
 
   var SCENARIOS = [
     { id: "s001", act: "I", name: "s001.fulfillment -- The gift",
-      tagline: "Maya's auto-close happy path: matched in a sealed slice, settled four ways, delivered -- and no trace of her anywhere." },
+      tagline: "Maya uses automatic closing. The match environment finds a gift and the ledger records a four-way split." },
     { id: "s002", act: "I", name: "s002.fitting -- The dress",
-      tagline: "Manual control: a shortlist that honors every constraint, nothing commits until she books." },
+      tagline: "Manual approval lets Maya choose from a shortlist and book a fitting." },
     { id: "s003", act: "I", name: "s003.silence -- The kill switch",
-      tagline: "Pause participation and a perfect offer produces nothing; commitments made before still complete." },
+      tagline: "Pause stops new matches while existing commitments still complete." },
     { id: "s005", act: "II", name: "s005.attribution -- The campaign",
-      tagline: "Advertising without surveillance: the boost happens inside the sealed environment; credit needs no tracking." },
+      tagline: "Advertising without surveillance: the boost happens inside the match environment; credit needs no tracking." },
     { id: "s006", act: "II", name: "s006.mandate -- The delegate",
-      tagline: "Pat acts for Maya under a scoped, capped mandate; over-cap routes back to Maya." },
+      tagline: "Pat acts for Maya under a mandate. Maya must approve purchases above the per-item limit." },
     { id: "s007", act: "II", name: "s007.inventory -- The stockroom",
       tagline: "Alex's connector makes the ERP the truth; a zeroed item silently leaves the matchable catalog." },
     { id: "s009", act: "II", name: "s009.suppression -- The forecast",
@@ -74,16 +74,16 @@ var AmisAdScript = (function () {
   ];
 
   // --- REGION: notebook
-  // The ids a run captures, under the labels the notebook shows them with.
+  // The IDs a run captures, under the labels the notebook shows them with.
   var NOTEBOOK = {
     s001_handle: "s001 handle", s001_match: "s001 match",
     s002_handle: "s002 handle", s002_match: "s002 match",
     s003_handle: "s003 handle",
     s005_campaign: "campaign", s005_asset: "asset", s005_handle: "s005 handle", s005_match: "s005 match",
-    s006_held: "held handle",
+    s006_held: "pending approval handle",
     s007_partner: "partner", s007_cred: "credential", s007_match: "s007 match",
-    s009_version: "outlook",
-    s004_match: "s004 match", s004_envs: "aborted envs", s004_case: "ops case",
+    s009_version: "demand outlook",
+    s004_match: "s004 match", s004_envs: "aborted envs", s004_case: "operations case",
     s008_case: "support case", s008_expiry: "disclosure expiry"
   };
 
@@ -118,7 +118,10 @@ var AmisAdScript = (function () {
   }
 
   // One result row per API call a step makes.
-  function mk(label, r) { return { label: label, status: r.status, data: r.data }; }
+  function mk(label, r) {
+    if (r.data && r.data.status === "held-for-approval") label += " (pending approval)";
+    return { label: label, status: r.status, data: r.data };
+  }
 
   function offer(id, title, category, price, extra) {
     return Object.assign({
@@ -141,8 +144,8 @@ var AmisAdScript = (function () {
           return [mk("publish offer", await post("core/30083/v1/offers",
             offer("demo-serving-set-01", "Ceramic serving set", "giftware", 11000)))];
         } },
-      { scenario: "s001", persona: "maya", label: "Submit the gift need",
-        explain: "The need travels as an opaque envelope; only the sealed environment opens it. Note: no name, no address, nothing about Maya.",
+      { scenario: "s001", persona: "maya", label: "Submit",
+        explain: "The need travels as an opaque envelope; only the match environment opens it. Note: no name, no address, nothing about Maya.",
         touches: ["seller.orders", "ledger.verify", "resource.telemetry", "edge-a.egress", "ledger.settlement.last"],
         run: async function () {
           return [mk("submit need", await post("core/30080/v1/needs", {
@@ -161,7 +164,7 @@ var AmisAdScript = (function () {
             { match_id: state.s001_match, state: "provisioning" }))];
         } },
       { scenario: "s001", persona: "elena", label: "Confirm fulfilled -> settled", needs: ["s001_match"],
-        explain: "Fulfillment triggers the four-way settlement: seller, network, platform, ad partners.",
+        explain: "Fulfillment triggers a four-way split among the seller, carrier, platform and ad partners.",
         touches: ["seller.orders", "ledger.verify", "ledger.settlement.last"],
         run: async function () {
           return [mk("advance", await post("core/30083/v1/orders/advance",
@@ -208,7 +211,7 @@ var AmisAdScript = (function () {
           return out;
         } },
       { scenario: "s002", persona: "maya", label: "Ask for the shortlist",
-        explain: "Manual policy: sleeves, warm fabric, anything but dusty blue, fitting before Friday. Only the one dress that fits everything comes back.",
+        explain: "Manual approval: sleeves, warm fabric, anything but dusty blue, fitting before Friday. Only the one dress that fits everything comes back.",
         touches: ["ledger.verify", "resource.telemetry", "edge-a.egress"],
         run: async function () {
           return [mk("submit manual need", await post("core/30080/v1/needs", {
@@ -247,7 +250,7 @@ var AmisAdScript = (function () {
 
       // --- REGION: s003.silence
       { scenario: "s003", persona: "maya", label: "Sign up (consent grants)",
-        explain: "Participation and contribution, granted on the consent ledger under a pseudonymous subject -- never a name.",
+        explain: "Participation and contribution, granted on the consent ledger under a buyer pseudonym.",
         touches: ["ledger.consent.maya", "ledger.verify"],
         run: async function () {
           return [
@@ -269,8 +272,8 @@ var AmisAdScript = (function () {
           }))];
         },
         capture: function (rs) { state.s003_handle = deepFind(rs, "handle"); } },
-      { scenario: "s003", persona: "maya", label: "Pause participation",
-        explain: "One revocation on the consent ledger. From this instant the network is silent for Maya.",
+      { scenario: "s003", persona: "maya", label: "Pause",
+        explain: "Revoke participation to stop new matches. Contribution stays active and existing orders still complete.",
         touches: ["ledger.consent.maya", "ledger.verify"],
         run: async function () {
           return [mk("revoke participation", await post("core/30080/v1/consents",
@@ -296,8 +299,8 @@ var AmisAdScript = (function () {
             ? { ok: true, note: "Empty -- a perfect offer produced nothing." }
             : { ok: false, note: "Expected an empty notification list." };
         } },
-      { scenario: "s003", persona: "maya", label: "Resume -- served immediately",
-        explain: "Re-granting brings the open needs back to life; the decanter matches now (look for \"rematched\").",
+      { scenario: "s003", persona: "maya", label: "Resume",
+        explain: "Grant both contribution and participation. Matching resumes for open needs, including the decanter.",
         touches: ["ledger.consent.maya", "ledger.verify", "seller.orders", "coordinator.contributions", "resource.telemetry", "edge-a.egress"],
         run: async function () {
           return [
@@ -326,12 +329,12 @@ var AmisAdScript = (function () {
         },
         capture: function (rs) { state.s005_campaign = deepFind(rs, "campaign_id"); } },
       { scenario: "s005", persona: "marcel", label: "Send the creative brief", needs: ["s005_campaign"],
-        explain: "The brief goes out to Creative Partners with scope and terms.",
+        explain: "The brief goes out to creators with scope and terms.",
         touches: ["ads.briefs"],
         run: async function () {
           return [mk("brief", await post("core/30087/v1/briefs", { campaign_id: state.s005_campaign }))];
         } },
-      { scenario: "s005", persona: "kai", label: "Check the demand queue",
+      { scenario: "s005", persona: "kai", label: "Briefs",
         explain: "Kai's inventory is talent and turnaround; the brief is a real order, not a pitch.",
         touches: [],
         run: async function () { return [mk("briefs", await get("core/30087/v1/briefs"))]; } },
@@ -359,7 +362,7 @@ var AmisAdScript = (function () {
               { deliver_by_days: 14, auto_close: false })))];
         } },
       { scenario: "s005", persona: "maya", label: "State the summer need",
-        explain: "The boost happens INSIDE the sealed environment -- the creative renders in the shortlist, never outside.",
+        explain: "The boost happens INSIDE the match environment -- the creative renders in the shortlist, never outside.",
         touches: ["ledger.verify", "resource.telemetry", "edge-a.ingress", "edge-a.egress"],
         run: async function () {
           return [mk("submit manual need", await post("core/30080/v1/needs", {
@@ -370,7 +373,7 @@ var AmisAdScript = (function () {
           }))];
         },
         capture: function (rs) { state.s005_handle = deepFind(rs, "handle"); } },
-      { scenario: "s005", persona: "maya", label: "Accept the boosted offer", needs: ["s005_handle"],
+      { scenario: "s005", persona: "maya", label: "Accept", needs: ["s005_handle"],
         explain: "Look for \"boosted\": true -- and remember the campaign never saw her.",
         touches: ["seller.orders"],
         run: async function () {
@@ -388,19 +391,19 @@ var AmisAdScript = (function () {
           ];
         } },
       { scenario: "s005", persona: "marcel", label: "The five-way split", needs: ["s005_match"],
-        explain: "Seller, network, platform from the price -- agency and creator credit on top, funded by the campaign.",
+        explain: "The price funds the seller, carrier and platform shares. The campaign funds ad partner credit for the agency and creator.",
         touches: [],
         run: async function () {
           return [mk("settlement", await get("core/30081/v1/settlements/match/" + state.s005_match))];
         } },
-      { scenario: "s005", persona: "kai", label: "Performance view: credit without tracking",
+      { scenario: "s005", persona: "kai", label: "Attribution",
         explain: "Aggregate attribution referencing campaign and asset ids -- zero buyer signal on the campaign side.",
         touches: [],
         run: async function () { return [mk("attributions", await get("core/30087/v1/attributions"))]; } },
 
       // --- REGION: s006.mandate
       { scenario: "s006", persona: "elena", label: "Publish the household offers",
-        explain: "A stock pot under Pat's coming cap, and a premium vase over it.",
+        explain: "A stock pot within Pat's per-item limit, and a premium vase over it.",
         touches: ["seller.catalog.a"],
         run: async function () {
           return [
@@ -411,22 +414,22 @@ var AmisAdScript = (function () {
                 { auto_close: false, attributes: ["premium"] })))
           ];
         } },
-      { scenario: "s006", persona: "maya", label: "Grant Pat a scoped mandate",
-        explain: "Category: homegoods. Per-item cap: 140.00. Recorded on the consent ledger as a mandate grant -- the scope itself stays private.",
+      { scenario: "s006", persona: "maya", label: "Grant Pat a mandate",
+        explain: "Category: homegoods. Per-item limit: 140.00. Recorded on the consent ledger as a mandate grant -- the scope itself stays private.",
         touches: ["ledger.consent.maya", "ledger.verify"],
         run: async function () {
           return [mk("grant mandate", await post("core/30080/v1/mandates",
             { token: await token("maya"), delegate: "pat", category: "homegoods", per_item_cents: 14000 }))];
         } },
-      { scenario: "s006", persona: "pat", label: "Open the delegate workspace",
-        explain: "One view per principal, strictly separated -- Pat sees Maya, the scope, and what remains of the cap.",
+      { scenario: "s006", persona: "pat", label: "Open delegate mode",
+        explain: "One view per principal, strictly separated -- Pat sees Maya, the scope, and the per-item limit.",
         touches: [],
         run: async function () {
           return [mk("workspace", await post("core/30080/v1/delegate/workspace",
             { token: await token("pat") }))];
         } },
-      { scenario: "s006", persona: "pat", label: "Buy under the cap",
-        explain: "In scope, under cap -- closes on Pat's authority with dual attribution: actor Pat, principal Maya.",
+      { scenario: "s006", persona: "pat", label: "Buy within the per-item limit",
+        explain: "In scope, within the per-item limit -- closes on Pat's authority with dual attribution: actor Pat, principal Maya.",
         touches: ["seller.orders", "ledger.verify", "resource.telemetry", "edge-a.egress"],
         run: async function () {
           return [mk("delegated need", await post("core/30080/v1/delegate/needs", {
@@ -435,8 +438,8 @@ var AmisAdScript = (function () {
               deadline_days: 30, auto_close: false, context: "Delegated household purchase" })
           }))];
         } },
-      { scenario: "s006", persona: "pat", label: "Try the premium vase (over cap)",
-        explain: "Over the cap: the closing is HELD -- it will exist only after Maya's recorded approval.",
+      { scenario: "s006", persona: "pat", label: "Try the premium vase (above the per-item limit)",
+        explain: "Above the per-item limit, the match stays pending approval until Maya decides.",
         touches: ["ledger.verify", "resource.telemetry", "edge-a.egress"],
         run: async function () {
           return [mk("delegated need (premium)", await post("core/30080/v1/delegate/needs", {
@@ -447,7 +450,7 @@ var AmisAdScript = (function () {
           }))];
         },
         capture: function (rs) { state.s006_held = deepFind(rs, "handle"); } },
-      { scenario: "s006", persona: "maya", label: "Approve the held closing", needs: ["s006_held"],
+      { scenario: "s006", persona: "maya", label: "Approve the pending match", needs: ["s006_held"],
         explain: "The principal's confirmation -- now, and only now, the commitment exists.",
         touches: ["seller.orders"],
         run: async function () {
@@ -647,7 +650,7 @@ var AmisAdScript = (function () {
           return [mk("attestation trail", await get("core/30081/v1/attestations/env/" + state.s004_envs[0]))];
         } },
       { scenario: "s004", persona: "tom", label: "Escalate the systemic pattern", needs: ["s004_envs"],
-        explain: "Tom hands Priya a cross-party case linking both aborted lifecycles -- by environment id only.",
+        explain: "Tom hands Priya an operations case linking both aborted lifecycles -- by environment ID only.",
         touches: ["platform.incidents"],
         run: async function () {
           return [mk("escalate", await post("core/30086/v1/incidents",
@@ -655,7 +658,7 @@ var AmisAdScript = (function () {
               environment_ids: state.s004_envs }))];
         },
         capture: function (rs) { state.s004_case = deepFind(rs, "case_id"); } },
-      { scenario: "s004", persona: "priya", label: "The cross-party case", needs: ["s004_case"],
+      { scenario: "s004", persona: "priya", label: "The operations case", needs: ["s004_case"],
         explain: "Priya owns the whole thread: both aborted lifecycles, one case, no single participant could resolve it alone.",
         touches: [],
         run: async function () {

@@ -15,9 +15,9 @@ if [ -z "${YURUNA_HOST_SERVICE_IP:-}" ] || [ -z "${YURUNA_HOST_SERVICE_PORT:-}" 
     exit 2
 fi
 
-echo "== boot-time IP reporter =="
+echo "== boot-time IP address fileer =="
 # Posts this VM's IP to the host service's log-upload sink at every boot (and
-# now), so vm-core resolves the edge without DNS: GET /log/handoff/<hostname>.ip.txt
+# now), so the cluster VM resolves the edge without DNS: GET /log/handoff/<hostname>.ip.txt
 sudo tee /usr/local/lib/amisad-ip-report.sh >/dev/null <<'EOS'
 #!/bin/bash
 set -eu

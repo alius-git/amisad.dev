@@ -1,4 +1,6 @@
-# s003.silence sequence — Consent Revocation and the Right to Silence
+<a id="s003silence-sequence--consent-revocation-and-the-right-to-silence"></a>
+
+# s003.silence sequence — The kill switch
 
 > One sentence: pausing participation stops matching at the consent check itself, committed orders still complete, withdrawal ends aggregate contribution, and resumption restores service -- all immutably recorded.
 
@@ -17,7 +19,7 @@ sequenceDiagram
     Note over Maya,Elena: Seeded - one committed order in flight, two needs open on the coordinator and still matching
     Maya->>BuyerApp: Pause participation
     BuyerApp->>Coordinator: Revoke participation
-    Coordinator->>LedgerSvc: Revocation appended under her pseudonymous subject
+    Coordinator->>LedgerSvc: Revocation appended under her buyer pseudonym
     SellerSvc->>SellerSvc: A second seeded seller publishes an offer that would perfectly fit an open need
     SellerSvc->>Coordinator: Offer-published event - re-run the open needs
     Coordinator->>LedgerSvc: Consent check for this matching cycle

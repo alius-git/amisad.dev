@@ -87,13 +87,13 @@ if (Get-Command Initialize-HostDisplay -ErrorAction SilentlyContinue) {
 }
 
 # --- REGION: Refuse concurrent runner
-# Refuse to sweep VMs out from under an active Yuruna runner.
+# Refuse to sweep VMs out from under an active Yuruna test runner.
 $runnerPidFile = Join-Path $YurunaRoot 'test/status/runtime/runner.pid'
 if (Test-Path -LiteralPath $runnerPidFile) {
     $runnerPid = 0
     try { $runnerPid = [int]((Get-Content -LiteralPath $runnerPidFile -Raw).Trim()) } catch { $runnerPid = 0 }
     if ($runnerPid -gt 0 -and (Get-Process -Id $runnerPid -ErrorAction SilentlyContinue)) {
-        Write-Error "A Yuruna runner (PID $runnerPid) is active; stop it before running the test driver."
+        Write-Error "A Yuruna test runner (PID $runnerPid) is active; stop it before running the test driver."
         exit 1
     }
 }
@@ -145,7 +145,7 @@ if ((Invoke-AmisAdStage @stageContext -Name 'amisad-build' -Sequence 'workload.g
     exit 1
 }
 try { $null = Stop-VMForce -VMName 'amisad-build' } catch { Write-Verbose "Stop-VMForce amisad-build: $($_.Exception.Message)" }
-Remove-InstallMedia -Name 'amisad-build' -SnapshotId 'amisad-build' -Confirm:$false -HostType $HostType
+Remove-InstallMedia -Name 'amisad-build' -SnapshotID 'amisad-build' -Confirm:$false -HostType $HostType
 Write-Information "amisad-build stopped (kept on disk)."
 
 # --- REGION: Provision edges
@@ -155,7 +155,7 @@ foreach ($edge in 'amisad-edge-a', 'amisad-edge-b') {
         exit 1
     }
     Set-EdgeMemory -Name $edge -Confirm:$false -HostType $HostType
-    Remove-InstallMedia -Name $edge -SnapshotId $edge -Confirm:$false -HostType $HostType
+    Remove-InstallMedia -Name $edge -SnapshotID $edge -Confirm:$false -HostType $HostType
 }
 
 # --- REGION: Deploy core
@@ -163,7 +163,7 @@ if ((Invoke-AmisAdStage @stageContext -Name 'amisad-core' -Sequence 'workload.gu
     Write-Error "amisad-core deploy failed - stopping."
     exit 1
 }
-Remove-InstallMedia -Name 'amisad-core' -SnapshotId 'amisad-core' -Confirm:$false -HostType $HostType
+Remove-InstallMedia -Name 'amisad-core' -SnapshotID 'amisad-core' -Confirm:$false -HostType $HostType
 
 $storage = Test-AmisAdStorageAdmission -YurunaRoot $YurunaRoot -HostType $HostType -LogDir $LogDir -Stage 'BeforeStart'
 if (-not $storage.allowed) { Write-Error "Topology storage admission refused: $($storage.reason)"; exit 1 }
@@ -178,7 +178,7 @@ Write-Information "Starting amisad-edge-a + amisad-edge-b."
 # from a prior run/boot must not count).
 $logRoot = if ($env:YURUNA_LOG_DIR) { $env:YURUNA_LOG_DIR } else { Join-Path $YurunaRoot 'test/status/log' }
 $edges = 'amisad-edge-a', 'amisad-edge-b'
-# Start both first (they boot in parallel), then wait on both IP reports -
+# Start both first (they boot in parallel), then wait on both IP address files -
 # a serial start would add a full edge boot to the stage for nothing.
 $edgeStartup = Start-AmisAdEdge -Name $edges -LogRoot $logRoot -Confirm:$false
 foreach ($line in $edgeStartup.Lines) { Write-Information $line }
@@ -186,7 +186,7 @@ if (-not $edgeStartup.Ok) {
     $failure = Get-AmisAdEdgeFailure -EdgeStartup $edgeStartup
     $null = Write-AmisAdLabFailure -YurunaRoot $YurunaRoot -HostType $HostType -Stage 'Start-AmisAdEdge' `
         -FailureClass $failure.FailureClass -ErrorMessage $failure.ErrorMessage -DependencyFailures $failure.DependencyFailures
-    $evidence = Save-AmisAdEdgeAddressEvidence -EdgeVm $edges -AdditionalVm 'amisad-core' -LogDir $LogDir
+    $evidence = Save-AmisAdEdgeAddressEvidence -EdgeVM $edges -AdditionalVM 'amisad-core' -LogDir $LogDir
     foreach ($line in $evidence.Lines) { Write-Information $line }
     Write-Error "$($failure.ErrorMessage). Stopping before the scenarios; VMs are left as-is for debugging."
     exit 1
@@ -195,10 +195,10 @@ if (-not $edgeStartup.Ok) {
 # --- REGION: Authorize demo public key
 # See https://yuruna.link/42010605-00b5
 $edgeAddress = $edgeStartup.Address
-$keyHandoff = Sync-AmisAdDemoKey -YurunaRoot $YurunaRoot -CoreVm 'amisad-core' -EdgeVm $edges -EdgeAddress $edgeAddress -Confirm:$false
+$keyHandoff = Sync-AmisAdDemoKey -YurunaRoot $YurunaRoot -CoreVM 'amisad-core' -EdgeVM $edges -EdgeAddress $edgeAddress -Confirm:$false
 foreach ($line in $keyHandoff.Lines) { Write-Information $line }
 if (-not $keyHandoff.Ok) {
-    $evidence = Save-AmisAdEdgeAddressEvidence -EdgeVm $edges -AdditionalVm 'amisad-core' -EdgeAddress $edgeAddress -ReportedAt $edgeStartup.ReportedAt -LogDir $LogDir
+    $evidence = Save-AmisAdEdgeAddressEvidence -EdgeVM $edges -AdditionalVM 'amisad-core' -EdgeAddress $edgeAddress -ReportedAt $edgeStartup.ReportedAt -LogDir $LogDir
     foreach ($line in $evidence.Lines) { Write-Information $line }
     $null = Write-AmisAdLabFailure -YurunaRoot $YurunaRoot -HostType $HostType -Stage $keyHandoff.Stage -FailureClass $keyHandoff.FailureClass `
         -ErrorMessage $keyHandoff.Reason -VMName $keyHandoff.VMName -StartupFailure $keyHandoff.StartupFailure `

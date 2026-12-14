@@ -69,7 +69,7 @@ assert c['creator'] == 'kai' and c['creative'] == 'summer-hero-01', c
 print('ASSERT offer boosted with the creative OK')
 "
 
-echo "== TVP: the creative appears in the environment ingress log =="
+echo "== Target verification point: the creative appears in the environment ingress log =="
 RESP=$(amisad_curl "${SLICE_EP}/v1/ingress")
 echo "$RESP" | python3 -c "
 import sys, json
@@ -85,7 +85,7 @@ echo "$BOOK" | python3 -c 'import sys,json;assert json.load(sys.stdin).get("boos
 amisad_curl -X POST "${SELLER}/v1/orders/advance" -d "{\"match_id\":\"${MATCH_ID}\",\"state\":\"provisioning\"}"
 amisad_curl -X POST "${SELLER}/v1/orders/advance" -d "{\"match_id\":\"${MATCH_ID}\",\"state\":\"fulfilled\"}"
 
-echo "== TVP: settlement includes non-zero agency + creator credit =="
+echo "== Target verification point: settlement includes non-zero ad partner credit for both the agency and creator =="
 RESP=$(amisad_curl "${LEDGER}/v1/settlements/match/${MATCH_ID}")
 echo "$RESP" | python3 -c "
 import sys, json
@@ -96,10 +96,10 @@ assert s['total_cents'] == s['value_cents'] == 13000, (s['total_cents'], s['valu
 parties = {e['party']: e['amount_cents'] for e in s['entries']}
 assert parties['agency'] == 1200 and parties['creator'] == 800, parties
 assert parties['seller'] == 9900, parties  # seller revenue unchanged from s001
-print('ASSERT agency + creator credit in settlement OK')
+print('ASSERT ad partner credit for both the agency and creator in settlement OK')
 "
 
-echo "== TVP: aggregate dashboards match the ledger; budget decremented by the commitment =="
+echo "== Target verification point: aggregate dashboards match the ledger; budget decremented by the commitment =="
 RESP=$(amisad_curl "${ADS}/v1/attributions")
 echo "$RESP" | python3 -c "
 import sys, json
@@ -118,7 +118,7 @@ assert c['spent_cents'] == 2000, c  # per-match commitment, not impressions
 print('ASSERT campaign budget decrement OK')
 "
 
-echo "== TVP: no buyer signal on the campaign side =="
+echo "== Target verification point: no buyer signal on the campaign side =="
 RESP=$(amisad_curl "${ADS}/v1/attributions")
 echo "$RESP" | python3 -c "
 import sys, json

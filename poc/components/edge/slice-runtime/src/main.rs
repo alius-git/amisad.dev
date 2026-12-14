@@ -3,7 +3,7 @@
 // GUID: 4211db43-989f-4894-8fb0-e7e120b5c2b5
 // AmisAd POC slice-runtime: the sealed match environment on the edge VM. Each
 // POST /v1/environments runs one lifecycle (created -> attested -> executed
-// -> destroyed) written to the attestation ledger and mirrored to resource
+// -> destroyed) written to the attestation log and mirrored to resource
 // telemetry; the envelope is opened ONLY here, and everything that leaves is
 // in the egress log, so zero-leak is checkable. s004.failover: the harness
 // can arm isolation faults (POST /v1/faults) - an armed environment
@@ -88,9 +88,9 @@ fn now_nanos() -> u128 {
         .unwrap_or(0)
 }
 
-/// Process-local secret mixed into environment ids. Without it the id is a
+/// Process-local secret mixed into environment IDs. Without it the id is a
 /// weakly-salted commitment to the need plaintext: ids are published on
-/// operator surfaces (incidents, cases, the attestation ledger), and a
+/// operator surfaces (incidents, cases, the attestation log), and a
 /// guessed envelope plus a coarse timestamp could be brute-force-CONFIRMED
 /// against sha256(envelope|nanos). The nonce never leaves the process.
 fn process_nonce() -> &'static str {
@@ -325,7 +325,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
 
             if manual || need.bool_of("auto_close") != Some(true) {
                 // Manual policy or a manual dispatch: return a shortlist of every
-                // fully-fitting offer and commit NOTHING (no match id, no
+                // fully-fitting offer and commit NOTHING (no match ID, no
                 // settlement instruction, no order).
                 // Only slots the need's fitting constraint allows may leave
                 // the environment: the coordinator never parses the sealed
@@ -369,7 +369,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                             ("fitting_slots", json::arr(allowed_slots)),
                         ];
                         // Boosted presentation: the offer carries the campaign
-                        // creative and the ad credit the booking will settle.
+                        // creative and the ad partner credit the booking will settle.
                         if let Some(c) = campaign {
                             let creative = c.str_of("creative").unwrap_or("");
                             state.ingress.push(format!(
@@ -422,7 +422,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             let value_cents = offer.i64_of("price_cents").unwrap_or(0);
             let match_id =
                 sha256::hex_digest(format!("{environment_id}|{offer_id}").as_bytes());
-            let (seller, network, platform, ads) = splits_for(value_cents);
+            let (seller, carrier_share, platform, ads) = splits_for(value_cents);
             let instruction = json::obj(vec![
                 ("match_id", json::s(&match_id)),
                 ("value_cents", json::n(value_cents)),
@@ -430,7 +430,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     "splits",
                     json::obj(vec![
                         ("seller_cents", json::n(seller)),
-                        ("network_cents", json::n(network)),
+                        ("network_cents", json::n(carrier_share)),
                         ("platform_cents", json::n(platform)),
                         ("ads_cents", json::n(ads)),
                     ]),
@@ -575,9 +575,9 @@ mod tests {
     #[test]
     fn splits_sum_exactly() {
         for value in [1i64, 99, 100, 101, 11999, 12000] {
-            let (seller, network, platform, ads) = splits_for(value);
-            assert_eq!(seller + network + platform + ads, value);
-            assert!(seller >= 0 && network >= 0 && platform >= 0 && ads >= 0);
+            let (seller, carrier_share, platform, ads) = splits_for(value);
+            assert_eq!(seller + carrier_share + platform + ads, value);
+            assert!(seller >= 0 && carrier_share >= 0 && platform >= 0 && ads >= 0);
         }
     }
 

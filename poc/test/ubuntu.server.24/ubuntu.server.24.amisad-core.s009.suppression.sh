@@ -55,7 +55,7 @@ assert regions == {'region-a'}, o
 print('ASSERT published outlook carries only above-threshold figures OK')
 "
 
-echo "== TVP: seller + ads views carry IDENTICAL published figures =="
+echo "== Target verification point: seller + ads views carry IDENTICAL published figures =="
 SELLER_VIEW=$(amisad_curl "${SELLER}/v1/demand-outlook/2026-Q3")
 ADS_VIEW=$(amisad_curl "${ADS}/v1/demand-view/2026-Q3")
 INSIGHTS_VIEW=$(amisad_curl "${INSIGHTS}/v1/outlooks/2026-Q3")
@@ -82,8 +82,8 @@ for f in u:
 print('ASSERT unmet-demand flag (category+region only) OK')
 "
 
-echo "== TVP: no below-threshold (region-b) figure appears in ANY view =="
-for view in "$SELLER_VIEW" "$ADS_VIEW" "$INSIGHTS_VIEW" "$(amisad_curl ${INSIGHTS}/v1/workbench)" "$(amisad_curl ${INSIGHTS}/v1/unmet-demand)"; do
+echo "== Target verification point: no below-threshold (region-b) figure appears in ANY view =="
+for view in "$SELLER_VIEW" "$ADS_VIEW" "$INSIGHTS_VIEW" "$(amisad_curl "${INSIGHTS}/v1/workbench")" "$(amisad_curl "${INSIGHTS}/v1/unmet-demand")"; do
     echo "$view" | python3 -c "
 import sys
 assert 'region-b' not in sys.stdin.read(), 'below-threshold region leaked downstream'

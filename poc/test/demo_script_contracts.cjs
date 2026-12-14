@@ -116,6 +116,42 @@ test("Sam's support case writes carry his identity token", async () => {
   for (const call of writes) assert.equal(call.body.token, 'token-sam', call.url);
 });
 
+test('both consoles keep their journal IDs when a step caption changes', () => {
+  const labels = Object.fromEntries(load().steps(consoleApi().api).map(step => [step.id, step.label]));
+  assert.equal(labels['s001-02'], 'Submit');
+  assert.equal(labels['s005-03'], 'Briefs');
+  assert.equal(labels['s005-08'], 'Accept');
+  assert.equal(labels['s005-11'], 'Attribution');
+  assert.equal(labels['s006-03'], 'Open delegate mode');
+  assert.equal(labels['s006-04'], 'Buy within the per-item limit');
+  assert.equal(labels['s006-06'], 'Approve the pending match');
+});
+
+test('the coordinator status is displayed without changing the returned record', () => {
+  const data = { status: 'held-for-approval', handle: 'h6' };
+  const pending = load().mk('delegated need', { status: 201, data });
+  assert.equal(pending.label, 'delegated need (pending approval)');
+  assert.equal(pending.status, 201);
+  assert.equal(pending.data.status, 'held-for-approval');
+  assert.equal(load().mk('delegated need', { status: 201, data: { status: 'committed' } }).label, 'delegated need');
+});
+
+test('Pause and Resume explain and change exactly the advertised consent grants', async () => {
+  for (const [label, expected] of [
+    ['Pause', ['revoke participation']],
+    ['Resume', ['grant contribution', 'grant participation']]
+  ]) {
+    const { api, calls } = consoleApi();
+    const step = load().steps(api).find((s) => s.scenario === 's003' && s.label === label);
+    assert.ok(step, label);
+    assert.match(step.explain, /participation/i);
+    assert.match(step.explain, /contribution/i);
+    await step.run();
+    assert.deepEqual(calls.map((c) => c.body.action + ' ' + c.body.grant_type), expected);
+    assert.ok(calls.every((c) => c.url === 'core/30080/v1/consents' && c.body.token === 'token-maya'));
+  }
+});
+
 test('the s003 silence step reads the notification list the coordinator answers', () => {
   const { api } = consoleApi();
   const silence = load().steps(api).find((step) => step.scenario === 's003' && step.label === '...silence');

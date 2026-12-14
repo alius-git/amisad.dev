@@ -24,7 +24,7 @@ struct Order {
     // In-person booking (s002.fitting): the appointment slot, empty for
     // plain fulfillment orders. Structurally identity-free like the rest.
     slot_id: String,
-    slot_day: String,
+    appointment_day: String,
 }
 
 struct State {
@@ -79,7 +79,7 @@ fn load_store(db: &mut Client) -> (Vec<json::Json>, Vec<Order>, Vec<(String, i64
             need_context: row.get(3),
             state: row.get(4),
             slot_id: row.get(5),
-            slot_day: row.get(6),
+            appointment_day: row.get(6),
         })
         .collect();
     let stock = db.query("SELECT offer_id, stock, delta_ts FROM seller.inventory", &[])
@@ -151,7 +151,7 @@ fn deliver_event(
     }
 }
 
-/// Order-lifecycle event to the integration gateway (s007.inventory): every
+/// Order webhook to the integration gateway (s007.inventory): every
 /// order state transition is mirrored to the connector's ERP feed. Detached,
 /// like the offer-published event - the seller never blocks on connect - and
 /// sent by deliver_event, which resends it only after a transport error or a
@@ -215,7 +215,7 @@ fn order_json(order: &Order) -> json::Json {
             "appointment",
             json::obj(vec![
                 ("slot_id", json::s(&order.slot_id)),
-                ("day", json::s(&order.slot_day)),
+                ("day", json::s(&order.appointment_day)),
             ]),
         ));
     }
@@ -295,7 +295,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 if order.offer_id == offer_id && order.tenant == tenant
                     && order.need_context == body.str_of("need_context").unwrap_or("")
                     && order.slot_id == body.str_of("slot_id").unwrap_or("")
-                    && order.slot_day == body.str_of("slot_day").unwrap_or("") {
+                    && order.appointment_day == body.str_of("slot_day").unwrap_or("") {
                     return Response::json(200, &order_json(order));
                 }
                 return Response::error(409, "order exists for match_id");
@@ -317,7 +317,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 need_context: body.str_of("need_context").unwrap_or("").to_string(),
                 state: String::from("committed"),
                 slot_id: body.str_of("slot_id").unwrap_or("").to_string(),
-                slot_day: body.str_of("slot_day").unwrap_or("").to_string(),
+                appointment_day: body.str_of("slot_day").unwrap_or("").to_string(),
             };
             if let Some(db) = state.db.as_mut() {
                 if let Err(e) = db.execute(
@@ -330,7 +330,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                         &order.need_context,
                         &order.state,
                         &order.slot_id,
-                        &order.slot_day,
+                        &order.appointment_day,
                     ],
                 ) {
                     return store_error(db, "order store", e);
@@ -451,7 +451,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 && offer.str_of("tenant") == body.str_of("tenant")) {
                 return Response::problem(403, "tenant_mismatch");
             }
-            let delta_ts = match body.i64_of("delta_ts") {
+            let source_version = match body.i64_of("delta_ts") {
                 Some(ts) if ts >= 0 => ts,
                 None if body.get("delta_ts").is_none() => 0,
                 _ => return Response::problem(400, "invalid_request"),
@@ -461,17 +461,17 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     ON CONFLICT (offer_id) DO UPDATE SET stock = EXCLUDED.stock, delta_ts = EXCLUDED.delta_ts
                     WHERE seller.inventory.delta_ts < EXCLUDED.delta_ts
                        OR (seller.inventory.delta_ts = EXCLUDED.delta_ts AND seller.inventory.stock = EXCLUDED.stock)",
-                    &[&offer_id, &stock, &delta_ts]) {
+                    &[&offer_id, &stock, &source_version]) {
                     Ok(0) => return Response::problem(409, "inventory_conflict"),
                     Ok(_) => {},
                     Err(e) => return store_error(db, "inventory", e),
                 }
-            } else if state.stock.iter().any(|(id, old_stock, old_ts)| id == &offer_id
-                && (delta_ts < *old_ts || delta_ts == *old_ts && stock != *old_stock)) {
+            } else if state.stock.iter().any(|(id, old_stock, old_version)| id == &offer_id
+                && (source_version < *old_version || source_version == *old_version && stock != *old_stock)) {
                 return Response::problem(409, "inventory_conflict");
             }
             state.stock.retain(|(id, _, _)| *id != offer_id);
-            state.stock.push((offer_id.clone(), stock, delta_ts));
+            state.stock.push((offer_id.clone(), stock, source_version));
             Response::json(
                 200,
                 &json::obj(vec![("offer_id", json::s(&offer_id)), ("stock", json::n(stock))]),
@@ -567,7 +567,7 @@ mod tests {
             need_context: "wish-list serving set, deliver by day 14".to_string(),
             state: "committed".to_string(),
             slot_id: String::new(),
-            slot_day: String::new(),
+            appointment_day: String::new(),
         };
         let text = order_json(&order).dump();
         for marker in ["buyer", "identity", "subscriber", "maya", "token"] {
@@ -585,7 +585,7 @@ mod tests {
             need_context: "midi dress fitting before Friday".to_string(),
             state: "committed".to_string(),
             slot_id: "thu-1".to_string(),
-            slot_day: "thursday".to_string(),
+            appointment_day: "thursday".to_string(),
         };
         let record = order_json(&order);
         let appointment = record.get("appointment").expect("appointment present");

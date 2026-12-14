@@ -1,4 +1,6 @@
-# AmisAd buyer app (POC skeleton)
+<a id="amisad-buyer-app-poc-skeleton"></a>
+
+# Android buyer app (AmisAd POC)
 
 Flutter app, Android-first (side-loaded onto test devices). Source of truth is
 `pubspec.yaml`, `lib/`, and `assets/`; the `android/` platform scaffolding is

@@ -10,10 +10,10 @@
 sequenceGuid: 4233cc03-7d1f-4c8e-8a4b-3f9e58d71b33
 sequenceRevision: 3
 
-description: "AmisAd amisad-build: cargo build --release over SSH, upload binaries tarball to the stash service."
+description: "AmisAd amisad-build: cargo build --release over SSH, upload architecture-specific binary archive to the stash service."
 keystrokeMechanism: ssh
-# --- REGION: resource
-resource:
+# --- REGION: guestPrerequisites
+guestPrerequisites:
   ubuntu.server.24:
     - workload.guest.ubuntu.server.24.amisad-build.baseline
 requiresSnapshot:
@@ -22,7 +22,7 @@ variables:
   username: amisad-build-admin
   hostname: amisad-build
   # Stash-service VM the binaries are dropped into (yuruna-stash-service).
-  # Discovered live at run time (Get-VMIp) instead of a hard-coded literal;
+  # Discovered live at run time (Get-VMIP) instead of a hard-coded literal;
   # the guest .compile.sh aborts before building if this resolves empty.
   stashHost: "${ext:stash-service.ResolveHost(yuruna-stash-service)}"
 
@@ -38,7 +38,7 @@ component:
 
 # --- REGION: workload
 workload:
-  # The project tarball is a plain HTTP download that this script extracts and
+  # The project source archive is a plain HTTP download that this script extracts and
   # builds, so its SHA-256 rides in the launch command (computed on the host at
   # step time, from the bytes the host service serves) and the script checks
   # it before extracting. See poc/test.md "Verified nested downloads".

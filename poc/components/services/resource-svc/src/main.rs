@@ -3,9 +3,9 @@
 // GUID: 42990467-4bd0-4417-8bd6-067247b5bd7b
 // AmisAd POC resource-svc: minimal carrier control plane. Registers edge
 // slice endpoints per region with capacity, answers placement requests -
-// DEFAULT allocation is capacity-greedy across ALL regions; a jurisdiction
-// policy (s004.failover: Tom's sovereignty rules) restricts a jurisdiction
-// to its compliant regions at allocation time, excluding roomier ones.
+// placement defaults to the region with the most capacity. Tom's allocation
+// policy restricts a jurisdiction to compliant regions, excluding roomier
+// ones (s004.failover).
 // Slice lifecycle telemetry is recorded, and every "aborted" event raises an
 // incident in the operator queue. An edge may register with a lease that it
 // renews; a lapsed edge gets no placement. With DATABASE_URL set, policies

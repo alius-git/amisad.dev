@@ -8,9 +8,9 @@ clicks.
 
 | | [`by-act/`](by-act/) | [`data-view/`](data-view/) |
 |---|---|---|
-| **Shape** | One scenario at a time: pick a persona, run its steps in order | Two windows at once: every persona's steps on one timeline, the machine's live state on the other |
+| **Shape** | One scenario at a time: pick a persona, run its steps in order | Two windows at once: every persona's steps on one swimlane diagram, the machine's live state on the other |
 | **Answers** | *What can the system do?* | *What does the system know about me?* |
-| **Windows** | Console + deck | Actions + data view + deck |
+| **Windows** | Console + Slides | Actions + Data + Slides |
 | **Port** | 8091 | 8092 |
 | **Start** | `pwsh poc/demo/by-act/serve-by-act.ps1` | `pwsh poc/demo/data-view/serve-data-view.ps1` |
 
@@ -75,7 +75,7 @@ either demo, so the two behave identically:
   (anything but a GET or HEAD) from a page of another origin is refused (403), and
   resetting the journal takes a POST.
 
-Shared parameters: `-Port`, `-YurunaRoot`, `-CoreIp`, `-EdgeAIp`, `-EdgeBIp`,
+Shared parameters: `-Port`, `-YurunaRoot`, `-CoreIP`, `-EdgeAIP`, `-EdgeBIP`,
 `-BindAddress`, `-SharePersonaPasswords`, `-SkipFirewall`.
 
 ## Prerequisites

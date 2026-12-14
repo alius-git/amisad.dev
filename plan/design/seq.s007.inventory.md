@@ -1,4 +1,6 @@
-# s007.inventory sequence — Enterprise Integration Onboarding and Inventory-Truth Matching
+<a id="s007inventory-sequence--enterprise-integration-onboarding-and-inventory-truth-matching"></a>
+
+# s007.inventory sequence — The stockroom
 
 > One sentence: a verified connector certifies in sandbox, syncs ERP truth into matching, mirrors order states back out, and is refused beyond its scope -- with replay converging and revocation killing credentials, not data.
 

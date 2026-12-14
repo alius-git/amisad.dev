@@ -1,7 +1,7 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 423c095d-8b10-4f4b-bba6-9a8738d083e8
-// AmisAd POC fabric-coordinator: routes need envelopes to sealed slice
+// AmisAd POC fabric-coordinator: routes need envelopes to match
 // environments and relays results. By construction this service NEVER parses
 // the envelope - it is carried as an opaque string from the buyer to the
 // environment; only the slice-runtime opens it. Manual-policy needs
@@ -10,9 +10,9 @@
 // the per-handle notification log the scenarios assert on.
 // s003.silence: a need with no fitting offer stays OPEN; every execution is
 // gated on the subject's participation consent (checked against ledger-svc
-// at execution time, absent history = granted - the explicit revoke is the
-// kill switch); a matching cycle re-serves open needs when a seller
-// publishes an offer or the subject re-grants participation.
+// at execution time, absent history = granted). Pause revokes only
+// participation. A matching cycle re-serves open needs when a seller publishes
+// an offer or the buyer uses Resume to grant participation again.
 // s010.certification: every match records a consent-ledger "use" entry
 // naming the consent it relied on (participation for a buyer's own match, the
 // mandate for a delegated one) before the coordinator commits anything for
@@ -140,7 +140,7 @@ fn request_id() -> String {
     correlation_id().unwrap_or_else(|| String::from("-"))
 }
 
-/// Verify the buyer token with identity and derive the pseudonymous subject.
+/// Verify the buyer token with identity and derive the buyer pseudonym.
 fn verify_subject(token: &str) -> Result<String, Response> {
     let verify_body = json::obj(vec![("token", json::s(token))]).dump();
     match request(
@@ -179,8 +179,8 @@ fn consent_granted(subject: &str, grant_type: &str) -> Result<bool, Response> {
     }
 }
 
-/// Same derivation the sealed environment uses for auto-closed matches, so a
-/// manual booking's match id is coherent with the attestation trail of the
+/// Same derivation the match environment uses for auto-closed matches, so a
+/// manual booking's match ID is coherent with the attestation trail of the
 /// environment that produced its shortlist.
 fn booking_match_id(environment_id: &str, offer_id: &str) -> String {
     sha256::hex_digest(format!("{environment_id}|{offer_id}").as_bytes())
@@ -496,7 +496,7 @@ impl From<Response> for CommitFailure {
 /// Commit a delegated match: settlement instruction, seller order, dual
 /// attribution on the principal's activity trail. `via` is "delegate" (Pat's
 /// own authority) or "approval" (over-cap, closed by Maya). Returns match_id.
-/// The match id is deterministic, so the ledger and the seller answer an
+/// The match ID is deterministic, so the ledger and the seller answer an
 /// identical instruction or order with 200: a retry after a failed attempt
 /// (an approval, or the delegate's resumed under-cap need) records another
 /// mandate use and resumes the writes that attempt made.
@@ -527,7 +527,7 @@ fn commit_delegated(
         ],
         now_secs(),
     ))?;
-    let (seller, network, platform, ads) = splits_for(price_cents);
+    let (seller, carrier_share, platform, ads) = splits_for(price_cents);
     let instruction = json::obj(vec![
         ("match_id", json::s(&match_id)),
         ("value_cents", json::n(price_cents)),
@@ -535,7 +535,7 @@ fn commit_delegated(
             "splits",
             json::obj(vec![
                 ("seller_cents", json::n(seller)),
-                ("network_cents", json::n(network)),
+                ("network_cents", json::n(carrier_share)),
                 ("platform_cents", json::n(platform)),
                 ("ads_cents", json::n(ads)),
             ]),
@@ -598,7 +598,7 @@ fn valid_mandate<'a>(mandates: &'a [Mandate], principal: &str, delegate: &str, n
 
 /// Close an under-cap delegated match on the delegate's authority. A commit
 /// that fails part-way stays pending, so the delegate's retry of the same need
-/// resumes it with the same environment, offer and match id: the instruction
+/// resumes it with the same environment, offer and match ID: the instruction
 /// and order the failed attempt wrote replay with 200, as on the approval
 /// path, instead of a new dispatch leaving them without their order. A seller
 /// that refuses the order outright (a 4xx, such as a conflict or an offer it
@@ -902,7 +902,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             Response::json(200, &json::obj(vec![("principals", json::arr(list))]))
         }
         // Pat states a delegated need. Scope (declared category) is checked
-        // BEFORE any environment; the per-item cap is checked at match time:
+        // BEFORE any environment; the per-item limit is checked at match time:
         // under cap closes on Pat's authority, over cap is HELD for Maya.
         ("POST", "/v1/delegate/needs") => {
             let body = match json::parse(&req.body) {
@@ -1289,7 +1289,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             };
             // A requested slot must exist on the offer; no slot requested
             // means no appointment (fail closed only when one was asked for).
-            let slot_day = if slot_id.is_empty() {
+            let appointment_day = if slot_id.is_empty() {
                 String::new()
             } else {
                 match entry
@@ -1315,8 +1315,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
             // The booking IS the commitment: settlement instruction first
             // (fail closed - no instruction, no order), then the seller order
             // with the appointment. Need context only, no identity.
-            // seller/network/platform always come from the offer price.
-            let (seller, network, platform, _ads) = splits_for(price_cents);
+            // seller/carrier/platform always come from the offer price.
+            let (seller, carrier_share, platform, _ads) = splits_for(price_cents);
             // s005.attribution: a boosted offer carries campaign credit. The
             // ad commitment is advertiser money ON TOP of the price (seller
             // revenue unchanged), split agency/creator, and it decrements the
@@ -1328,7 +1328,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 let (agency, creator) = ad_split(ad_cents);
                 json::obj(vec![
                     ("seller_cents", json::n(seller)),
-                    ("network_cents", json::n(network)),
+                    ("network_cents", json::n(carrier_share)),
                     ("platform_cents", json::n(platform)),
                     ("agency_cents", json::n(agency)),
                     ("creator_cents", json::n(creator)),
@@ -1336,7 +1336,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             } else {
                 json::obj(vec![
                     ("seller_cents", json::n(seller)),
-                    ("network_cents", json::n(network)),
+                    ("network_cents", json::n(carrier_share)),
                     ("platform_cents", json::n(platform)),
                     ("ads_cents", json::n(0)),
                 ])
@@ -1363,7 +1363,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 ("tenant", json::s(&tenant)),
                 ("need_context", json::s(&need_context)),
                 ("slot_id", json::s(&slot_id)),
-                ("slot_day", json::s(&slot_day)),
+                ("slot_day", json::s(&appointment_day)),
             ])
             .dump();
             match request(
@@ -1408,7 +1408,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 ("match_id", json::s(&match_id)),
                 ("offer_id", json::s(&offer_id)),
                 ("slot_id", json::s(&slot_id)),
-                ("slot_day", json::s(&slot_day)),
+                ("slot_day", json::s(&appointment_day)),
                 ("state", json::s("committed")),
             ];
             if ad_cents > 0 {

@@ -1,6 +1,8 @@
-# s006.mandate sequence — Delegated Procurement Under a Scoped Mandate
+<a id="s006mandate-sequence--delegated-procurement-under-a-scoped-mandate"></a>
 
-> One sentence: a mandate grants Pat bounded authority that the fabric enforces at match time -- in-scope closes with dual attribution, over-cap routes to Maya, out-of-scope never reaches matching, and revocation is instant.
+# s006.mandate sequence — The delegate
+
+> One sentence: a mandate grants Pat bounded authority that the fabric enforces at match time -- in-scope closes with dual attribution, Maya approves amounts above the per-item limit, out-of-scope never reaches matching, and revocation is instant.
 
 See [../design.md](../design.md#9-diagrams) - [s006.mandate](../scenarios.md#s006mandate-delegated-procurement-under-a-scoped-mandate). Elena's standing offers are folded into the coordinator's offer fetch, and the seller order into each commit.
 
@@ -14,9 +16,9 @@ sequenceDiagram
     participant Coordinator as fabric-coordinator
     participant SliceRT as slice-runtime
 
-    Note over Maya,SliceRT: Seeded - Elena's housewares offers, one under and one over the per-item cap
+    Note over Maya,SliceRT: Seeded - Elena's housewares offers, one under and one over the per-item limit
     Maya->>BuyerApp: Grant mandate to Pat
-    BuyerApp->>Coordinator: Mandate - delegate, category, per-item cap (90-day expiry by default)
+    BuyerApp->>Coordinator: Mandate - delegate, category, per-item limit (90-day expiry by default)
     Coordinator->>LedgerSvc: Mandate recorded as a consent grant type
     Note over Coordinator: Scope lives here - the immutable grant history lives on the chain
     Pat->>BuyerApp: Open delegate workspace
@@ -27,7 +29,7 @@ sequenceDiagram
     BuyerApp->>Coordinator: Delegated need - principal named, envelope sealed
     Coordinator->>Coordinator: Mandate scope checked BEFORE any dispatch
     Coordinator->>SliceRT: Environment dispatched manual - envelope and offers travel in
-    SliceRT-->>Coordinator: Shortlist - the coordinator takes the cheapest entry, checks its category and the cap
+    SliceRT-->>Coordinator: Shortlist - the coordinator takes the cheapest entry, checks its category and the per-item limit
     Coordinator->>LedgerSvc: Mandate use, then settlement instruction - closing on Pat's authority
     Coordinator->>Coordinator: Dual attribution on Maya's activity trail (actor Pat, principal Maya, mandate)
     BuyerApp-->>Maya: Activity trail shows the delegated action
@@ -49,7 +51,7 @@ sequenceDiagram
         Pat->>BuyerApp: Attempt delegated action
         Coordinator-->>Pat: Mandate check fails
     end
-    Note over Maya,SliceRT: Yuruna asserts - every delegated match carries dual attribution to a then-valid mandate, over-cap closing exists only after recorded approval, out-of-scope attempt produced zero environments and entries, nothing delegated exists after revocation
+    Note over Maya,SliceRT: Yuruna asserts - every delegated match carries dual attribution to a then-valid mandate, closing above the per-item limit exists only after recorded approval, out-of-scope attempt produced zero environments and entries, nothing delegated exists after revocation
 ```
 
 ---

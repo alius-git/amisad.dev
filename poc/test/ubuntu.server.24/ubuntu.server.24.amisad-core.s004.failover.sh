@@ -38,7 +38,7 @@ start_slice() { # <edge-hostname> <region>
     local edge="$1" region="$2" ip
     ip=$(amisad_edge_addr "$edge")
     if [ -z "$ip" ]; then
-        echo "edge ${edge} IP report missing - s004 requires both edges live" >&2
+        echo "edge ${edge} IP address file missing - s004 requires both edges live" >&2
         exit 7
     fi
     amisad_deliver_slice_runtime "${edge}-admin@${ip}" "$LEDGER" "$RESOURCE" "$region" \
@@ -66,7 +66,7 @@ amisad_curl -X POST "${RESOURCE}/v1/edges" \
 amisad_curl -X POST "${RESOURCE}/v1/policies" \
     -d '{"jurisdiction":"region-a","regions":["region-a"]}'
 
-echo "== TVP pre-assert: default placement is capacity-greedy; only the policy pins region-a =="
+echo "== Target verification point pre-assert: default placement is capacity-greedy; only the policy pins region-a =="
 RESP=$(amisad_curl -X POST "${RESOURCE}/v1/placements" -d '{"jurisdiction":"region-unrestricted"}')
 echo "$RESP" | python3 -c "
 import sys, json
@@ -114,7 +114,7 @@ for entry in i:
 print('ASSERT two isolation incidents queued OK')
 "
 
-echo "== TVP: aborted lifecycles read created-attested-aborted-destroyed, no egress =="
+echo "== Target verification point: aborted lifecycles read created-attested-aborted-destroyed, no egress =="
 for env in "$ENV_ABORT_1" "$ENV_ABORT_2"; do
     RESP=$(amisad_curl "${LEDGER}/v1/attestations/env/${env}")
     echo "$RESP" | python3 -c "
@@ -138,7 +138,7 @@ assert states == ['created', 'attested', 'executed', 'destroyed'], states
 print('ASSERT completed lifecycle OK')
 "
 
-echo "== TVP: zero out-of-region attestation entries =="
+echo "== Target verification point: zero out-of-region attestation entries =="
 RESP=$(amisad_curl "${LEDGER}/v1/attestations")
 echo "$RESP" | python3 -c "
 import sys, json

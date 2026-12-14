@@ -32,8 +32,8 @@ Imported with -Force by each serve script; nothing here touches the lab.
 $script:personaCache = $null
 $script:personaCacheKey = ''
 
-# --- REGION: Get-DemoHostIp
-function Get-DemoHostIp {
+# --- REGION: Get-DemoHostIP
+function Get-DemoHostIP {
     <#
     .SYNOPSIS
     The routable address to advertise for this host, or localhost when it has none.
@@ -65,8 +65,8 @@ function Get-DemoHostIp {
     return $candidates[0]
 }
 
-# --- REGION: Get-DemoHostIpList
-function Get-DemoHostIpList {
+# --- REGION: Get-DemoHostIPList
+function Get-DemoHostIPList {
     <#
     .SYNOPSIS
     Every non-loopback IPv4 address of this host.
@@ -351,18 +351,18 @@ function Test-DemoStopKey {
 # Invoke-Proxy deliberately stay per-server -- their differences are each
 # app's own routing and proxy policy, not drift.
 
-# --- REGION: Resolve-VmIp
-function Resolve-VmIp([string]$Name, [string]$YurunaRoot) {
+# --- REGION: Resolve-VMIP
+function Resolve-VMIP([string]$Name, [string]$YurunaRoot) {
     <#
     .SYNOPSIS
-    Resolve the demo VM's reachable IP, then try the explicitly supplied root's handoff file.
+    Resolve the demo VM's reachable IP, then try the explicitly supplied root's IP address file.
     #>
-    if (Get-Command -Name 'Get-VMIp' -ErrorAction SilentlyContinue) {
+    if (Get-Command -Name 'Get-VMIP' -ErrorAction SilentlyContinue) {
         try {
-            $ip = Get-VMIp -VMName $Name
+            $ip = Get-VMIP -VMName $Name
             if ($ip) { return [string]$ip }
         } catch {
-            Write-Verbose "Get-VMIp '$Name' failed: $($_.Exception.Message); trying the handoff file."
+            Write-Verbose "Get-VMIP '$Name' failed: $($_.Exception.Message); trying the IP address file."
         }
     }
     $logRoot = if ($env:YURUNA_LOG_DIR) { $env:YURUNA_LOG_DIR }
@@ -452,7 +452,7 @@ function Test-DemoRequestHost {
     $literal = $null
     if ([System.Net.IPAddress]::TryParse($name, [ref]$literal)) {
         if ([System.Net.IPAddress]::IsLoopback($literal)) { return $true }
-        return ($name -in @(Get-DemoHostIpList))
+        return ($name -in @(Get-DemoHostIPList))
     }
     return $false
 }
@@ -501,6 +501,6 @@ function Write-Json($Response, [int]$Status, $Object, [int]$Depth = 8) {
     Write-Body -Response $Response -Status $Status -Bytes $bytes -ContentType 'application/json'
 }
 
-Export-ModuleMember -Function Get-DemoHostIp, Get-DemoHostIpList, Test-DemoAdministrator,
+Export-ModuleMember -Function Get-DemoHostIP, Get-DemoHostIPList, Test-DemoAdministrator,
     Add-DemoFirewallRule, New-DemoListener, Enable-DemoStopKey, Disable-DemoStopKey, Test-DemoStopKey, `
-    Resolve-VmIp, Get-PersonaSecret, Test-LoopbackClient, Test-DemoRequestHost, Test-DemoSameOrigin, Write-Body, Write-Json
+    Resolve-VMIP, Get-PersonaSecret, Test-LoopbackClient, Test-DemoRequestHost, Test-DemoSameOrigin, Write-Body, Write-Json

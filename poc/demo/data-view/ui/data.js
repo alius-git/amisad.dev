@@ -1,7 +1,7 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 42f04189-c782-4fcf-b8d3-16af726e59ba
-// The data window: read-only live state of the three lab VMs while the
+// Data: read-only live state of the three lab VMs while the
 // scenarios run. Full behavior: ../README.md#what-the-boxes-can-and-cannot-show
 
 "use strict";
@@ -16,7 +16,20 @@
   var boxState = {};   // id -> { rows, prevRows, status, stale, attribution, flashUntil, lastAt }
   var pending = [];    // ids queued ahead of the regular cadence
   var lastRun = {};    // id -> timestamp of last poll
-  var statuses = {};   // step id -> status, for the mini timeline
+  var serviceNames = {
+    "fabric-coordinator": "Coordinator",
+    "ledger-svc": "Ledger service",
+    "seller-svc": "Seller service",
+    "resource-svc": "Edge resource service",
+    "insights-svc": "Analytics service",
+    "platform-svc": "Operations and support service",
+    "ads-svc": "Advertising service",
+    "connect-svc": "ERP integration service",
+    "audit-svc": "Audit service",
+    "identity-mock": "Mock token issuer",
+    "slice-runtime": "Edge runtime"
+  };
+  var statuses = {};   // step ID -> status, for the swimlane diagram
   var times = {};
   var vms = [];
   var health = {};     // "core:30080" / "edge-a" -> boolean
@@ -144,7 +157,7 @@
     var box = null;
     while (pending.length && !box) {
       var id = pending.shift();
-      box = AD.boxById(id);
+      box = AD.boxByID(id);
     }
     if (!box) {
       var oldest = Infinity;
@@ -169,10 +182,10 @@
   // slow cadence; a health probe going 502 through the proxy is exactly the
   // "process is down" signal the room needs, and proves reachability along the
   // path the demo itself uses.
-  var lastVmAt = 0;
+  var lastVMAt = 0;
   async function pumpVms() {
-    if (Date.now() - lastVmAt < SLOW_PERIOD_MS) return;
-    lastVmAt = Date.now();
+    if (Date.now() - lastVMAt < SLOW_PERIOD_MS) return;
+    lastVMAt = Date.now();
     var report = await AD.fetchJson("/api/vms");
     if (report) vms = report;
     var ports = [30080, 30081, 30082, 30083, 30084, 30085, 30086, 30087, 30088, 30089];
@@ -289,9 +302,9 @@
   }
 
   var GROUPS = [
-    { title: "amisad-core - the marketplace", vm: "core" },
-    { title: "amisad-edge-a - the sealed slice", vm: "edge-a" },
-    { title: "amisad-edge-b - the other jurisdiction", vm: "edge-b" }
+    { title: "amisad-core - cluster VM", vm: "core" },
+    { title: "amisad-edge-a - region A edge VM", vm: "edge-a" },
+    { title: "amisad-edge-b - region B edge VM", vm: "edge-b" }
   ];
 
   function renderBoxes() {
@@ -308,7 +321,7 @@
         if (st.flashUntil > now) cls += " flash";
         if (st.stale) cls += " stale";
         html += '<div class="' + cls + '"><h4>' + AD.escapeHtml(box.title) + "</h4>" +
-          '<div class="src">' + box.svc + " - " + box.port + (st.stale ? " - " + st.stale : "") + "</div>";
+          '<div class="src">' + (serviceNames[box.svc] || box.svc) + " - " + box.port + (st.stale ? " - " + st.stale : "") + "</div>";
         var rows = st.rows || [];
         if (!rows.length) {
           html += '<div class="kv"><span>' + (urlFor(box) ? "waiting..." : "not yet in play") + "</span><span>--</span></div>";
@@ -345,7 +358,7 @@
   async function resetDemo() {
     if (!window.confirm(
       "Reset the demo?\n\n" +
-      "Clears the timeline, captured ids and check-marks in EVERY open window.\n\n" +
+      "Clears the swimlane diagram, captured IDs and check-marks in EVERY open window.\n\n" +
       "The lab's own records (offers, orders, ledgers) are left untouched.")) return;
     await AD.journal.reset();
   }
@@ -360,7 +373,7 @@
       AD.topo.core = t.core; AD.topo.edgeA = t.edgeA; AD.topo.edgeB = t.edgeB;
       el.textContent = "core " + t.core + " - a " + (t.edgeA || "?") + " - b " + (t.edgeB || "?");
     } else {
-      el.textContent = "amisad-core unresolved -- restart with -CoreIp";
+      el.textContent = "amisad-core unresolved -- restart with -CoreIP";
       el.className = "chip bad";
     }
     var subj = await AD.fetchJson("/api/subjects");

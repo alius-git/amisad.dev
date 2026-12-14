@@ -12,8 +12,8 @@ sequenceRevision: 3
 
 description: "Ubuntu Server: provision amisad-build (admin amisad-build-admin), install Rust + bazelisk + git build tools over SSH, snapshot amisad-build."
 keystrokeMechanism: ssh
-# --- REGION: resource
-resource:
+# --- REGION: guestPrerequisites
+guestPrerequisites:
   ubuntu.server.24:
     - start.guest.ubuntu.server.24
 variables:

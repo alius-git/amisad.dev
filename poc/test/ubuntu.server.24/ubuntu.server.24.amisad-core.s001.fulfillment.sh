@@ -47,7 +47,7 @@ amisad_curl -X POST "http://${NODE_IP}:30083/v1/orders/advance" \
     -d "{\"match_id\":\"${MATCH_ID}\",\"state\":\"fulfilled\"}"
 target/release/buyer-client wait "$HANDLE"
 
-echo "== TVP assert 1: settlement splits sum to match value =="
+echo "== Target verification point assert 1: settlement splits sum to match value =="
 RESP=$(amisad_curl "http://${NODE_IP}:30081/v1/settlements/match/${MATCH_ID}")
 echo "$RESP" | python3 -c "
 import sys, json
@@ -59,7 +59,7 @@ assert parties == ['ads', 'network', 'platform', 'seller'], parties
 print('ASSERT settlement OK')
 "
 
-echo "== TVP assert 2: buyer Delivered + seller Settled, one match ID =="
+echo "== Target verification point assert 2: buyer Delivered + seller Settled, one match ID =="
 RESP=$(amisad_curl "http://${NODE_IP}:30083/v1/orders/match/${MATCH_ID}")
 echo "$RESP" | python3 -c "
 import sys, json
@@ -77,7 +77,7 @@ assert s['status'] == 'delivered', s
 print('ASSERT buyer status OK')
 "
 
-echo "== TVP assert 3: attestation chain complete for the environment =="
+echo "== Target verification point assert 3: attestation chain complete for the environment =="
 RESP=$(amisad_curl "http://${NODE_IP}:30081/v1/attestations/env/${ENV_ID}")
 echo "$RESP" | python3 -c "
 import sys, json
@@ -95,7 +95,7 @@ assert v['attestation_ok'] and v['settlement_ok'], v
 print('ASSERT hash chains OK')
 "
 
-echo "== TVP assert 4: zero need/identity egress from the environment =="
+echo "== Target verification point assert 4: zero need/identity egress from the environment =="
 RESP=$(amisad_curl "${SLICE_EP}/v1/egress")
 echo "$RESP" | python3 -c "
 import sys, json

@@ -58,7 +58,7 @@ if (-not (Test-HostRequirement -HostType $HostType)) { exit 1 }
 # amisad-edge-a/b, and the amisad-core-k8s intermediate), so one prefix
 # selects the whole topology -- including a remnant from a renamed or
 # half-created VM that no hard-coded name list would know about.
-$LabVmPrefix = 'amisad-'
+$LabVMPrefix = 'amisad-'
 
 # --- REGION: Refuse concurrent runner
 # See https://yuruna.link/42010605-00af
@@ -68,7 +68,7 @@ if (-not $env:YURUNA_CYCLE_CONTEXT) {
         $runnerPid = 0
         try { $runnerPid = [int]((Get-Content -LiteralPath $runnerPidFile -Raw).Trim()) } catch { $runnerPid = 0 }
         if ($runnerPid -gt 0 -and (Get-Process -Id $runnerPid -ErrorAction SilentlyContinue)) {
-            throw "A Yuruna runner (PID $runnerPid) is active; stop it before clearing the project."
+            throw "A Yuruna test runner (PID $runnerPid) is active; stop it before clearing the project."
         }
     }
 }
@@ -87,10 +87,10 @@ if (-not (Test-Path -LiteralPath $sweepScript)) {
 }
 
 $exitCode = 0
-if ($PSCmdlet.ShouldProcess("VMs named $LabVmPrefix*", 'Stop, remove, and sweep files')) {
+if ($PSCmdlet.ShouldProcess("VMs named $LabVMPrefix*", 'Stop, remove, and sweep files')) {
     # Child process isolates the framework script's own `exit`; elevation is
     # inherited from this (already elevated) session.
-    pwsh -NoProfile -File $sweepScript -Prefix $LabVmPrefix
+    pwsh -NoProfile -File $sweepScript -Prefix $LabVMPrefix
     $exitCode = $LASTEXITCODE
 }
 

@@ -9,49 +9,49 @@
 # only scenario that needs both edges live.
 
 name: amisad.end-to-end
-description: Host-side lab teardown + topology build, then every AmisAd scenario s001 -> s010 in order.
+description: Tear down, rebuild, and start the AmisAd lab, then run scenarios s001 through s010 in order.
 
 steps:
   - action: InvokeTestSequence
     sequence: initialize-lab.yml
-    description: "Host: tear down the lab, build + start the AmisAd topology"
+    description: "Tear down, rebuild, and start the AmisAd lab"
 
   - action: InvokeTestSequence
     sequence: workload.guest.ubuntu.server.24.amisad-core.s001.fulfillment
-    description: "Scenario s001.fulfillment: Maya's auto-close happy path, full TVP"
+    description: "s001.fulfillment: The gift"
 
   - action: InvokeTestSequence
     sequence: workload.guest.ubuntu.server.24.amisad-core.s002.fitting
-    description: "Scenario s002.fitting: manual shortlist + Thursday booking, full TVP"
+    description: "s002.fitting: The dress"
 
   - action: InvokeTestSequence
     sequence: workload.guest.ubuntu.server.24.amisad-core.s003.silence
-    description: "Scenario s003.silence: consent pause/withdraw/resume, honored commitments"
+    description: "s003.silence: The kill switch"
 
   - action: InvokeTestSequence
     sequence: workload.guest.ubuntu.server.24.amisad-core.s004.failover
-    description: "Scenario s004.failover: fault-injection over both edges, settlement, incident case"
+    description: "s004.failover: The sovereign slice"
 
   - action: InvokeTestSequence
     sequence: workload.guest.ubuntu.server.24.amisad-core.s005.attribution
-    description: "Scenario s005.attribution: campaign-boosted match, agency+creator attribution"
+    description: "s005.attribution: The campaign"
 
   - action: InvokeTestSequence
     sequence: workload.guest.ubuntu.server.24.amisad-core.s006.mandate
-    description: "Scenario s006.mandate: delegated procurement under a scoped mandate"
+    description: "s006.mandate: The delegate"
 
   - action: InvokeTestSequence
     sequence: workload.guest.ubuntu.server.24.amisad-core.s007.inventory
-    description: "Scenario s007.inventory: enterprise integration onboarding + inventory-truth matching"
+    description: "s007.inventory: The stockroom"
 
   - action: InvokeTestSequence
     sequence: workload.guest.ubuntu.server.24.amisad-core.s008.mediation
-    description: "Scenario s008.mediation: zero-knowledge dispute mediation"
+    description: "s008.mediation: The dispute"
 
   - action: InvokeTestSequence
     sequence: workload.guest.ubuntu.server.24.amisad-core.s009.suppression
-    description: "Scenario s009.suppression: aggregate insights with anonymity-threshold suppression"
+    description: "s009.suppression: The forecast"
 
   - action: InvokeTestSequence
     sequence: workload.guest.ubuntu.server.24.amisad-core.s010.certification
-    description: "Scenario s010.certification: self-seeded corpus, certify + tamper-detect + audit"
+    description: "s010.certification: The audit"

@@ -2,17 +2,16 @@
 # Copyright (c) 2019-2026 by Alisson Sol et al.
 # yaml-language-server: $schema=../../../yuruna/test/schemas/sequence.schema.yml
 #
-# AmisAd POC - s001.fulfillment (Intent-Driven Edge Match and Automated
-# Fulfillment): restore amisad-core - that restore IS the per-scenario state
+# AmisAd POC - s001.fulfillment (The gift): restore amisad-core - that restore IS the per-scenario state
 # reset - then over SSH start slice-runtime on amisad-edge-a.
 
 sequenceGuid: 4222bb02-7d1f-4c8e-8a4b-3f9e58d71b22
 sequenceRevision: 5
 
-description: "AmisAd s001.fulfillment: restore amisad-core, run Maya's auto-close happy path with slice-runtime on amisad-edge-a, assert full TVP."
+description: "AmisAd s001.fulfillment — The gift: restore amisad-core, run Maya's automatic closing flow with slice-runtime on amisad-edge-a, check every target verification point."
 keystrokeMechanism: ssh
-# --- REGION: resource
-resource:
+# --- REGION: guestPrerequisites
+guestPrerequisites:
   ubuntu.server.24:
     - workload.guest.ubuntu.server.24.amisad-core.deploy
 requiresSnapshot:
@@ -49,7 +48,7 @@ workload:
   - action: sshFetchAndExecute
     command: "/usr/local/lib/yuruna/fetch-and-execute.sh project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s001.fulfillment.sh"
     timeoutSeconds: 1800
-    description: "Run s001.fulfillment happy path (edge on amisad-edge-a), assert full TVP"
+    description: "Run s001.fulfillment happy path (edge on amisad-edge-a), check every target verification point"
 
   - action: saveSystemDiagnostic
     id: "amisad.s001.fulfillment"

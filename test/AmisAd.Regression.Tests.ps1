@@ -267,21 +267,22 @@ Export-ModuleMember -Function Start-VM, Get-VMState
     It 'finds the explicitly initialized global host contract from module scope' {
         $result = Start-VMConfirmed -Name 'fixture-vm' -Confirm:$false
         $result.started | Should -BeTrue
-        $result.reason | Should -BeNullOrEmpty
+        $result.vmStartupError | Should -BeNullOrEmpty
     }
 
     It 'propagates a refused start rather than treating a status record as success' {
         & (Get-Module AmisAdFixtureHost) { $script:Accept = $false }
         $result = Start-VMConfirmed -Name 'fixture-vm' -Confirm:$false
         $result.started | Should -BeFalse
-        $result.reason | Should -Be 'fixture refused'
+        $result.vmStartupError | Should -Be 'fixture refused'
+        $result.ContainsKey('reason') | Should -BeFalse
     }
 
     It 'requires observed running state even when the start request succeeds' {
         & (Get-Module AmisAdFixtureHost) { $script:Accept = $true; $script:State = 'stopped' }
         $result = Start-VMConfirmed -Name 'fixture-vm' -RunningTimeoutSeconds 0 -Confirm:$false
         $result.started | Should -BeFalse
-        $result.reason | Should -Match "VM is 'stopped'"
+        $result.vmStartupError | Should -Match "VM is 'stopped'"
         $result.kind | Should -Be 'not-running'
         $result.controlHung | Should -BeFalse
     }
@@ -342,7 +343,7 @@ Describe 'AmisAd edge admission' {
     ) {
         $script:DriverDiskFullCode = $ErrorCode
         Mock Start-VMConfirmed -ModuleName AmisAd.Lab -MockWith {
-            @{ started = $false; reason = 'VMRS volume full'; kind = 'none'; errorCode = $script:DriverDiskFullCode }
+            @{ started = $false; vmStartupError = 'VMRS volume full'; kind = 'none'; errorCode = $script:DriverDiskFullCode }
         }
         $result = Start-AmisAdEdge -LogRoot $script:Logs -ReadyTimeoutSeconds 0 -Confirm:$false
         $result.Ok | Should -BeFalse
@@ -355,7 +356,7 @@ Describe 'AmisAd edge admission' {
 
     It 'stops after a storage refusal and preserves its evidence without blind retries' {
         Mock Start-VMConfirmed -ModuleName AmisAd.Lab -MockWith {
-            @{ started = $false; reason = 'VMRS volume full'; kind = 'storage-capacity'; errorCode = '0x80070070';
+            @{ started = $false; vmStartupError = 'VMRS volume full'; kind = 'storage-capacity'; errorCode = '0x80070070';
                vmName = 'amisad-edge-a'; hostStorage = @{ status = 'insufficient'; freeBytes = 1GB } }
         }
         $result = Start-AmisAdEdge -LogRoot $script:Logs -ReadyTimeoutSeconds 0 -Confirm:$false
@@ -376,7 +377,7 @@ Describe 'AmisAd edge admission' {
         Mock Start-VMConfirmed -ModuleName AmisAd.Lab -MockWith {
             param($Name)
             $script:EdgeTrace.Add("start:$Name")
-            return @{ started = $true; reason = $null }
+            return @{ started = $true; vmStartupError = $null }
         }
         Mock Remove-Item -ModuleName AmisAd.Lab -MockWith { }
         Mock Start-Sleep -ModuleName AmisAd.Lab -MockWith { }
@@ -407,12 +408,12 @@ Describe 'AmisAd edge admission' {
 
     It 'retains the start failure and refuses admission when an edge never starts' {
         Mock Start-VMConfirmed -ModuleName AmisAd.Lab -ParameterFilter { $Name -eq 'amisad-edge-b' } -MockWith {
-            return @{ started = $false; reason = 'fixture start denied' }
+            return @{ started = $false; vmStartupError = 'fixture start denied' }
         }
         $result = Start-AmisAdEdge -LogRoot $script:Logs -ReadyTimeoutSeconds 0 -Confirm:$false
         $result.Ok | Should -BeFalse
         $result.Missing | Should -Contain 'amisad-edge-b'
-        $result.State['amisad-edge-b'].Reason | Should -Be 'fixture start denied'
+        $result.State['amisad-edge-b'].vmStartupError | Should -Be 'fixture start denied'
         $result.Address.ContainsKey('amisad-edge-b') | Should -BeFalse
         Should -Invoke Start-VMConfirmed -ModuleName AmisAd.Lab -ParameterFilter { $Name -eq 'amisad-edge-b' } -Times 3 -Exactly
     }
@@ -442,7 +443,7 @@ Describe 'AmisAd edge admission' {
 
     It 'stops at a start that reports the control channel hung and skips the remaining edge' {
         Mock Start-VMConfirmed -ModuleName AmisAd.Lab -ParameterFilter { $Name -eq 'amisad-edge-a' } -MockWith {
-            return @{ started = $false; reason = 'UTM control channel stopped acting'; kind = 'apple-event'; controlHung = $true }
+            return @{ started = $false; vmStartupError = 'UTM control channel stopped acting'; kind = 'apple-event'; controlHung = $true }
         }
         $result = Start-AmisAdEdge -LogRoot $script:Logs -ReadyTimeoutSeconds 0 -Confirm:$false
         $result.Ok | Should -BeFalse
@@ -452,7 +453,7 @@ Describe 'AmisAd edge admission' {
         $result.Missing | Should -Contain 'amisad-edge-b'
         $result.State['amisad-edge-a'].Kind | Should -Be 'apple-event'
         $result.State['amisad-edge-a'].Attempts | Should -Be 1
-        $result.State['amisad-edge-b'].Reason | Should -Match 'not attempted.*amisad-edge-a'
+        $result.State['amisad-edge-b'].vmStartupError | Should -Match 'not attempted.*amisad-edge-a'
         $result.State['amisad-edge-b'].Attempts | Should -Be 0
         Should -Invoke Start-VMConfirmed -ModuleName AmisAd.Lab -ParameterFilter { $Name -eq 'amisad-edge-a' } -Times 1 -Exactly
         Should -Invoke Start-VMConfirmed -ModuleName AmisAd.Lab -ParameterFilter { $Name -eq 'amisad-edge-b' } -Times 0 -Exactly
@@ -461,7 +462,7 @@ Describe 'AmisAd edge admission' {
 
     It 'keeps retrying a refusal that does not report the channel hung' {
         Mock Start-VMConfirmed -ModuleName AmisAd.Lab -ParameterFilter { $Name -eq 'amisad-edge-b' } -MockWith {
-            return @{ started = $false; reason = 'denied'; kind = 'apple-event'; controlHung = $false }
+            return @{ started = $false; vmStartupError = 'denied'; kind = 'apple-event'; controlHung = $false }
         }
         $result = Start-AmisAdEdge -LogRoot $script:Logs -ReadyTimeoutSeconds 0 -Confirm:$false
         $result.Ok | Should -BeFalse
@@ -482,8 +483,8 @@ Describe 'AmisAd edge failure classification' {
 
     It 'files a hung control channel as hypervisor_unresponsive, naming the edge that saw it' {
         $startup = Get-EdgeStartupFixture -ControlHung $true -HungEdge 'amisad-edge-a' -Missing @('amisad-edge-a', 'amisad-edge-b') -State @{
-            'amisad-edge-a' = @{ Started = $false; Ready = $false; Reason = 'control channel stopped acting'; Kind = 'apple-event'; Attempts = 1 }
-            'amisad-edge-b' = @{ Started = $false; Ready = $false; Reason = 'not attempted: the hypervisor control channel stopped acting on start requests (reported for amisad-edge-a)'; Kind = 'apple-event'; Attempts = 0 }
+            'amisad-edge-a' = @{ Started = $false; Ready = $false; vmStartupError = 'control channel stopped acting'; Kind = 'apple-event'; Attempts = 1 }
+            'amisad-edge-b' = @{ Started = $false; Ready = $false; vmStartupError = 'not attempted: the hypervisor control channel stopped acting on start requests (reported for amisad-edge-a)'; Kind = 'apple-event'; Attempts = 0 }
         }
         $failure = Get-AmisAdEdgeFailure -EdgeStartup $startup
         $failure.FailureClass | Should -Be 'hypervisor_unresponsive'
@@ -499,8 +500,8 @@ Describe 'AmisAd edge failure classification' {
 
     It 'files every other way an edge stays down as provisioning_failure with one row per edge' {
         $startup = Get-EdgeStartupFixture -Missing @('amisad-edge-a', 'amisad-edge-b') -State @{
-            'amisad-edge-a' = @{ Started = $true; Ready = $false; Reason = 'started but never reported a fresh valid IP address'; Kind = 'none'; Attempts = 1 }
-            'amisad-edge-b' = @{ Started = $false; Ready = $false; Reason = "start reported success but the VM is 'stopped' after 60s"; Kind = 'not-running'; Attempts = 3 }
+            'amisad-edge-a' = @{ Started = $true; Ready = $false; vmStartupError = 'started but never reported a fresh valid IP address'; Kind = 'none'; Attempts = 1 }
+            'amisad-edge-b' = @{ Started = $false; Ready = $false; vmStartupError = "start reported success but the VM is 'stopped' after 60s"; Kind = 'not-running'; Attempts = 3 }
         }
         $failure = Get-AmisAdEdgeFailure -EdgeStartup $startup
         $failure.FailureClass | Should -Be 'provisioning_failure'
@@ -514,7 +515,7 @@ Describe 'AmisAd edge failure classification' {
     }
 
     It 'reads a state recorded by an older module without the new fields' {
-        $startup = Get-EdgeStartupFixture -Missing @('amisad-edge-b') -State @{ 'amisad-edge-b' = @{ Started = $false; Ready = $false; Reason = 'fixture start denied' } }
+        $startup = Get-EdgeStartupFixture -Missing @('amisad-edge-b') -State @{ 'amisad-edge-b' = @{ Started = $false; Ready = $false; vmStartupError = 'fixture start denied' } }
         $startup.Remove('ControlHung'); $startup.Remove('HungEdge')
         $failure = Get-AmisAdEdgeFailure -EdgeStartup $startup
         $failure.FailureClass | Should -Be 'provisioning_failure'
@@ -717,8 +718,8 @@ function Sync-AmisAdDemoKey {
               Reason = 'amisad-core did not start: VMRS volume full'; StartupFailure = @{ errorCode = '0x80070070'; hostStorage = @{ freeBytes = 9GB } } }
 }
 function Save-AmisAdEdgeAddressEvidence {
-    param($EdgeVm, $EdgeAddress, $ReportedAt, $LogDir, $AdditionalVm)
-    Add-Trace "diagnostics:$AdditionalVm"
+    param($EdgeVM, $EdgeAddress, $ReportedAt, $LogDir, $AdditionalVM)
+    Add-Trace "diagnostics:$AdditionalVM"
     return @{ Lines = @(); Written = $true }
 }
 function Write-AmisAdLabFailure {
@@ -807,8 +808,8 @@ Describe 'AmisAd control snapshot' {
             Ok = $false; Address = @{}; Lines = [string[]]@(); ControlHung = $true; HungEdge = 'amisad-edge-b'
             Missing = @('amisad-edge-a', 'amisad-edge-b')
             State = @{
-                'amisad-edge-a' = @{ Started = $true; Ready = $false; Reason = 'started but never reported a fresh valid IP address'; Kind = 'none'; Attempts = 1 }
-                'amisad-edge-b' = @{ Started = $false; Ready = $false; Reason = 'hung'; Kind = 'apple-event'; Attempts = 1 }
+                'amisad-edge-a' = @{ Started = $true; Ready = $false; vmStartupError = 'started but never reported a fresh valid IP address'; Kind = 'none'; Attempts = 1 }
+                'amisad-edge-b' = @{ Started = $false; Ready = $false; vmStartupError = 'hung'; Kind = 'apple-event'; Attempts = 1 }
             }
         }
     }
@@ -890,14 +891,14 @@ Export-ModuleMember -Function Get-Password
     }
 
     It 'uses the explicit root handoff when no host driver or environment override exists' {
-        Mock Get-Command -ModuleName AmisAd.DemoHost -ParameterFilter { $Name -eq 'Get-VMIp' } -MockWith { $null }
+        Mock Get-Command -ModuleName AmisAd.DemoHost -ParameterFilter { $Name -eq 'Get-VMIP' } -MockWith { $null }
         $handoff = Join-Path $script:FixtureRoot 'test/status/log/handoff'
         [void](New-Item -ItemType Directory -Path $handoff -Force)
         Set-Content -LiteralPath (Join-Path $handoff 'fixture-vm.ip.txt') -Value '192.0.2.15'
         $previous = $env:YURUNA_LOG_DIR
         try {
             $env:YURUNA_LOG_DIR = $null
-            Resolve-VmIp -Name 'fixture-vm' -YurunaRoot $script:FixtureRoot | Should -Be '192.0.2.15'
+            Resolve-VMIP -Name 'fixture-vm' -YurunaRoot $script:FixtureRoot | Should -Be '192.0.2.15'
         } finally { $env:YURUNA_LOG_DIR = $previous }
     }
 }
@@ -1321,7 +1322,7 @@ Describe 'AmisAd demo scenario script' {
     }
 }
 
-# The core->edge SSH key. The private half is generated inside vm-core and never
+# The core->edge SSH key. The private half is generated inside the cluster VM and never
 # leaves it; the host reads only the public half and writes it into the edges over
 # the harness SSH channel. These cases pin the parts of that hand-off that a wrong
 # edit would silently break: what is accepted from a guest, what an edge is told to
@@ -1585,7 +1586,7 @@ Export-ModuleMember -Function Get-VMState, Start-VM, Set-KeyFixtureState
         It 'reports the core startup stage and evidence before any guest or key operation' {
             Set-KeyFixtureState -State 'off'
             Mock Start-VMConfirmed -ModuleName AmisAd.Lab -MockWith {
-                @{ started = $false; reason = 'VMRS volume full'; vmName = 'amisad-core'; kind = 'storage-capacity';
+                @{ started = $false; vmStartupError = 'VMRS volume full'; vmName = 'amisad-core'; kind = 'storage-capacity';
                    errorCode = '0x80070070'; hostStorage = @{ status = 'insufficient'; freeBytes = 9GB } }
             }
             $result = Sync-AmisAdDemoKey -YurunaRoot $script:FixtureRoot -InvokeGuest $script:Guest -Confirm:$false
@@ -1693,12 +1694,12 @@ Export-ModuleMember -Function Get-VMState, Start-VM, Set-KeyFixtureState
                 $output = if ($Command -like 'cat *amisad-demo-key.pub*') { $script:AmisAdPublicLine } else { '' }
                 return @{ success = $true; exitCode = 0; output = $output }
             }
-            Set-Item -Path 'function:global:Get-VMIp' -Value { param([string]$VMName) $null = $VMName; return '' }
+            Set-Item -Path 'function:global:Get-VMIP' -Value { param([string]$VMName) $null = $VMName; return '' }
         }
         AfterEach {
             # Unqualified on purpose: Remove-Item does not resolve a global:
             # qualifier on the function drive from a nested scope.
-            foreach ($fake in 'Invoke-GuestSsh', 'Get-VMIp') {
+            foreach ($fake in 'Invoke-GuestSsh', 'Get-VMIP') {
                 if (Get-Command $fake -CommandType Function -ErrorAction SilentlyContinue) { Remove-Item -Path "function:$fake" -Force }
             }
         }
@@ -1735,19 +1736,19 @@ Describe 'AmisAd edge address evidence' {
     AfterEach {
         # Unqualified on purpose: Remove-Item does not resolve a global:
         # qualifier on the function drive from a nested scope.
-        foreach ($fake in 'Get-VMIp', 'Save-VMNetworkState', 'Save-VMSerialCapture', 'Get-VMScreenshot') {
+        foreach ($fake in 'Get-VMIP', 'Save-VMNetworkState', 'Save-VMSerialCapture', 'Get-VMScreenshot') {
             if (Get-Command $fake -CommandType Function -ErrorAction SilentlyContinue) { Remove-Item -Path "function:$fake" -Force }
         }
     }
 
     It 'records the reported address, its time, what discovery returns now, and the network capture' {
-        Set-Item -Path 'function:global:Get-VMIp' -Value { param([string]$VMName) if ($VMName -eq 'amisad-edge-b') { return '192.168.7.162' } return '' }
+        Set-Item -Path 'function:global:Get-VMIP' -Value { param([string]$VMName) if ($VMName -eq 'amisad-edge-b') { return '192.168.7.162' } return '' }
         Set-Item -Path 'function:global:Save-VMNetworkState' -Value {
             param([string]$VMName, [string]$OutputDirectory)
             $script:AmisAdNetworkCaptures.Add("$VMName|$OutputDirectory")
             return $true
         }
-        $result = Save-AmisAdEdgeAddressEvidence -EdgeVm 'amisad-edge-a', 'amisad-edge-b' -LogDir $script:EvidenceDir `
+        $result = Save-AmisAdEdgeAddressEvidence -EdgeVM 'amisad-edge-a', 'amisad-edge-b' -LogDir $script:EvidenceDir `
             -EdgeAddress @{ 'amisad-edge-a' = '192.168.7.161'; 'amisad-edge-b' = '192.168.7.162' } `
             -ReportedAt @{ 'amisad-edge-a' = '2026-10-18T13:24:10.0000000Z' }
         $result.Written | Should -BeTrue
@@ -1765,8 +1766,8 @@ Describe 'AmisAd edge address evidence' {
     }
 
     It 'never fails the stage when discovery throws, and records the error' {
-        Set-Item -Path 'function:global:Get-VMIp' -Value { param([string]$VMName) $null = $VMName; throw 'WMI query timed out' }
-        $result = Save-AmisAdEdgeAddressEvidence -EdgeVm 'amisad-edge-a' -LogDir $script:EvidenceDir
+        Set-Item -Path 'function:global:Get-VMIP' -Value { param([string]$VMName) $null = $VMName; throw 'WMI query timed out' }
+        $result = Save-AmisAdEdgeAddressEvidence -EdgeVM 'amisad-edge-a' -LogDir $script:EvidenceDir
         $result.Written | Should -BeTrue
         $a = (Get-Content -LiteralPath $result.Path -Raw | ConvertFrom-Json).edges[0]
         $a.discoveryError | Should -Match 'WMI query timed out'
@@ -1780,7 +1781,7 @@ Describe 'AmisAd edge address evidence' {
             @{ vmName = $VMName } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $OutputDirectory 'vm-network.state.json')
             return $true
         }
-        $result = Save-AmisAdEdgeAddressEvidence -EdgeVm 'amisad-edge-a', 'amisad-edge-b' -AdditionalVm 'amisad-core' -LogDir $script:EvidenceDir
+        $result = Save-AmisAdEdgeAddressEvidence -EdgeVM 'amisad-edge-a', 'amisad-edge-b' -AdditionalVM 'amisad-core' -LogDir $script:EvidenceDir
         $result.Written | Should -BeTrue
         foreach ($vm in 'amisad-edge-a', 'amisad-edge-b', 'amisad-core') {
             $record = Get-Content -LiteralPath (Join-Path $script:EvidenceDir "$vm/vm-network.state.json") -Raw | ConvertFrom-Json
@@ -1804,7 +1805,7 @@ Describe 'AmisAd edge address evidence' {
             Set-Content -LiteralPath $OutFile -Value "frame $VMName"
             return $OutFile
         }
-        $result = Save-AmisAdEdgeAddressEvidence -EdgeVm 'amisad-edge-a', 'amisad-edge-b' -AdditionalVm 'amisad-core', 'amisad-edge-b' -LogDir $script:EvidenceDir
+        $result = Save-AmisAdEdgeAddressEvidence -EdgeVM 'amisad-edge-a', 'amisad-edge-b' -AdditionalVM 'amisad-core', 'amisad-edge-b' -LogDir $script:EvidenceDir
         $result.Written | Should -BeTrue
         $record = Get-Content -LiteralPath $result.Path -Raw | ConvertFrom-Json -AsHashtable
         $record.vmDiagnostics.Count | Should -Be 3
@@ -1832,7 +1833,7 @@ Describe 'AmisAd edge address evidence' {
             Set-Content -LiteralPath $OutFile -Value "frame $VMName"
             return $OutFile
         }
-        $result = Save-AmisAdEdgeAddressEvidence -EdgeVm 'amisad-edge-a', 'amisad-edge-b' -AdditionalVm 'amisad-core' `
+        $result = Save-AmisAdEdgeAddressEvidence -EdgeVM 'amisad-edge-a', 'amisad-edge-b' -AdditionalVM 'amisad-core' `
             -EdgeAddress @{ 'amisad-edge-b' = '192.168.7.188' } -LogDir $script:EvidenceDir
         $result.Written | Should -BeTrue
         $record = Get-Content -LiteralPath $result.Path -Raw | ConvertFrom-Json -AsHashtable
@@ -1847,7 +1848,7 @@ Describe 'AmisAd edge address evidence' {
     }
 
     It 'records unavailable optional capture verbs without failing the evidence write' {
-        $result = Save-AmisAdEdgeAddressEvidence -EdgeVm 'amisad-edge-b' -LogDir $script:EvidenceDir
+        $result = Save-AmisAdEdgeAddressEvidence -EdgeVM 'amisad-edge-b' -LogDir $script:EvidenceDir
         $result.Written | Should -BeTrue
         $record = Get-Content -LiteralPath $result.Path -Raw | ConvertFrom-Json -AsHashtable
         $record.vmDiagnostics['amisad-edge-b'].serialCapture.outcome | Should -Be 'unavailable'
@@ -1867,7 +1868,7 @@ Describe 'AmisAd edge address evidence' {
             Set-Content -LiteralPath $OutFile -Value '' -NoNewline
             return $OutFile
         }
-        $result = Save-AmisAdEdgeAddressEvidence -EdgeVm 'amisad-edge-b' -LogDir $script:EvidenceDir
+        $result = Save-AmisAdEdgeAddressEvidence -EdgeVM 'amisad-edge-b' -LogDir $script:EvidenceDir
         $result.Written | Should -BeTrue
         $record = Get-Content -LiteralPath $result.Path -Raw | ConvertFrom-Json -AsHashtable
         $record.vmDiagnostics['amisad-edge-b'].serialCapture.outcome | Should -Be 'not-saved'
@@ -1883,7 +1884,7 @@ Describe 'AmisAd edge address evidence' {
             Set-Content -LiteralPath $ppmPath -Value 'P3 1 1 255 0 0 0'
             return $ppmPath
         }
-        $result = Save-AmisAdEdgeAddressEvidence -EdgeVm 'amisad-edge-b' -LogDir $script:EvidenceDir
+        $result = Save-AmisAdEdgeAddressEvidence -EdgeVM 'amisad-edge-b' -LogDir $script:EvidenceDir
         $result.Written | Should -BeTrue
         $record = Get-Content -LiteralPath $result.Path -Raw | ConvertFrom-Json -AsHashtable
         $record.vmDiagnostics['amisad-edge-b'].screenshot.outcome | Should -Be 'saved'
@@ -1901,7 +1902,7 @@ Describe 'AmisAd edge address evidence' {
             $null = $VMName, $Source, $OutFile
             return $null
         }
-        $result = Save-AmisAdEdgeAddressEvidence -EdgeVm 'amisad-edge-b' -LogDir $script:EvidenceDir
+        $result = Save-AmisAdEdgeAddressEvidence -EdgeVM 'amisad-edge-b' -LogDir $script:EvidenceDir
         $result.Written | Should -BeTrue
         $record = Get-Content -LiteralPath $result.Path -Raw | ConvertFrom-Json -AsHashtable
         $record.vmDiagnostics['amisad-edge-b'].screenshot.outcome | Should -Be 'not-saved'
@@ -1923,7 +1924,7 @@ Describe 'AmisAd key handling policy' {
         $script:UsersScript = 'ubuntu.server.24.amisad-core.users.sh'
     }
 
-    It 'invokes ssh-keygen only inside vm-core, never from PowerShell' {
+    It 'invokes ssh-keygen only inside the cluster VM, never from PowerShell' {
         $offenders = [System.Collections.Generic.List[string]]::new()
         foreach ($file in $script:Sources | Where-Object { $_.Extension -in '.ps1', '.psm1' }) {
             $tokens = $null; $errors = $null
@@ -1938,7 +1939,7 @@ Describe 'AmisAd key handling policy' {
         $offenders | Should -BeNullOrEmpty
     }
 
-    It 'generates the pair in the vm-core users step' {
+    It 'generates the pair in the cluster VM users step' {
         $users = $script:Sources | Where-Object { $_.Name -eq $script:UsersScript }
         $users | Should -Not -BeNullOrEmpty
         $text = Get-Content -LiteralPath $users.FullName -Raw
@@ -1963,7 +1964,7 @@ Describe 'AmisAd key handling policy' {
         $offenders | Should -BeNullOrEmpty
     }
 
-    It 'leaves the scenarios that reach an edge reading the key from the admin home of vm-core' {
+    It 'leaves the scenarios that reach an edge reading the key from the admin home of the cluster VM' {
         # The scenarios reach an edge only through the shared helper, which
         # holds the one login that names the key.
         $helper = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'poc/test/amisad-scenario.sh') -Raw

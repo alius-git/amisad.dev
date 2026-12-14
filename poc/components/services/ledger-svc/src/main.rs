@@ -4,7 +4,7 @@
 // AmisAd POC ledger-svc: append-only hash-chained attestation, settlement,
 // and consent ledgers with read APIs and chain verification. Consent entries
 // (grant_type participation | contribution, action grant | revoke, keyed by
-// a pseudonymous subject hash) fold newest-wins into a per-subject state;
+// a buyer pseudonym) fold newest-wins into a per-subject state;
 // the chain is the immutable history s003.silence asserts. With
 // DATABASE_URL set, every
 // append persists to PostgreSQL FIRST (write-through) and the chains reload on
@@ -221,9 +221,9 @@ fn splits_dump(splits: &[(String, i64)]) -> String {
 
 const PARTIES: [&str; 4] = ["seller_cents", "network_cents", "platform_cents", "ads_cents"];
 // s005.attribution: a campaign-boosted match replaces the single "ads" slice
-// with agency + creator credit. The party set is chosen by which keys the
+// with ad partner credit. The party set is chosen by which keys the
 // instruction carries; every present slice must sum to value_cents.
-const AD_CREDIT_PARTIES: [&str; 5] =
+const AD_PARTNER_CREDIT_PARTIES: [&str; 5] =
     ["seller_cents", "network_cents", "platform_cents", "agency_cents", "creator_cents"];
 
 fn parse_instruction(body: &json::Json) -> Result<Instruction, String> {
@@ -234,7 +234,7 @@ fn parse_instruction(body: &json::Json) -> Result<Instruction, String> {
     let value_cents = body.i64_of("value_cents").ok_or("value_cents required")?;
     let splits_obj = body.get("splits").ok_or("splits required")?;
     let parties: &[&str] = if splits_obj.get("agency_cents").is_some() {
-        &AD_CREDIT_PARTIES
+        &AD_PARTNER_CREDIT_PARTIES
     } else {
         &PARTIES
     };
@@ -281,11 +281,11 @@ fn handle(state: &mut State, req: &Request) -> Response {
             }
             if let Some(db) = state.db.as_mut() {
                 let (prev, hash) = state.attestation.next_for(&body);
-                let env_id = body.str_of("environment_id").unwrap_or("").to_string();
+                let environment_id = body.str_of("environment_id").unwrap_or("").to_string();
                 let lifecycle = body.str_of("lifecycle").unwrap_or("").to_string();
                 if let Err(e) = db.execute(
                     "INSERT INTO ledger.attestation_ledger (environment_id, lifecycle, payload, prev_hash, row_hash) VALUES ($1, $2, $3, $4, $5)",
-                    &[&env_id, &lifecycle, &body.dump(), &prev, &hash],
+                    &[&environment_id, &lifecycle, &body.dump(), &prev, &hash],
                 ) {
                     return store_error(db, "attestation store", e);
                 }
@@ -570,14 +570,14 @@ fn handle(state: &mut State, req: &Request) -> Response {
             ]),
         ),
         _ => {
-            if let ("GET", Some(env_id)) =
+            if let ("GET", Some(environment_id)) =
                 (req.method.as_str(), path.strip_prefix("/v1/attestations/env/"))
             {
                 let entries: Vec<json::Json> = state
                     .attestation
                     .entries
                     .iter()
-                    .filter(|e| e.payload.str_of("environment_id") == Some(env_id))
+                    .filter(|e| e.payload.str_of("environment_id") == Some(environment_id))
                     .map(|e| e.payload.clone())
                     .collect();
                 return Response::json(

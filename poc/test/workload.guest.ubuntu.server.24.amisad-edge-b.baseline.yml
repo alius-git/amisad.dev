@@ -12,8 +12,8 @@ sequenceRevision: 1
 
 description: "Ubuntu Server: provision amisad-edge-b (admin amisad-edge-b-admin), install the IP reporter over SSH, snapshot amisad-edge-b."
 keystrokeMechanism: ssh
-# --- REGION: resource
-resource:
+# --- REGION: guestPrerequisites
+guestPrerequisites:
   ubuntu.server.24:
     - start.guest.ubuntu.server.24
 variables:

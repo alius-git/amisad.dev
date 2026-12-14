@@ -2,18 +2,17 @@
 # Copyright (c) 2019-2026 by Alisson Sol et al.
 # yaml-language-server: $schema=../../../yuruna/test/schemas/sequence.schema.yml
 #
-# AmisAd POC - s008.mediation (Zero-Knowledge Dispute Mediation and Settlement
-# Adjustment): restore amisad-core, start slice-runtime on amisad-edge-a, seed
+# AmisAd POC - s008.mediation (The dispute): restore amisad-core, start slice-runtime on amisad-edge-a, seed
 # a settled order, open a support case carrying operational metadata only (no
 # buyer identity).
 
 sequenceGuid: 42a95e9f-3748-47f8-b8ad-cc9564d81776
 sequenceRevision: 3
 
-description: "AmisAd s008.mediation: restore amisad-core, run zero-knowledge dispute mediation (metadata-only case, scoped time-boxed disclosure, compensating settlement entries), assert full TVP."
+description: "AmisAd s008.mediation — The dispute: restore amisad-core, run zero-knowledge dispute mediation (metadata-only case, scoped time-boxed disclosure, compensating settlement entries), check every target verification point."
 keystrokeMechanism: ssh
-# --- REGION: resource
-resource:
+# --- REGION: guestPrerequisites
+guestPrerequisites:
   ubuntu.server.24:
     - workload.guest.ubuntu.server.24.amisad-core.deploy
 requiresSnapshot:
@@ -50,7 +49,7 @@ workload:
   - action: sshFetchAndExecute
     command: "/usr/local/lib/yuruna/fetch-and-execute.sh project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s008.mediation.sh"
     timeoutSeconds: 1800
-    description: "Run s008.mediation dispute flow (edge on amisad-edge-a), assert full TVP"
+    description: "Run s008.mediation dispute flow (edge on amisad-edge-a), check every target verification point"
 
   - action: saveSystemDiagnostic
     id: "amisad.s008.mediation"

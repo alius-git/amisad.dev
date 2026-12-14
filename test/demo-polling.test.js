@@ -22,7 +22,7 @@ function polling(boxes) {
   const requests = [];
   const context = {
     Date: { now: () => now },
-    AD: { BOXES: boxes, scanIdentity: () => '', scanContext: () => '', boxById: id => boxes.find(box => box.id === id) },
+    AD: { BOXES: boxes, scanIdentity: () => '', scanContext: () => '', boxByID: id => boxes.find(box => box.id === id) },
     fetch: async url => { requests.push(url); return { status: 200, text: async () => JSON.stringify(rows) }; }
   };
   vm.runInNewContext(source, context);
@@ -76,7 +76,7 @@ function journalClient() {
   journal.onEvents = events => { for (const event of events) delivered.push(event.seq); };
   journal.onReset = why => resets.push(why);
   return {
-    journal, requests, delivered, resets,
+    journal, requests, delivered, resets, boxes: context.AD.BOXES,
     // Answers every request still waiting, then lets the client finish with it.
     answer: async payload => {
       for (const request of waiting.splice(0)) request.resolve({ json: async () => payload });
@@ -88,6 +88,15 @@ function journalClient() {
     }
   };
 }
+
+test('the carrier share uses network entries and includes refund adjustments', () => {
+  const settlement = journalClient().boxes.find(box => box.id === 'ledger.settlement.last');
+  const entries = [{ party: 'network', amount_cents: 600 }, { party: 'agency', amount_cents: 130 }];
+  assert.equal(Object.fromEntries(settlement.pick({ entries }))['carrier share'], '6.00');
+  entries.push({ party: 'network', entry_type: 'adjustment', amount_cents: -600 });
+  assert.equal(Object.fromEntries(settlement.pick({ entries }))['carrier share'], '0.00');
+  assert.equal(entries[0].party, 'network');
+});
 
 test('a journal tick during a slow poll neither requests nor delivers twice', async () => {
   const { journal, requests, delivered, answer } = journalClient();

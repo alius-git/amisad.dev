@@ -1,6 +1,6 @@
 # AmisAd POC -- the 30-minute guided demo (by act)
 
-A persona-switching **mock UI** plus a **slide deck** that walk all ten
+A persona-switching **mock UI** and **Slides** that walk all ten
 scenarios in half an hour, on the topology a green
 [`test/amisad.end-to-end.yml`](../../../test/amisad.end-to-end.yml) run leaves
 live. Nothing here changes the POC code or the deployed system -- the
@@ -14,7 +14,7 @@ UI drives the same NodePort APIs the sequences exercise
   `slice-runtime`. If a VM rebooted since, re-arm per
   [demo.md](../../demo.md#driving-the-demo) first.
 - A Yuruna checkout -- the persona passwords are read from its authentication
-  vault, and VM IPs fall back to its status handoff files when the host driver
+  vault, and VM IPs fall back to its status IP address files when the host driver
   reports none. It is discovered automatically (`-YurunaRoot` -> `YURUNA_ROOT` ->
   `YURUNA_CONFIG_PATH` -> the `<root>/project` clone layout -> `~/git/yuruna`,
   where the bootstrap installers clone on every platform); pass `-YurunaRoot`
@@ -23,7 +23,7 @@ UI drives the same NodePort APIs the sequences exercise
 ## Start
 
 ```powershell
-pwsh poc/demo/by-act/serve-by-act.ps1            # add -CoreIp/-EdgeAIp/-EdgeBIp if auto-detect fails
+pwsh poc/demo/by-act/serve-by-act.ps1            # add -CoreIP/-EdgeAIP/-EdgeBIP if auto-detect fails
 ```
 
 The banner prints the exact URLs, led by this host's own address so they can
@@ -32,7 +32,7 @@ be typed on another machine:
 | URL | What |
 |-----|------|
 | `http://<host-ip>:8091/` | The demo console (persona dropdown -> scenario step buttons) |
-| `http://<host-ip>:8091/slides.html` | The deck. **N**/**P** (or arrows, space, the left/right edge strips) navigate, **Home**/**End** jump to first/last, **S** toggles presenter notes (the operator cues live there). Each slide is a history entry, so the browser's Back button steps back through the deck |
+| `http://<host-ip>:8091/slides.html` | **Slides**. **N**/**P** (or arrows, space, the left/right edge strips) navigate, **Home**/**End** jump to first/last, **S** toggles presenter notes (the operator cues live there). Each slide is a history entry, so the browser's Back button steps back through the slides |
 
 The server serves the network by default, so those URLs work from another
 machine as they stand; `-BindAddress localhost` restricts them to this host.
@@ -66,14 +66,14 @@ that name the host by a loopback name (the host's own browser) always get them, 
 remote viewers too -- on a trusted network, since anything that can reach the
 port then gets them.
 
-Nothing else changes: the API steps, the proxy and the deck all work
+Nothing else changes: the API steps, the proxy and the slides all work
 identically for a remote browser. Note the **notebook is per browser**
 (localStorage), so the machine you present from is the one that carries the
 captured ids -- driving one demo from two browsers splits the state.
 
 ## How it works
 
-- `serve-by-act.ps1` serves the static UI and deck, answers `/api/personas`
+- `serve-by-act.ps1` serves the static UI and Slides, answers `/api/personas`
   (vault via the Yuruna authentication module) and `/api/topology` (VM IPs
   from the framework's per-hypervisor host driver, so Hyper-V, KVM and UTM
   hosts all resolve), and proxies `/api/core/<nodeport>/...` and
@@ -124,7 +124,7 @@ narrative holds without them.
 ## Troubleshooting
 
 - **"amisad-core unresolved" in the console header** -- restart with
-  `-CoreIp <ip>` (find it on the VM with `hostname -I`).
+  `-CoreIP <ip>` (find it on the VM with `hostname -I`).
 - **503/502 from a step** -- the proxy could not reach that VM; check it is
   running and the IP is right (`/api/topology`).
 - **Persona card shows `<unavailable>` or a `<vault error: ...>`** -- the

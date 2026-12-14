@@ -2,17 +2,17 @@
 # Copyright (c) 2019-2026 by Alisson Sol et al.
 # yaml-language-server: $schema=../../../yuruna/test/schemas/sequence.schema.yml
 #
-# AmisAd POC - s006.mandate (Delegated Procurement Under a Scoped Mandate):
+# AmisAd POC - s006.mandate (The delegate):
 # restore amisad-core, start slice-runtime on amisad-edge-a, and run the full
 # delegation lifecycle.
 
 sequenceGuid: 42c436f1-875b-452c-80b5-e8cff1ce93c4
 sequenceRevision: 3
 
-description: "AmisAd s006.mandate: restore amisad-core, run delegated procurement under a scoped mandate (in-scope close, over-cap approval, out-of-scope refusal, revocation), assert full TVP."
+description: "AmisAd s006.mandate — The delegate: restore amisad-core, run delegated procurement under a mandate (in-scope close, over-cap approval, out-of-scope refusal, revocation), check every target verification point."
 keystrokeMechanism: ssh
-# --- REGION: resource
-resource:
+# --- REGION: guestPrerequisites
+guestPrerequisites:
   ubuntu.server.24:
     - workload.guest.ubuntu.server.24.amisad-core.deploy
 requiresSnapshot:
@@ -49,7 +49,7 @@ workload:
   - action: sshFetchAndExecute
     command: "/usr/local/lib/yuruna/fetch-and-execute.sh project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s006.mandate.sh"
     timeoutSeconds: 1800
-    description: "Run s006.mandate delegated-procurement flow (edge on amisad-edge-a), assert full TVP"
+    description: "Run s006.mandate delegated-procurement flow (edge on amisad-edge-a), check every target verification point"
 
   - action: saveSystemDiagnostic
     id: "amisad.s006.mandate"

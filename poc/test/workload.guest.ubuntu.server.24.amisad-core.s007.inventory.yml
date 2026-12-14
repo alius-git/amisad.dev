@@ -2,17 +2,16 @@
 # Copyright (c) 2019-2026 by Alisson Sol et al.
 # yaml-language-server: $schema=../../../yuruna/test/schemas/sequence.schema.yml
 #
-# AmisAd POC - s007.inventory (Enterprise Integration Onboarding and
-# Inventory-Truth Matching): restore amisad-core, start slice-runtime on
+# AmisAd POC - s007.inventory (The stockroom): restore amisad-core, start slice-runtime on
 # amisad-edge-a, and run the integration lifecycle.
 
 sequenceGuid: 421e4385-ea9e-48bf-becf-7ac4e635da8d
 sequenceRevision: 3
 
-description: "AmisAd s007.inventory: restore amisad-core, run enterprise integration onboarding and inventory-truth matching (scoped credentials, delta-driven matching, order webhooks, out-of-scope refusal, revocation), assert full TVP."
+description: "AmisAd s007.inventory — The stockroom: restore amisad-core, run enterprise integration onboarding and inventory-truth matching (scoped credentials, delta-driven matching, order webhooks, out-of-scope refusal, revocation), check every target verification point."
 keystrokeMechanism: ssh
-# --- REGION: resource
-resource:
+# --- REGION: guestPrerequisites
+guestPrerequisites:
   ubuntu.server.24:
     - workload.guest.ubuntu.server.24.amisad-core.deploy
 requiresSnapshot:
@@ -49,7 +48,7 @@ workload:
   - action: sshFetchAndExecute
     command: "/usr/local/lib/yuruna/fetch-and-execute.sh project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s007.inventory.sh"
     timeoutSeconds: 1800
-    description: "Run s007.inventory integration lifecycle (edge on amisad-edge-a), assert full TVP"
+    description: "Run s007.inventory integration lifecycle (edge on amisad-edge-a), check every target verification point"
 
   - action: saveSystemDiagnostic
     id: "amisad.s007.inventory"

@@ -1,4 +1,6 @@
-# s008.mediation sequence — Zero-Knowledge Dispute Mediation and Settlement Adjustment
+<a id="s008mediation-sequence--zero-knowledge-dispute-mediation-and-settlement-adjustment"></a>
+
+# s008.mediation sequence — The dispute
 
 > One sentence: a delivery dispute resolves on metadata plus one minimal, time-boxed, consented disclosure, the refund lands as compensating entries referencing the case -- and the buyer stays anonymous throughout.
 
@@ -25,7 +27,7 @@ sequenceDiagram
         Sam->>PlatformSvc: Request consented disclosure - recorded in the case lifecycle
         Maya->>BuyerApp: Grant
         BuyerApp->>Coordinator: Disclosure grant for this case, with its time box
-        Coordinator->>LedgerSvc: Grant recorded under her pseudonymous subject
+        Coordinator->>LedgerSvc: Grant recorded under her buyer pseudonym
         Coordinator->>PlatformSvc: Exactly the granted artifact, carrying its expiry
         Coordinator->>LedgerSvc: Disclosure use, scoped to the case
         PlatformSvc-->>Sam: Artifact read-only - identity still withheld
@@ -36,7 +38,7 @@ sequenceDiagram
     Note over LedgerSvc: History is never edited - a conflicting case or inconsistent prior refund is rejected
     Sam->>PlatformSvc: Resolution recorded, case closed
     Sam->>PlatformSvc: Recurring pattern escalated to operations
-    PlatformSvc->>Priya: Cross-party case in the operations queue
+    PlatformSvc->>Priya: Operations case in the operations queue
     Note over PlatformSvc: Disclosure grant expires - the artifact path is gone
     Note over Maya,Priya: Yuruna asserts - case record identity-free end to end, grant history reads request-grant-delivery-expiry with scope never exceeded, adjustment exists only as case-referencing compensating entries, post-expiry access fails
 ```

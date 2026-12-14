@@ -43,7 +43,7 @@ amisad_curl -X POST "${SELLER}/v1/orders/advance" -d "{\"match_id\":\"${MATCH_ID
 amisad_curl -X POST "${SELLER}/v1/orders/advance" -d "{\"match_id\":\"${MATCH_ID}\",\"state\":\"fulfilled\"}"
 
 echo "== Maya reports non-delivery -> a support case opens with METADATA ONLY =="
-SETTLEMENT=$(amisad_curl "${LEDGER}/v1/settlements/match/${MATCH_ID}")
+amisad_curl "${LEDGER}/v1/settlements/match/${MATCH_ID}" >/dev/null
 CASE=$(amisad_curl -X POST "${PLATFORM}/v1/support/cases" \
     -d "{\"token\":\"${SAM_TOKEN}\",\"match_id\":\"${MATCH_ID}\",\"metadata\":{\"order_state\":\"settled\",\"carrier_confirmation\":\"delivered\",\"value_cents\":11000}}")
 CASE_ID=$(echo "$CASE" | python3 -c 'import sys,json;print(json.load(sys.stdin)["case_id"])')
@@ -78,7 +78,7 @@ assert a['artifact'] == 'delivery-photo-ref-77', a
 print('ASSERT artifact accessible while granted OK')
 "
 
-echo "== TVP: the consent ledger records the disclosure grant, scoped, with expiry =="
+echo "== Target verification point: the consent ledger records the disclosure grant, scoped, with expiry =="
 DISC_ROWS=$(PSQL "SELECT count(*) FROM ledger.consent_ledger WHERE grant_type='disclosure' AND payload::jsonb->>'action' = 'grant'")
 if [ "$DISC_ROWS" != "1" ]; then echo "expected 1 disclosure grant row, got ${DISC_ROWS}" >&2; exit 9; fi
 DISC_USE=$(PSQL "SELECT payload::jsonb->>'scope' FROM ledger.consent_ledger WHERE grant_type='disclosure' AND payload::jsonb->>'action' = 'use'")
@@ -117,7 +117,7 @@ amisad_curl -X POST "${PLATFORM}/v1/incidents" \
     -d "{\"summary\":\"recurring non-delivery pattern\",\"from\":\"support-desk\",\"environment_ids\":[\"${ENV_ID}\"]}" \
     | python3 -c 'import sys,json;assert json.load(sys.stdin)["case_id"];print("ASSERT recurring-pattern escalation OK")'
 
-echo "== TVP: the disclosure grant expires -> the access path is gone =="
+echo "== Target verification point: the disclosure grant expires -> the access path is gone =="
 sleep 14
 EXP_CODE=$(curl -s -o /dev/null -w '%{http_code}' "${PLATFORM}/v1/support/cases/${CASE_ID}/disclosure")
 if [ "$EXP_CODE" != "410" ]; then
@@ -126,7 +126,7 @@ if [ "$EXP_CODE" != "410" ]; then
 fi
 echo "ASSERT post-expiry access fails OK"
 
-echo "== TVP: all three chains verify (nothing edited) =="
+echo "== Target verification point: all three chains verify (nothing edited) =="
 RESP=$(amisad_curl "${LEDGER}/v1/verify")
 echo "$RESP" | python3 -c "
 import sys, json

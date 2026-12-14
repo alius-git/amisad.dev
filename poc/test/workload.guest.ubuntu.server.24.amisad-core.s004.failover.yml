@@ -2,18 +2,17 @@
 # Copyright (c) 2019-2026 by Alisson Sol et al.
 # yaml-language-server: $schema=../../../yuruna/test/schemas/sequence.schema.yml
 #
-# AmisAd POC - s004.failover (Sovereign Slice Allocation, Isolation Fault,
-# and Attested Failover): restore amisad-core, then over SSH start
+# AmisAd POC - s004.failover (The sovereign slice): restore amisad-core, then over SSH start
 # slice-runtime on BOTH edges (region-a and region-b, region identity
 # attested).
 
 sequenceGuid: 427078bc-c296-4ce8-8d7f-bfc58eaa246d
 sequenceRevision: 3
 
-description: "AmisAd s004.failover: restore amisad-core, sovereign placement over two live edges, injected isolation faults with attested aborts, automatic retry, one settlement, cross-party incident case."
+description: "AmisAd s004.failover — The sovereign slice: restore amisad-core, sovereign placement over two live edges, injected isolation faults with attested aborts, automatic retry, one settlement, operations case."
 keystrokeMechanism: ssh
-# --- REGION: resource
-resource:
+# --- REGION: guestPrerequisites
+guestPrerequisites:
   ubuntu.server.24:
     - workload.guest.ubuntu.server.24.amisad-core.deploy
 requiresSnapshot:
@@ -50,7 +49,7 @@ workload:
   - action: sshFetchAndExecute
     command: "/usr/local/lib/yuruna/fetch-and-execute.sh project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s004.failover.sh"
     timeoutSeconds: 1800
-    description: "Run s004.failover fault-injection flow (both edges), assert full TVP"
+    description: "Run s004.failover fault-injection flow (both edges), check every target verification point"
 
   - action: saveSystemDiagnostic
     id: "amisad.s004.failover"

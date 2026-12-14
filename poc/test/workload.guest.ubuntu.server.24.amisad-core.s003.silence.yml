@@ -2,16 +2,16 @@
 # Copyright (c) 2019-2026 by Alisson Sol et al.
 # yaml-language-server: $schema=../../../yuruna/test/schemas/sequence.schema.yml
 #
-# AmisAd POC - s003.silence (Consent Revocation and the Right to Silence):
+# AmisAd POC - s003.silence (The kill switch):
 # restore amisad-core - that restore IS the per-scenario state reset.
 
 sequenceGuid: 42b0e16a-99fa-4086-b2b2-6227ba35ea6a
 sequenceRevision: 3
 
-description: "AmisAd s003.silence: restore amisad-core, pause/withdraw/resume Maya's consent, assert silence, honored commitments, and the immutable consent history."
+description: "AmisAd s003.silence — The kill switch: restore amisad-core, pause/withdraw/resume Maya's consent, assert silence, honored commitments, and the immutable consent history."
 keystrokeMechanism: ssh
-# --- REGION: resource
-resource:
+# --- REGION: guestPrerequisites
+guestPrerequisites:
   ubuntu.server.24:
     - workload.guest.ubuntu.server.24.amisad-core.deploy
 requiresSnapshot:
@@ -48,7 +48,7 @@ workload:
   - action: sshFetchAndExecute
     command: "/usr/local/lib/yuruna/fetch-and-execute.sh project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s003.silence.sh"
     timeoutSeconds: 1800
-    description: "Run s003.silence consent revocation flow (edge on amisad-edge-a), assert full TVP"
+    description: "Run s003.silence consent revocation flow (edge on amisad-edge-a), check every target verification point"
 
   - action: saveSystemDiagnostic
     id: "amisad.s003.silence"

@@ -1,6 +1,8 @@
-# s001.fulfillment sequence — Intent-Driven Edge Match and Automated Fulfillment
+<a id="s001fulfillment-sequence--intent-driven-edge-match-and-automated-fulfillment"></a>
 
-> One sentence: a private need auto-closes against a standing offer inside a sealed edge environment and settles across all four parties -- the golden path.
+# s001.fulfillment sequence — The gift
+
+> One sentence: automatic closing matches a private need to a standing offer in a match environment and settles across all four parties -- the golden path.
 
 See [../design.md](../design.md#9-diagrams) - [s001.fulfillment](../scenarios.md#s001fulfillment-intent-driven-edge-match-and-automated-fulfillment). Tom is folded into resource-svc (the carrier share he would read is a party in the recorded split). Maya is folded into the buyer client (buyer-client plays her).
 
@@ -14,15 +16,15 @@ sequenceDiagram
     participant LedgerSvc as ledger-svc
     actor Elena
 
-    Note over BuyerApp,Elena: Seeded - Maya verified with active consent, Elena holds an auto-close standing deal
-    BuyerApp->>BuyerApp: Maya states need - gift, budget cap, city, deadline, auto-close policy
+    Note over BuyerApp,Elena: Seeded - Maya verified with active consent, Elena holds a standing deal with automatic closing
+    BuyerApp->>BuyerApp: Maya states need - gift, buyer budget, city, deadline, automatic closing
     BuyerApp->>Coordinator: Sealed need envelope
     Coordinator->>ResourceSvc: Placement request for buyer jurisdiction
     ResourceSvc-->>Coordinator: Compliant slice allocation
     Coordinator->>SellerSvc: Fetch the jurisdiction's catalog
     SellerSvc-->>Coordinator: Candidate offers
     Coordinator->>SliceRT: Create attested environment - envelope and offers travel in
-    SliceRT->>SliceRT: Match computed - both auto-close policies permit
+    SliceRT->>SliceRT: Match computed - both automatic closing policies permit
     SliceRT->>LedgerSvc: Attestation lifecycle + settlement instruction
     SliceRT->>ResourceSvc: Lifecycle telemetry
     SliceRT-->>Coordinator: Match record - environment destroyed on completion

@@ -1,8 +1,8 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 42ccf3a2-8375-4d26-a201-7575c34a5d88
-// AmisAd POC buyer-client: the headless buyer playing Maya. s001.fulfillment:
-// submit (auto-close match as one JSON line) | wait <handle> | run.
+// AmisAd POC buyer-client: the buyer CLI playing Maya. s001.fulfillment:
+// submit (automatic closing as one JSON line) | wait <handle> | run.
 // s002.fitting: shortlist (manual dress need -> handle + shortlist) |
 // book <handle> <offer_id> <slot_id> | notifications <handle>.
 // s003.silence: open <dress|decanter> (needs that stay open until a fitting
@@ -23,7 +23,7 @@ fn identity_url() -> String {
     std::env::var("IDENTITY_URL").unwrap_or_else(|_| String::from("http://identity-mock:8080"))
 }
 
-/// Maya's s001.fulfillment need: wish-list gift, budget cap, delivery deadline,
+/// Maya's s001.fulfillment need: wish-list gift, buyer budget, delivery deadline,
 /// automatic closing. `context` is the only part a seller ever sees.
 fn need_json() -> json::Json {
     json::obj(vec![
@@ -41,7 +41,7 @@ fn need_json() -> json::Json {
 
 /// Maya's s002.fitting need: a considered purchase with layered constraints,
 /// an explicit exclusion, a fitting deadline (day ordinal, Monday=1), and
-/// MANUAL closing - nothing may commit until she books.
+/// manual approval - nothing may commit until she books.
 fn dress_need_json() -> json::Json {
     json::obj(vec![
         ("category", json::s("dresses")),
@@ -108,7 +108,7 @@ fn open_decanter_need_json() -> json::Json {
 }
 
 /// s005.attribution need: a manual summer-collection need in the campaign's
-/// category and region, so the sealed environment can boost Elena's offer
+/// category and region, so the match environment can boost Elena's offer
 /// with Kai's creative. No fitting slot - Maya simply accepts.
 fn summer_need_json() -> json::Json {
     json::obj(vec![
@@ -290,7 +290,7 @@ fn submit() -> json::Json {
 fn submit_need(need: &json::Json) -> json::Json {
     let token = issue_token();
 
-    // The need travels as an opaque envelope; only the sealed environment
+    // The need travels as an opaque envelope; only the match environment
     // opens it. (Envelope encryption is a noted POC deviation.)
     let need_body = json::obj(vec![
         ("token", json::s(&token)),
@@ -412,8 +412,8 @@ fn main() {
             }
             _ => fail("usage: buyer-client open <dress|decanter>"),
         },
-        // s003.silence consent controls. Pause stops matching; withdraw also
-        // ends aggregate contribution; resume re-grants both (and the
+        // s003.silence consent controls. Pause revokes participation only. Withdraw
+        // revokes contribution. Resume grants both (and the
         // coordinator immediately re-serves the open needs).
         Some("pause") => consent("participation", "revoke"),
         Some("withdraw") => consent("contribution", "revoke"),
@@ -458,7 +458,9 @@ fn main() {
             _ => fail("usage: buyer-client disclose <case_id> <artifact> [ttl_secs]"),
         },
         _ => fail(
-            "usage: buyer-client submit | wait <handle> | run | shortlist | book <handle> <offer_id> <slot_id> | notifications <handle> | open <dress|decanter> | pause | withdraw | resume | consents",
+            "usage: buyer-client submit | wait <handle> | run | shortlist | book <handle> <offer_id> <slot_id> | notifications <handle> | open <dress|decanter> | pause | withdraw | resume | consents\n\
+             Pause revokes participation only. Withdraw revokes contribution.\n\
+             Resume grants both participation and contribution.",
         ),
     }
 }

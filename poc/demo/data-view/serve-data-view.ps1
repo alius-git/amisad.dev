@@ -21,9 +21,9 @@
 param(
     [int]$Port = 8092,
     [string]$YurunaRoot,
-    [string]$CoreIp = '',
-    [string]$EdgeAIp = '',
-    [string]$EdgeBIp = '',
+    [string]$CoreIP = '',
+    [string]$EdgeAIP = '',
+    [string]$EdgeBIP = '',
     # 'any' (default) for every interface, 'localhost' for this machine only,
     # or one hostname/IP to bind a single NIC.
     [string]$BindAddress = 'any',
@@ -43,7 +43,7 @@ Import-Module ([IO.Path]::GetFullPath((Join-Path $demoRoot '../AmisAd.DemoHost.p
 # Resolve-YurunaRoot discovers the framework checkout (explicit param ->
 # YURUNA_ROOT -> YURUNA_CONFIG_PATH -> the clone layout -> a per-platform
 # conventional path); Initialize-AmisAdHost imports the host driver so the
-# unqualified Get-VMIp and Get-VMState below reach whichever hypervisor runs.
+# unqualified Get-VMIP and Get-VMState below reach whichever hypervisor runs.
 . ([IO.Path]::GetFullPath((Join-Path $demoRoot '../../../test/AmisAd.HostCommon.ps1')))
 try {
     $YurunaRoot = Resolve-YurunaRoot -Explicit $YurunaRoot
@@ -56,17 +56,17 @@ try {
 }
 if ($YurunaRoot) {
     try { $null = Initialize-AmisAdHost -YurunaRoot $YurunaRoot }
-    catch { Write-Warning "Host driver unavailable ($($_.Exception.Message)); VM IPs fall back to the handoff files." }
+    catch { Write-Warning "Host driver unavailable ($($_.Exception.Message)); VM IPs fall back to the IP address files." }
 }
 
 $vmNames = 'amisad-core', 'amisad-edge-a', 'amisad-edge-b'
 
 # VM IP resolution: explicit param -> the host driver's guest report -> the
-# host service's handoff file (the edges' boot-time IP reporter posts
+# host service's IP address file (the edges' boot-time IP reporter posts
 # <hostname>.ip.txt there).
-if (-not $CoreIp) { $CoreIp = Resolve-VmIp -Name 'amisad-core' -YurunaRoot $YurunaRoot }
-if (-not $EdgeAIp) { $EdgeAIp = Resolve-VmIp -Name 'amisad-edge-a' -YurunaRoot $YurunaRoot }
-if (-not $EdgeBIp) { $EdgeBIp = Resolve-VmIp -Name 'amisad-edge-b' -YurunaRoot $YurunaRoot }
+if (-not $CoreIP) { $CoreIP = Resolve-VMIP -Name 'amisad-core' -YurunaRoot $YurunaRoot }
+if (-not $EdgeAIP) { $EdgeAIP = Resolve-VMIP -Name 'amisad-edge-a' -YurunaRoot $YurunaRoot }
+if (-not $EdgeBIP) { $EdgeBIP = Resolve-VMIP -Name 'amisad-edge-b' -YurunaRoot $YurunaRoot }
 
 # Power state comes from the host driver contract, which reports the same four
 # values (absent/stopped/running/unknown) on KVM, Hyper-V and UTM - so the VM
@@ -74,13 +74,13 @@ if (-not $EdgeBIp) { $EdgeBIp = Resolve-VmIp -Name 'amisad-edge-b' -YurunaRoot $
 # and the IP fallback chain can be slow when a guest has no lease.
 $script:vmCache = $null
 $script:vmCacheAt = [DateTime]::MinValue
-# --- REGION: Get-VmReport
-function Get-VmReport {
+# --- REGION: Get-VMReport
+function Get-VMReport {
     if ($script:vmCache -and ((Get-Date) - $script:vmCacheAt).TotalSeconds -lt 5) {
         return $script:vmCache
     }
     $haveState = [bool](Get-Command -Name 'Get-VMState' -ErrorAction SilentlyContinue)
-    $ips = @{ 'amisad-core' = $CoreIp; 'amisad-edge-a' = $EdgeAIp; 'amisad-edge-b' = $EdgeBIp }
+    $ips = @{ 'amisad-core' = $CoreIP; 'amisad-edge-a' = $EdgeAIP; 'amisad-edge-b' = $EdgeBIP }
     $list = foreach ($n in $vmNames) {
         $vmState = 'unknown'
         if ($haveState) {
@@ -229,12 +229,12 @@ $listener = New-DemoListener -Port $Port -BindAddress $BindAddress
 # Lead with the address someone can actually type on another machine: a
 # localhost URL is unusable on a projector or read out to a person holding a
 # tablet.
-$hostIp = if ($servesNetwork) { Get-DemoHostIp } else { 'localhost' }
-$base = "http://${hostIp}:$Port"
+$hostIP = if ($servesNetwork) { Get-DemoHostIP } else { 'localhost' }
+$base = "http://${hostIP}:$Port"
 Write-Information 'AmisAd data-view demo' -InformationAction Continue
 Write-Information "  actions: $base/     data: $base/data     slides: $base/slides.html" -InformationAction Continue
 if ($servesNetwork) {
-    $others = @(Get-DemoHostIpList | Where-Object { $_ -ne $hostIp })
+    $others = @(Get-DemoHostIPList | Where-Object { $_ -ne $hostIP })
     if ($others) {
         Write-Information "  also on: $(($others | ForEach-Object { "http://${_}:$Port/" }) -join '  ')" -InformationAction Continue
     }
@@ -245,10 +245,10 @@ if ($servesNetwork) {
 if ($servesNetwork -and $SharePersonaPasswords) {
     Write-Warning "-SharePersonaPasswords: the vault passwords on /api/personas are served in the clear to ANY machine that can reach port $Port."
 }
-Write-Information "Topology: core=$(if ($CoreIp) { $CoreIp } else { '<unresolved>' })  edge-a=$(if ($EdgeAIp) { $EdgeAIp } else { '<unresolved>' })  edge-b=$(if ($EdgeBIp) { $EdgeBIp } else { '<unresolved>' })" -InformationAction Continue
+Write-Information "Topology: core=$(if ($CoreIP) { $CoreIP } else { '<unresolved>' })  edge-a=$(if ($EdgeAIP) { $EdgeAIP } else { '<unresolved>' })  edge-b=$(if ($EdgeBIP) { $EdgeBIP } else { '<unresolved>' })" -InformationAction Continue
 Write-Information "Framework: $(if ($YurunaRoot) { $YurunaRoot } else { '<not located>' })" -InformationAction Continue
-if (-not $CoreIp) {
-    Write-Warning 'amisad-core IP not resolved (host driver + handoff both empty) - pass -CoreIp; API calls will fail until then.'
+if (-not $CoreIP) {
+    Write-Warning 'amisad-core IP not resolved (host driver + handoff both empty) - pass -CoreIP; API calls will fail until then.'
 }
 $keyStop = Enable-DemoStopKey
 Write-Information $(if ($keyStop) { 'Press Ctrl+C, End or Q to stop.' } else { 'Press Ctrl+C to stop.' }) -InformationAction Continue
@@ -287,9 +287,9 @@ try {
                         [ordered]@{ username = $_; password = '<withheld: remote viewer>' } })
                 }
             } elseif ($path -eq '/api/topology') {
-                Write-Json -Response $res -Status 200 -Object ([ordered]@{ core = $CoreIp; edgeA = $EdgeAIp; edgeB = $EdgeBIp })
+                Write-Json -Response $res -Status 200 -Object ([ordered]@{ core = $CoreIP; edgeA = $EdgeAIP; edgeB = $EdgeBIP })
             } elseif ($path -eq '/api/vms') {
-                Write-Json -Response $res -Status 200 -Object (Get-VmReport)
+                Write-Json -Response $res -Status 200 -Object (Get-VMReport)
             } elseif ($path -eq '/api/subjects') {
                 Write-Json -Response $res -Status 200 -Object ([ordered]@{ maya = (Get-SubjectHash 'maya'); pat = (Get-SubjectHash 'pat') })
             } elseif ($path -eq '/api/journal/reset' -and $req.HttpMethod -ne 'POST') {
@@ -332,12 +332,12 @@ try {
                 # Only the ten service NodePorts the deploy step exposes; any other
                 # port of amisad-core (SSH, PostgreSQL, NATS monitoring) is not
                 # proxied: its path falls through to the static files, which answer 404.
-                if ($CoreIp) { Invoke-Proxy -Request $req -Response $res -TargetBase "http://${CoreIp}:$($Matches[1])" -Rest $Matches[2] }
-                else { Write-Json -Response $res -Status 503 -Object @{ error = 'amisad-core IP unresolved; restart with -CoreIp <ip>' } }
+                if ($CoreIP) { Invoke-Proxy -Request $req -Response $res -TargetBase "http://${CoreIP}:$($Matches[1])" -Rest $Matches[2] }
+                else { Write-Json -Response $res -Status 503 -Object @{ error = 'amisad-core IP unresolved; restart with -CoreIP <ip>' } }
             } elseif ($path -match '^/api/(edge-a|edge-b)(/.*)$') {
-                $ip = if ($Matches[1] -eq 'edge-a') { $EdgeAIp } else { $EdgeBIp }
+                $ip = if ($Matches[1] -eq 'edge-a') { $EdgeAIP } else { $EdgeBIP }
                 if ($ip) { Invoke-Proxy -Request $req -Response $res -TargetBase "http://${ip}:8080" -Rest $Matches[2] }
-                else { Write-Json -Response $res -Status 503 -Object @{ error = "$($Matches[1]) IP unresolved; restart with -Edge$(($Matches[1][5]).ToString().ToUpper())Ip <ip>" } }
+                else { Write-Json -Response $res -Status 503 -Object @{ error = "$($Matches[1]) IP unresolved; restart with -Edge$(($Matches[1][5]).ToString().ToUpper())IP <ip>" } }
             } else {
                 Send-StaticFile -Response $res -UrlPath $path
             }

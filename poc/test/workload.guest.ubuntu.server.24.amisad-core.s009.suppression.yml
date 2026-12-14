@@ -2,17 +2,16 @@
 # Copyright (c) 2019-2026 by Alisson Sol et al.
 # yaml-language-server: $schema=../../../yuruna/test/schemas/sequence.schema.yml
 #
-# AmisAd POC - s009.suppression (Aggregate Insight Publication and the
-# Demand-Planning Loop): restore amisad-core and run the aggregate-insights
+# AmisAd POC - s009.suppression (The forecast): restore amisad-core and run the aggregate-insights
 # loop entirely on vm-core.
 
 sequenceGuid: 42abb59b-828b-47cc-bee1-4300127d9e50
 sequenceRevision: 3
 
-description: "AmisAd s009.suppression: restore amisad-core, run aggregate insight publication with anonymity-threshold suppression and identical cross-app outlook figures, assert full TVP."
+description: "AmisAd s009.suppression — The forecast: restore amisad-core, run aggregate insight publication with anonymity-threshold suppression and identical cross-app outlook figures, check every target verification point."
 keystrokeMechanism: ssh
-# --- REGION: resource
-resource:
+# --- REGION: guestPrerequisites
+guestPrerequisites:
   ubuntu.server.24:
     - workload.guest.ubuntu.server.24.amisad-core.deploy
 requiresSnapshot:
@@ -49,7 +48,7 @@ workload:
   - action: sshFetchAndExecute
     command: "/usr/local/lib/yuruna/fetch-and-execute.sh project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s009.suppression.sh"
     timeoutSeconds: 1800
-    description: "Run s009.suppression aggregate-insights loop, assert full TVP"
+    description: "Run s009.suppression aggregate-insights loop, check every target verification point"
 
   - action: saveSystemDiagnostic
     id: "amisad.s009.suppression"

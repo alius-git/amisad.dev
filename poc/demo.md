@@ -31,9 +31,10 @@ re-arm below for a fresh walkthrough.
 
 ## Driving the demo
 
-NodePorts on `amisad-core`: coordinator `30080`, ledger `30081`, resource
-`30082`, seller `30083`, identity `30084`, insights `30085`, platform `30086`,
-ads `30087`, connect `30088`, audit `30089`. The same APIs answer from the host
+NodePorts on `amisad-core`: coordinator `30080`, ledger service `30081`,
+edge resource service `30082`, seller service `30083`, mock token issuer `30084`,
+analytics service `30085`, operations and support service `30086`, advertising service
+`30087`, ERP integration service `30088`, audit service `30089`. The same APIs answer from the host
 or LAN at `http://<vm-ip>:<nodeport>`.
 
 **Re-arm (only after a VM restart).** A reboot of `amisad-core` loses the
@@ -59,7 +60,7 @@ database (the automation restores the `amisad-core` snapshot before each
 one) -- with durable orders on the board, s002's "zero commitments" check will
 fail on a reused database; restore the snapshot for a clean walkthrough.
 
-**s001.fulfillment** -- Maya's need auto-closes against Elena's standing offer,
+**s001.fulfillment** -- automatic closing matches Maya's need to Elena's standing offer,
 Elena ships, Maya sees delivery:
 
 ```bash
@@ -74,10 +75,10 @@ target/release/buyer-client wait <handle>   # -> status: delivered
 The settlement is now a durable record: `curl -s http://$NODE_IP:30081/v1/verify`
 shows both hash chains verifying, and the same rows are on disk --
 `sudo -u postgres psql -d amisad -c "TABLE ledger.settlement_ledger"` (as the
-admin). They survive pod restarts and VM reboots; the app role cannot UPDATE or
+admin). They survive pod restarts and VM reboots; the application database role cannot UPDATE or
 DELETE ledger rows.
 
-**s002.fitting** -- you play Maya: a manual-policy dress need returns a
+**s002.fitting** -- you play Maya: a dress request with manual approval returns a
 shortlist (note the dusty blue and out-of-range dresses are absent), nothing
 commits until you choose, then one tap books the Thursday fitting:
 
@@ -100,9 +101,9 @@ curl -X POST http://$NODE_IP:30083/v1/orders/advance -d '{"match_id":"<match_id>
 target/release/buyer-client notifications <handle>    # exactly two: shortlist, booking-confirmed
 ```
 
-**s003.silence** -- the kill switch: pause participation and the network goes
-silent for you; commitments made before still complete; resuming brings your
-open needs back to life. `buyer-client` runs as the admin; every step is
+**s003.silence** -- The kill switch. **Pause** revokes only participation.
+Existing commitments still complete. **Withdraw** revokes contribution.
+**Resume** grants both participation and contribution and retries open needs. `buyer-client` runs as the admin; every step is
 observable via curl. Fresh snapshot required: after an automated run,
 `linen-wrap-09` is already in the durable catalog, so `open dress` would
 match immediately instead of staying open -- restore the `amisad-core`
@@ -110,7 +111,7 @@ snapshot first (as with s002's zero-state checks):
 
 ```bash
 # Signup consents + one in-flight order + two open needs (nothing fits them):
-target/release/buyer-client resume                    # records the signup grants
+target/release/buyer-client resume                    # grants participation and contribution
 curl -sf -X POST http://$NODE_IP:30083/v1/offers -d '{"offer_id":"serving-set-01","tenant":"elena-atelier","title":"Ceramic serving set","category":"housewares","region":"region-a","price_cents":11000,"deliver_by_days":10,"auto_close":true}'
 target/release/buyer-client submit                    # in-flight order (do NOT advance yet)
 target/release/buyer-client open dress                # stays open - no fitting offer
@@ -127,7 +128,9 @@ curl -s http://$NODE_IP:30083/v1/orders                         # still just the
 curl -X POST http://$NODE_IP:30083/v1/orders/advance -d '{"match_id":"<id>","state":"provisioning"}'
 curl -X POST http://$NODE_IP:30083/v1/orders/advance -d '{"match_id":"<id>","state":"fulfilled"}'   # -> settled
 
-# Withdraw entirely, then resume - the open needs are served immediately:
+<a id="withdraw-entirely-then-resume---the-open-needs-are-served-immediately"></a>
+
+# Withdraw contribution, then resume - the open needs are served immediately:
 target/release/buyer-client withdraw
 curl -s -X POST http://$NODE_IP:30085/v1/aggregation/cycle   # contributions: 0
 target/release/buyer-client resume                           # "rematched":1 - the dress matches now
@@ -138,7 +141,7 @@ curl -s http://$NODE_IP:30081/v1/verify                      # all three chains 
 **s004.failover** -- you play Tom (and then Priya): sovereignty pins the
 match to the compliant region although region-b is roomier, two injected
 isolation faults abort safely and retry clean, and the systemic pattern
-becomes a cross-party case. Fresh snapshot recommended (attestation counts
+becomes an operations case. Fresh snapshot recommended (attestation counts
 assume a clean ledger). Both edges run `slice-runtime`; their IPs are in the
 host service's `/log/handoff/amisad-edge-*.ip.txt` files:
 
@@ -156,13 +159,19 @@ curl -sf -X POST http://$NODE_IP:30083/v1/offers -d '{"offer_id":"serving-set-01
 curl -sf -X POST http://<edge-a-ip>:8080/v1/faults -d '{"mode":"isolation","count":2}'
 target/release/buyer-client submit            # abort, abort, then the clean match
 
-# Tom's queue and the evidence trail:
+<a id="toms-queue-and-the-evidence-trail"></a>
+
+# Tom's incident queue and the evidence trail:
 curl -s http://$NODE_IP:30082/v1/incidents                          # two isolation incidents
 curl -s http://$NODE_IP:30081/v1/attestations/env/<aborted_env_id>  # created-attested-aborted-destroyed
 curl -X POST http://$NODE_IP:30083/v1/orders/advance -d '{"match_id":"<id>","state":"provisioning"}'
 curl -X POST http://$NODE_IP:30083/v1/orders/advance -d '{"match_id":"<id>","state":"fulfilled"}'   # one settlement
 
-# Tom -> Priya: the systemic pattern becomes a cross-party case:
+<a id="tom---priya-the-systemic-pattern-becomes-a-cross-party-case"></a>
+
+<a id="tom---priya-the-systemic-pattern-becomes-a-operations-case"></a>
+
+# Tom -> Priya: the systemic pattern becomes an operations case:
 curl -s -X POST http://$NODE_IP:30086/v1/incidents -d '{"summary":"systemic isolation faults in region-a","from":"resource-ops","environment_ids":["<env1>","<env2>"]}'
 curl -s http://$NODE_IP:30086/v1/incidents/<case_id>                # links both aborted lifecycles
 ```
@@ -189,25 +198,25 @@ curl -s http://$NODE_IP:30081/v1/settlements/match/<id>              # agency 12
 curl -s http://$NODE_IP:30087/v1/attributions                        # aggregate agency/creator totals, no buyer data
 ```
 
-**s006.mandate** -- Maya delegates household buying to Pat under a scoped
-mandate; in-scope closes on Pat's authority, over-cap routes to Maya, and
+**s006.mandate** -- Maya delegates household buying to Pat under a
+mandate; in-scope closes on Pat's authority, Maya approves amounts above the per-item limit, and
 revocation is instant:
 
 ```bash
 curl -sf -X POST http://$NODE_IP:30083/v1/offers -d '{"offer_id":"serving-set-01","tenant":"elena-atelier","title":"Ceramic serving set","category":"housewares","region":"region-a","price_cents":11000,"deliver_by_days":10,"auto_close":false}'
 curl -sf -X POST http://$NODE_IP:30083/v1/offers -d '{"offer_id":"premium-vase-06","tenant":"elena-atelier","title":"Premium crystal vase","category":"housewares","region":"region-a","price_cents":18000,"deliver_by_days":10,"auto_close":false,"attributes":["premium"]}'
-target/release/buyer-client grant-mandate pat housewares 14000        # Maya grants; per-item cap 14000
+target/release/buyer-client grant-mandate pat housewares 14000        # Maya grants; per-item limit 14000
 target/release/buyer-client workspace pat                             # Pat sees Maya as principal
-target/release/buyer-client delegate-need pat housewares 12000        # under cap -> committed
+target/release/buyer-client delegate-need pat housewares 12000        # within the per-item limit -> committed
 target/release/buyer-client activity                                  # dual attribution on Maya's trail
-target/release/buyer-client delegate-need pat housewares 20000 premium  # over cap -> held-for-approval
+target/release/buyer-client delegate-need pat housewares 20000 premium  # above the per-item limit -> held-for-approval
 target/release/buyer-client approve <handle>                         # Maya approves -> committed
 target/release/buyer-client delegate-need pat dresses 20000          # out of scope -> refused (no environment)
 target/release/buyer-client revoke-mandate pat                       # revoke -> workspace clears, next attempt fails
 ```
 
 **s007.inventory** -- Alex (integration partner) connects Elena's ERP;
-inventory truth governs matching, order state mirrors to the ERP, and the
+inventory truth governs matching, the ERP order replica tracks order state, and the
 credential scope is a hard ceiling:
 
 ```bash
@@ -217,7 +226,7 @@ curl -sf -X POST http://$NODE_IP:30088/v1/grants -d '{"tenant":"elena-atelier","
 curl -sf -X POST http://$NODE_IP:30088/v1/sync/catalog -d '{"credential":"<cred>","offers":[{"offer_id":"erp-lamp-01","tenant":"elena-atelier","title":"ERP table lamp","category":"housewares","region":"region-a","price_cents":8000,"deliver_by_days":5,"auto_close":true},{"offer_id":"erp-clock-02","tenant":"elena-atelier","title":"ERP wall clock","category":"housewares","region":"region-a","price_cents":9000,"deliver_by_days":5,"auto_close":true}]}'
 curl -sf -X POST http://$NODE_IP:30088/v1/sync/inventory -d "{\"credential\":\"<cred>\",\"offer_id\":\"erp-lamp-01\",\"stock\":0,\"delta_ts\":$(date +%s)}"   # zero the cheaper lamp
 target/release/buyer-client submit                                    # matches erp-clock-02 (in stock), not the zeroed lamp
-curl -s http://$NODE_IP:30088/v1/erp/orders/<match_id>               # ERP mirror follows the order state
+curl -s http://$NODE_IP:30088/v1/erp/orders/<match_id>               # ERP order replica follows the order state
 curl -s -X POST http://$NODE_IP:30088/v1/query -d '{"credential":"<cred>","resource":"settlement"}'  # 403: out of scope, logged
 curl -s -X POST http://$NODE_IP:30088/v1/grants/revoke -d '{"credential":"<cred>"}'                  # revoke -> next sync 401
 ```

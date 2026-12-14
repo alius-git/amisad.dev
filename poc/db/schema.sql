@@ -107,14 +107,14 @@ CREATE TABLE IF NOT EXISTS seller.orders (
     need_context text        NOT NULL DEFAULT '',
     state        text        NOT NULL DEFAULT 'committed'
         CHECK (state IN ('committed', 'provisioning', 'fulfilled', 'settled')),
-    -- In-person booking (s002.fitting): appointment slot, empty when none.
+    -- In-person booking (s002.fitting): slot and appointment day, empty when none.
     slot_id      text        NOT NULL DEFAULT '',
     slot_day     text        NOT NULL DEFAULT '',
     created_at   timestamptz NOT NULL DEFAULT now(),
     updated_at   timestamptz NOT NULL DEFAULT now()
 );
 
--- Jurisdiction policies (resource-svc): the operator's allocation rules. A
+-- The edge resource service stores one allocation policy per jurisdiction. A
 -- jurisdiction with no policy is placed on any region, so a policy lost in a
 -- restart would let a restricted jurisdiction fail open; resource-svc writes
 -- here first and reloads on start. regions is the canonical JSON array of the

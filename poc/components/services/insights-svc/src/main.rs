@@ -18,8 +18,8 @@ const THRESHOLD: i64 = 5;
 struct Cell {
     category: String,
     region: String,
-    needs: i64,
-    offers: i64,
+    demand: i64,
+    supply: i64,
 }
 
 struct State {
@@ -38,12 +38,12 @@ fn coordinator_url() -> String {
 fn published_aggregates(cells: &[Cell]) -> Vec<json::Json> {
     cells
         .iter()
-        .filter(|c| c.needs >= THRESHOLD)
+        .filter(|c| c.demand >= THRESHOLD)
         .map(|c| {
             json::obj(vec![
                 ("category", json::s(&c.category)),
                 ("region", json::s(&c.region)),
-                ("demand", json::n(c.needs)),
+                ("demand", json::n(c.demand)),
             ])
         })
         .collect()
@@ -115,15 +115,15 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     state.cells.push(Cell {
                         category: category.clone(),
                         region: region.clone(),
-                        needs: 0,
-                        offers: 0,
+                        demand: 0,
+                        supply: 0,
                     });
                     state.cells.last_mut().unwrap()
                 }
             };
             match kind {
-                "offer" => cell.offers += 1,
-                _ => cell.needs += 1,
+                "offer" => cell.supply += 1,
+                _ => cell.demand += 1,
             }
             Response::json(200, &json::obj(vec![("recorded", json::b(true))]))
         }
@@ -165,7 +165,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             let flags: Vec<json::Json> = state
                 .cells
                 .iter()
-                .filter(|c| c.needs >= THRESHOLD && c.needs > c.offers)
+                .filter(|c| c.demand >= THRESHOLD && c.demand > c.supply)
                 .map(|c| {
                     json::obj(vec![
                         ("category", json::s(&c.category)),
@@ -212,8 +212,8 @@ mod tests {
     #[test]
     fn below_threshold_cells_are_suppressed_not_zeroed() {
         let cells = vec![
-            Cell { category: "housewares".into(), region: "region-a".into(), needs: 6, offers: 1 },
-            Cell { category: "housewares".into(), region: "region-b".into(), needs: 2, offers: 0 },
+            Cell { category: "housewares".into(), region: "region-a".into(), demand: 6, supply: 1 },
+            Cell { category: "housewares".into(), region: "region-b".into(), demand: 2, supply: 0 },
         ];
         let pub_ = published_aggregates(&cells);
         // The above-threshold region appears; the below-threshold one is

@@ -1,4 +1,6 @@
-# s010.certification sequence — Independent Certification of the Full Evidence Trail
+<a id="s010certification-sequence--independent-certification-of-the-full-evidence-trail"></a>
+
+# s010.certification sequence — The audit
 
 > One sentence: the auditor recomputes chains, residency, consent, and settlement evidence over a corpus spanning every kind of evidence s001-s009 produce, catches an injected tamper by recomputation, and certifies on evidence -- read-only throughout.
 

@@ -161,7 +161,7 @@ amisad_wait_slice_runtime() { # <endpoint>
 # refusal below has to end the scenario with exit 4.
 amisad_start_slice_runtime() { # <ledger-url> <resource-url> [region]
     local ledger="$1" resource="$2" region="${3:-}" edge_host edge_ip node_ip
-    # Resolve the edge from its boot-time IP report on the host service; an
+    # Resolve the edge from its boot-time IP address file on the host service; an
     # explicit EDGE_HOST env wins.
     if [ -r /etc/yuruna/host.env ]; then
         # shellcheck disable=SC1091

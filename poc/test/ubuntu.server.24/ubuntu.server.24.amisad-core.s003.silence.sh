@@ -123,7 +123,7 @@ assert c['contributions'] == 0, c
 print('ASSERT zero contributions after withdrawal OK')
 "
 
-echo "== TVP: zero environments in the whole paused window =="
+echo "== Target verification point: zero environments in the whole paused window =="
 ATTEST_BEFORE_RESUME=$(PSQL "SELECT count(*) FROM ledger.attestation_ledger")
 if [ "$ATTEST_BEFORE_RESUME" != "$ATTEST_AT_PAUSE" ]; then
     echo "environments were created while paused: ${ATTEST_AT_PAUSE} -> ${ATTEST_BEFORE_RESUME}" >&2
@@ -163,7 +163,7 @@ assert c['contributions'] == 1, c
 print('ASSERT decanter need contributes again OK')
 "
 
-echo "== TVP: environments only AFTER resumption =="
+echo "== Target verification point: environments only AFTER resumption =="
 ATTEST_FINAL=$(PSQL "SELECT count(*) FROM ledger.attestation_ledger")
 python3 -c "
 before, final = int('${ATTEST_BEFORE_RESUME}'), int('${ATTEST_FINAL}')
@@ -193,7 +193,7 @@ if [ "${COUNT}" != "3" ]; then
 fi
 echo "ASSERT offer-published event path OK"
 
-echo "== TVP: immutable consent history, verified chain, no identity =="
+echo "== Target verification point: immutable consent history, verified chain, no identity =="
 CONSENTS=$(target/release/buyer-client consents)
 echo "$CONSENTS" | python3 -c "
 import sys, json

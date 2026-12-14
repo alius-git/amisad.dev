@@ -12,7 +12,7 @@
   var $ = function (sel) { return document.querySelector(sel); };
 
   var currentPersona = "";
-  var selectedId = null;
+  var selectedID = null;
   var statuses = {};        // step id -> "ok" | "fail" | "refused-pass"
   var times = {};           // step id -> tooltip line
   var stepResults = {};     // step id -> { results, verdict }  (session only)
@@ -47,13 +47,13 @@
     statuses = {};
     times = {};
     stepResults = {};
-    selectedId = null;
+    selectedID = null;
     AD.clearLocal();
     render();
   }
 
   // --- REGION: current / selection
-  function currentStepId() {
+  function currentStepID() {
     for (var i = 0; i < AD.STEPS.length; i++) {
       var s = AD.STEPS[i];
       if (!s.optional && !statuses[s.id]) return s.id;
@@ -61,9 +61,9 @@
     return null;
   }
   function activeStep() {
-    if (selectedId) return AD.stepById(selectedId);
-    var cur = currentStepId();
-    return cur ? AD.stepById(cur) : AD.STEPS[AD.STEPS.length - 1];
+    if (selectedID) return AD.stepByID(selectedID);
+    var cur = currentStepID();
+    return cur ? AD.stepByID(cur) : AD.STEPS[AD.STEPS.length - 1];
   }
   function canRun(step) {
     if (!step) return false;
@@ -130,7 +130,7 @@
     });
 
     running = false;
-    selectedId = null;
+    selectedID = null;
     render();
   }
 
@@ -149,15 +149,15 @@
     AD.buildTimeline(host, {
       statuses: statuses,
       times: times,
-      selected: selectedId,
-      current: currentStepId(),
+      selected: selectedID,
+      current: currentStepID(),
       activePersona: currentPersona
     });
     var cells = host.querySelectorAll("button[data-step]");
     for (var i = 0; i < cells.length; i++) {
       cells[i].onclick = function () {
-        selectedId = this.getAttribute("data-step");
-        var st = AD.stepById(selectedId);
+        selectedID = this.getAttribute("data-step");
+        var st = AD.stepByID(selectedID);
         // Tapping someone else's slot switches to them: on a tablet that is
         // the fastest way to follow the script across lanes.
         if (st && st.persona !== currentPersona) {
@@ -232,7 +232,7 @@
 
     var step = activeStep();
     if (!step) { host.innerHTML = "<h2>Runner</h2><p class=\"hint\">Nothing left to run.</p>"; return; }
-    var sc = AD.scenarioById(step.scenario);
+    var sc = AD.scenarioByID(step.scenario);
     var missing = AD.missingNeeds(step);
     var res = stepResults[step.id];
     var runnable = canRun(step);
@@ -289,7 +289,7 @@
     $("#next-step").onclick = function () {
       var from = step.index;
       for (var i = from + 1; i < AD.STEPS.length; i++) {
-        if (!statuses[AD.STEPS[i].id]) { selectedId = AD.STEPS[i].id; break; }
+        if (!statuses[AD.STEPS[i].id]) { selectedID = AD.STEPS[i].id; break; }
       }
       render();
     };
@@ -380,7 +380,7 @@
     statuses = {};
     times = {};
     stepResults = {};
-    selectedId = null;
+    selectedID = null;
     $("#log").innerHTML = "";
     await AD.journal.reset();
     await runPreflight();
@@ -399,7 +399,7 @@
       opt.textContent = AD.PERSONAS[k].name + " -- " + AD.PERSONAS[k].role;
       sel.appendChild(opt);
     }
-    sel.onchange = function () { currentPersona = sel.value; selectedId = null; render(); };
+    sel.onchange = function () { currentPersona = sel.value; selectedID = null; render(); };
     $("#reset-demo").onclick = resetDemo;
 
     var t = await AD.fetchJson("/api/topology");
@@ -408,7 +408,7 @@
       AD.topo.core = t.core; AD.topo.edgeA = t.edgeA; AD.topo.edgeB = t.edgeB;
       el.textContent = "core " + t.core + " - a " + (t.edgeA || "?") + " - b " + (t.edgeB || "?");
     } else {
-      el.textContent = "amisad-core unresolved -- restart with -CoreIp";
+      el.textContent = "amisad-core unresolved -- restart with -CoreIP";
       el.className = "chip bad";
     }
 

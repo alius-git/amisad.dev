@@ -14,15 +14,15 @@ This document defines the people in that loop. Every workflow named here maps to
 |---|---------|------|---------------------|
 | 1 | Maya | The Buyer | AmisAd/buyer |
 | 2 | Elena | The Seller | AmisAd/seller |
-| 3 | Tom | The Telco Administrator | AmisAd/resource |
+| 3 | Tom | The Carrier Administrator | AmisAd/resource |
 | 4 | Marcel | The Ad Agency Administrator | AmisAd/ads (campaign administration) |
-| 5 | Kai | The Creative Partner (Content Creator) | AmisAd/ads (creative studio) |
+| 5 | Kai | The Creator | AmisAd/ads (creative studio) |
 | 6 | Priya | The Platform Operator | AmisAd/platform |
 | 7 | Ingrid | The Trust Auditor | AmisAd/audit |
 | 8 | Dana | The Demand Analyst | AmisAd/insights |
 | 9 | Alex | The Integration Partner | AmisAd/connect |
 | 10 | Sam | The Support Agent | AmisAd/platform (support desk) |
-| 11 | Pat | The Buyer-Side Delegate | AmisAd/buyer (delegate mode) |
+| 11 | Pat | The Delegate | AmisAd/buyer (delegate mode) |
 
 Personas 1-5 were defined by the founding product narrative. Personas 6-8 close operational gaps identified in the end-to-end review. Personas 9-11 are the formerly deferred edge-case roles, promoted to day-one scope so the system handles **enterprise integration, zero-knowledge support, and delegated authority** from the foundation up; see [Lifecycle Gap Analysis](#lifecycle-gap-analysis).
 
@@ -96,7 +96,9 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 
 ---
 
-## 3. Tom — The Telco Administrator
+<a id="3-tom--the-telco-administrator"></a>
+
+## 3. Tom — The Carrier Administrator
 
 **Application:** AmisAd/resource
 
@@ -122,7 +124,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 - The resource control plane: live view of slices, capacity, and match-hosting health across the network.
 - Allocation policies: where slices may run, how much capacity each region commits, what gets priority.
 - The incident queue: detection, diagnosis, resolution, and escalation of systemic faults.
-- Settlement reporting: the network's share per match, reconciled and auditable.
+- Settlement reporting: the carrier share per match, reconciled and auditable.
 
 **Success looks like.** When Maya asks for the dress, the match runs in an isolated slice near her, inside her country -- allocated in milliseconds, destroyed on completion, revenue booked -- and Tom's dashboards show green across the region.
 
@@ -147,24 +149,26 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 - Manage budgets: allocation, pacing, spend tracking against match outcomes.
 - Define targeting in aggregate terms -- regions, need categories, timing -- never individuals.
 - Monitor campaign performance: matches produced, closings, credit earned per campaign.
-- Commission creative work from Creative Partners and place it into campaigns.
+- Commission creative work from Creators and place it into campaigns.
 
 **Primary interaction points**
 
 - Campaign workspace: setup, budget controls, aggregate targeting, lifecycle management.
 - Aggregate demand views (fed by AmisAd/insights): what neighborhoods need, so campaigns land where demand lives.
 - Attribution and credit reporting: a clear trail of what each campaign earned, with no personal data attached.
-- Creative pipeline: briefs out to Creative Partners, assets back in, approval and placement.
+- Creative pipeline: briefs out to Creators, assets back in, approval and placement.
 
 **Success looks like.** A campaign closes real sales in the neighborhoods that needed it, the credit trail shows exactly what his agency earned per match -- and there is nothing to disclose, because nothing was taken.
 
 ---
 
-## 5. Kai — The Creative Partner (Content Creator)
+<a id="5-kai--the-creative-partner-content-creator"></a>
 
-**Application:** AmisAd/ads -- creative studio mode
+## 5. Kai — The Creator
 
-**Who they are.** An independent content creator -- art, video, copy -- who produces creative assets for sellers and agencies. Kai is, in effect, a **seller of advertising services**: their inventory is talent and turnaround, their orders are creative briefs, their fulfillment is the delivered asset.
+**Application:** AmisAd/ads -- creative studio
+
+**Who they are.** An independent creator -- art, video, copy -- who produces creative assets for sellers and agencies. Kai is, in effect, a **seller of advertising services**: their inventory is talent and turnaround, their orders are creative briefs, their fulfillment is the delivered asset.
 
 **Core motivations**
 
@@ -183,12 +187,12 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 
 **Primary interaction points**
 
-- The demand queue: open briefs matched to Kai's declared services and capacity.
+- Briefs: open requests matched to Kai's declared services and capacity.
 - The production workspace: drafts, versions, review cycles, final delivery.
-- Performance view: how each delivered asset performed in the campaigns that used it.
+- Attribution: how each delivered asset performed in the campaigns that used it.
 - Earnings view: fees per engagement, settlement status.
 
-**Success looks like.** A brief arrives that fits Kai's style and calendar, the asset ships on time, the campaign closes matches -- and the performance view proves it, bringing the next brief with it.
+**Success looks like.** A brief arrives that fits Kai's style and calendar, the asset ships on time, the campaign closes matches -- and the Attribution view proves it, bringing the next brief with it.
 
 ---
 
@@ -206,7 +210,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 
 **Responsibilities within the ecosystem**
 
-- Onboard and verify participants: real sellers, agencies, creative partners, carriers, integration partners, and delegates.
+- Onboard and verify participants: real sellers, agencies, creators, carriers, integration partners, and delegates.
 - Oversee settlement: the split of every match among seller, network, platform, and ad partners -- computed correctly, paid on time.
 - Operate trust and safety: fraud and abuse detection on operational metadata, never on match content.
 - Coordinate cross-party incidents that no single participant can resolve alone.
@@ -246,7 +250,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 
 **Primary interaction points**
 
-- The attestation ledger: tamper-evident evidence of every sealed environment's lifecycle, in read-only form.
+- The attestation log: tamper-evident evidence of every match environment's lifecycle, in read-only form.
 - Compliance reporting: certification runs, jurisdiction-by-jurisdiction findings, public summaries.
 - Investigation workspace: evidence trails for specific incidents or complaints.
 
@@ -275,7 +279,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 
 **Primary interaction points**
 
-- The insights workbench: aggregate demand by category, geography, and time.
+- The demand workbench: aggregate demand by category, geography, and time.
 - Published dashboards and outlooks consumed inside AmisAd/seller and AmisAd/ads.
 - Ecosystem health reporting shared with the Platform Operator and carriers.
 
@@ -346,7 +350,9 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 
 ---
 
-## 11. Pat — The Buyer-Side Delegate *(promoted from deferred — see gap analysis)*
+<a id="11-pat--the-buyer-side-delegate-promoted-from-deferred--see-gap-analysis"></a>
+
+## 11. Pat — The Delegate *(promoted from deferred — see gap analysis)*
 
 **Application:** AmisAd/buyer -- delegate mode
 
@@ -392,7 +398,7 @@ The five founding personas cover demand (Maya), supply (Elena, Kai), infrastruct
 
 4. **Enterprise integration was assumed but unowned.** Sellers beyond a certain size will not hand-maintain catalogs; external systems must become first-class actors. **Alex (Integration Partner)** requires workload identity, scoped credentials, and versioned contracts in the Identity & Verification foundation -- decisions that must precede the first API, not follow it.
 5. **Support was absorbed into operations -- and support is where privacy promises quietly die.** A support function bolted on later would inevitably demand "just a little" visibility. **Sam (Support Agent)** forces the zero-knowledge mediation model -- metadata-first evidence and consented, time-boxed disclosure grants in the Consent Ledger -- to exist from the start.
-6. **Every buyer was assumed to act alone.** Guardianship, assistance, and corporate procurement are not edge cases; they are how much of the world buys. **Pat (Buyer-Side Delegate)** requires delegation mandates -- scoped, capped, expiring, revocable -- as a native Consent Ledger record, with delegate attribution running through matching, settlement, and audit.
+6. **Every buyer was assumed to act alone.** Guardianship, assistance, and corporate procurement are not edge cases; they are how much of the world buys. **Pat (Delegate)** requires delegation mandates -- scoped, capped, expiring, revocable -- as a native Consent Ledger record, with delegate attribution running through matching, settlement, and audit.
 
 **No roles remain deferred.** This roster is the complete day-one persona set; future additions (e.g., specialized regulator liaisons, franchise or multi-location seller managers) should be proposed against this baseline.
 
@@ -402,17 +408,17 @@ The five founding personas cover demand (Maya), supply (Elena, Kai), infrastruct
 
 | Persona | Primary application | Also touches |
 |---------|--------------------|--------------|
-| Maya -- Buyer | AmisAd/buyer | Grants mandates and disclosure consents via the Consent Ledger |
+| Maya -- Buyer | AmisAd/buyer | Grants mandates and disclosure grants via the Consent Ledger |
 | Elena -- Seller | AmisAd/seller | Insights published from AmisAd/insights; grants tenant access via AmisAd/connect |
-| Tom -- Telco Administrator | AmisAd/resource | Settlement data from AmisAd/platform |
+| Tom -- Carrier Administrator | AmisAd/resource | Settlement data from AmisAd/platform |
 | Marcel -- Ad Agency Administrator | AmisAd/ads (campaign administration) | Aggregate views from AmisAd/insights |
-| Kai -- Creative Partner | AmisAd/ads (creative studio) | -- |
+| Kai -- Creator | AmisAd/ads (creative studio) | -- |
 | Priya -- Platform Operator | AmisAd/platform | Escalations from AmisAd/resource and the support desk; findings from AmisAd/audit |
 | Ingrid -- Trust Auditor | AmisAd/audit | Read-only evidence from platform foundations, including mandates and disclosure grants |
 | Dana -- Demand Analyst | AmisAd/insights | Publishes into AmisAd/seller and AmisAd/ads |
 | Alex -- Integration Partner | AmisAd/connect | Syncs into AmisAd/seller tenants under seller-granted scopes |
 | Sam -- Support Agent | AmisAd/platform (support desk) | Adjustments via the Settlement Ledger; disclosures via the Consent Ledger |
-| Pat -- Buyer-Side Delegate | AmisAd/buyer (delegate mode) | Acts under mandates recorded in the Consent Ledger |
+| Pat -- Delegate | AmisAd/buyer (delegate mode) | Acts under mandates recorded in the Consent Ledger |
 
 Every workflow above maps to an application capability defined in [applications.md](applications.md); the alignment matrix there provides the workflow-level trace, and [scenarios.md](scenarios.md) proves each one end to end.
 

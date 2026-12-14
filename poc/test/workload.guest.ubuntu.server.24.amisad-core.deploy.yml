@@ -11,8 +11,8 @@ sequenceRevision: 5
 
 description: "AmisAd amisad-core: restore amisad-core-k8s, download binaries from the stash, deploy 10 services, add maya/elena/tom/priya/marcel/kai/pat/alex/sam/dana/ingrid + generate the demo key pair, snapshot amisad-core."
 keystrokeMechanism: ssh
-# --- REGION: resource
-resource:
+# --- REGION: guestPrerequisites
+guestPrerequisites:
   ubuntu.server.24:
     - workload.guest.ubuntu.server.24.amisad-core.k8s
 requiresSnapshot:
@@ -21,7 +21,7 @@ variables:
   username: amisad-core-admin
   hostname: amisad-core
   # Stash-service VM the binaries are pulled from (yuruna-stash-service).
-  # Discovered live at run time (Get-VMIp) instead of a hard-coded literal;
+  # Discovered live at run time (Get-VMIP) instead of a hard-coded literal;
   # the guest .deploy.sh aborts before deploying if this resolves empty.
   stashHost: "${ext:stash-service.ResolveHost(yuruna-stash-service)}"
 
@@ -38,8 +38,8 @@ component:
 # --- REGION: workload
 workload:
   # Two downloads are extracted here, so the launch command carries the SHA-256
-  # of each and the script verifies both before extracting: the project tarball
-  # (hashed by the host at step time) and the binaries tarball (the digest the
+  # of each and the script verifies both before extracting: the project source archive
+  # (hashed by the host at step time) and the architecture-specific binary archive (the digest the
   # host read from the build VM right after it uploaded, published by the
   # compile sequence). See poc/test.md "Verified nested downloads".
   - action: sshFetchAndExecute

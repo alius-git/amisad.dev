@@ -20,8 +20,8 @@ application page's POC notes describe the code under [poc/](../../poc/README.md)
 - [AmisAd/ads](05-ads.md) -- ads-svc: campaign workspace, creative studio,
   attribution credit from closed boosted matches, and the demand view.
 - [AmisAd/insights](06-insights.md) -- insights-svc: aggregate ingest, the
-  anonymity threshold gate, the workbench, and versioned outlooks.
-- [AmisAd/platform](07-platform.md) -- platform-svc: cross-party incident cases
+  anonymity threshold gate, the workbench, and demand outlooks.
+- [AmisAd/platform](07-platform.md) -- platform-svc: operations cases
   and the support case desk, with refunds as compensating ledger entries.
 - [AmisAd/audit](08-audit.md) -- audit-svc: chain verification over read-only
   ledger evidence, the four dimension checks, and certification.
@@ -30,7 +30,7 @@ application page's POC notes describe the code under [poc/](../../poc/README.md)
 
 ## Scenario sequences
 
-- [s001.fulfillment](seq.s001.fulfillment.md) -- A private need auto-closes in a
+- [s001.fulfillment](seq.s001.fulfillment.md) -- Automatic closing matches a private need in a
   sealed edge environment and settles across all four parties.
 - [s002.fitting](seq.s002.fitting.md) -- A constraint-rich need returns a fitting
   shortlist, and nothing commits until the buyer books.
@@ -40,7 +40,7 @@ application page's POC notes describe the code under [poc/](../../poc/README.md)
   and an isolation fault aborts safely and retries clean.
 - [s005.attribution](seq.s005.attribution.md) -- Creative rides into the sealed
   environment, and closing yields agency and creator credit.
-- [s006.mandate](seq.s006.mandate.md) -- A scoped mandate lets a delegate close
+- [s006.mandate](seq.s006.mandate.md) -- A mandate lets a delegate close
   within its cap, and the principal must approve a closing over it.
 - [s007.inventory](seq.s007.inventory.md) -- A certified connector syncs ERP truth
   into matching and is refused beyond its scope.

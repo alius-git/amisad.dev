@@ -1,4 +1,6 @@
-# s002.fitting sequence — Considered Purchase, Constraint Fidelity, and In-Person Booking
+<a id="s002fitting-sequence--considered-purchase-constraint-fidelity-and-in-person-booking"></a>
+
+# s002.fitting sequence — The dress
 
 > One sentence: a constraint-rich need returns a shortlist that honors every constraint including exclusions, nothing commits until the buyer decides, and a one-tap booking reaches the seller without her identity.
 

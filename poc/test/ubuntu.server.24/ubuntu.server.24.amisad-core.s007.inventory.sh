@@ -69,7 +69,7 @@ assert 'erp-clock-02' in ids, ids
 print('ASSERT zeroed item left the catalog OK')
 "
 
-echo "== TVP: a buyer need matches only the in-stock alternative =="
+echo "== Target verification point: a buyer need matches only the in-stock alternative =="
 RESULT=$(target/release/buyer-client submit)
 MATCH_ID=$(echo "$RESULT" | python3 -c 'import sys,json;print(json.load(sys.stdin)["match_id"])')
 echo "$RESULT" | python3 -c "
@@ -107,7 +107,7 @@ if [ "$ERP" != "settled" ] || [ "$SELLER_STATE" != "settled" ]; then
 fi
 echo "ASSERT ERP mirror equals seller state at settlement OK"
 
-echo "== TVP: an out-of-scope call is refused and logged, nothing returned =="
+echo "== Target verification point: an out-of-scope call is refused and logged, nothing returned =="
 OOS_CODE=$(curl -s -o /tmp/oos.out -w '%{http_code}' -X POST "${CONNECT}/v1/query" \
     -d "{\"credential\":\"${CRED}\",\"resource\":\"settlement\"}")
 if [ "$OOS_CODE" != "403" ]; then
@@ -126,7 +126,7 @@ assert any(e['scope'] == 'settlement' and e['event'] == 'out-of-scope' for e in 
 print('ASSERT out-of-scope refused and logged OK')
 "
 
-echo "== TVP: a replayed webhook delivery produces no duplicate effect =="
+echo "== Target verification point: a replayed webhook delivery produces no duplicate effect =="
 amisad_curl -X POST "${CONNECT}/v1/webhooks/replay" -d "{\"match_id\":\"${MATCH_ID}\",\"state\":\"settled\"}" \
     | python3 -c 'import sys,json;assert json.load(sys.stdin)["duplicate"] is True;print("ASSERT replay is idempotent OK")'
 
@@ -148,7 +148,7 @@ assert 'erp-clock-02' in ids, ids
 print('ASSERT credentials die on revoke; catalog intact OK')
 "
 
-echo "== TVP: no buyer identity or need content on the integration surface =="
+echo "== Target verification point: no buyer identity or need content on the integration surface =="
 for ep in audit deltas; do
     RESP=$(amisad_curl "${CONNECT}/v1/${ep}")
     echo "$RESP" | python3 -c "

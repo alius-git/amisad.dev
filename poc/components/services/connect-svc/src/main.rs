@@ -1,7 +1,7 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 42e569eb-d2e5-487f-9df4-275e978249fa
-// AmisAd POC connect-svc: supply-side integration gateway (s007.inventory).
+// AmisAd POC connect-svc: integration gateway (s007.inventory).
 // Alex registers as a partner (Priya's registry verifies -> sandbox only) and
 // certifies a connector; Elena grants scoped access (catalog, inventory,
 // orders) and the gateway issues a credential capped to exactly that scope.
@@ -214,7 +214,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             Response::json(200, &json::obj(vec![("synced", json::n(synced))]))
         }
         // Inventory delta: zero (or set) an offer's stock in the tenant, and
-        // record the delta with its timestamp. Scope 'inventory'.
+        // record the delta with its monotonic source version. Scope 'inventory'.
         ("POST", "/v1/sync/inventory") => {
             let body = match json::parse(&req.body) {
                 Ok(b) => b,
@@ -228,7 +228,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             let tenant = state.grants[grant].tenant.clone();
             let offer_id = body.str_of("offer_id").unwrap_or("").to_string();
             let stock = body.i64_of("stock").unwrap_or(-1);
-            let delta_ts = match body.i64_of("delta_ts") {
+            let source_version = match body.i64_of("delta_ts") {
                 Some(ts) if ts >= 0 => ts,
                 None if body.get("delta_ts").is_none() => 0,
                 _ => return Response::problem(400, "invalid_request"),
@@ -240,7 +240,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 ("tenant", json::s(&tenant)),
                 ("offer_id", json::s(&offer_id)),
                 ("stock", json::n(stock)),
-                ("delta_ts", json::n(delta_ts)),
+                ("delta_ts", json::n(source_version)),
             ])
             .dump();
             match request("POST", &format!("{}/v1/offers/inventory", seller_url()), Some(&update)) {
@@ -256,7 +256,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 ("tenant", json::s(&tenant)),
                 ("offer_id", json::s(&offer_id)),
                 ("stock", json::n(stock)),
-                ("delta_ts", json::n(delta_ts)),
+                ("delta_ts", json::n(source_version)),
             ]));
             Response::json(200, &json::obj(vec![("offer_id", json::s(&offer_id)), ("stock", json::n(stock))]))
         }
@@ -264,7 +264,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             200,
             &json::obj(vec![("deltas", json::arr(state.deltas.clone()))]),
         ),
-        // Order-lifecycle event from seller-svc: mirror to the ERP. Idempotent
+        // Order webhook from seller-svc: mirror to the ERP. Idempotent
         // by (match_id, state) - a replay produces no duplicate effect.
         ("POST", "/v1/orders/events") => {
             let body = match json::parse(&req.body) {

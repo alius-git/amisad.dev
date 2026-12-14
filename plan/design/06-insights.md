@@ -7,8 +7,8 @@ See [../design.md](../design.md#9-diagrams) - [../applications.md](../applicatio
 ```mermaid
 flowchart TD
     ingest["Aggregate ingest<br/>per category - region"]
-    threshold["Threshold gate<br/>suppress below anonymity floor"]
-    workbench["Insights workbench<br/>+ ecosystem health"]
+    threshold["Threshold gate<br/>suppress below anonymity threshold"]
+    workbench["Demand workbench<br/>+ ecosystem health"]
     outlooks["Outlook publisher<br/>versioned - immutable"]
     fabric["fabric-coordinator"]
     spa["SPA - insights module"]
@@ -25,7 +25,7 @@ flowchart TD
 **POC notes**
 
 - **Individual data never arrives:** the service's only input is aggregate -- counts, never content. The aggregation cycle pulls one number from the fabric, the count of consent-contributing open needs, so withdrawing contribution (s003.silence) shows up as an absent contribution rather than a filtered one; that count is reported as cycle history (`GET /v1/aggregates`) and carries no category or region. The demand and supply tallies the gate protects are recorded per category/region cell (`POST /v1/insights/record`), which the scenario drives in the POC. There is no raw table for the threshold to protect -- the gate suppresses small groups on top of already-aggregated input (defense in depth).
-- **Suppression is indistinguishable from absence:** below-floor cells are dropped, not zeroed -- s009.suppression asserts the below-threshold region appears in no downstream view of any application.
+- **Suppression is indistinguishable from absence:** below-threshold cells are dropped, not zeroed -- s009.suppression asserts the below-threshold region appears in no downstream view of any application.
 - **Outlooks are published products:** versioned, immutable rows that seller-svc and ads-svc read straight through; all consumers of a version see identical figures (asserted in s009.suppression step 5).
 - **Unmet demand** compares aggregate need counts against supply per category/region -- the growth signal, carrying category and region only.
 - **The threshold is one constant in the service** (deliberately low so lab-scale seeds can cross it), applied on every read path that shows a category/region cell -- the workbench, every outlook, and the unmet-demand flags. Making it configurable and tuning it are growth-path concerns; the gate's position in the pipeline is not.

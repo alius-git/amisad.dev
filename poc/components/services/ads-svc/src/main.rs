@@ -2,13 +2,13 @@
 // Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 4288ea6d-de63-4e0f-860a-162ae3ff28de
 // AmisAd POC ads-svc: campaign administration and creative studio marketplace
-// (s005.attribution). Marcel (agency) creates a campaign and issues a creative
+// (s005.attribution). Marcel (ad agency administrator) creates a campaign and issues a creative
 // brief; Kai (creator) accepts it and produces an approved asset; Marcel
 // activates the campaign with that asset. Active campaigns are fetched by the
-// fabric for the region and, inside the sealed environment, boost a qualifying
+// fabric for the region and, inside the match environment, boost a qualifying
 // offer with the creative. A closed boosted match records attribution here
-// (agency + creator credit, campaign + asset ids) and decrements the campaign
-// budget by the per-match commitment - never by impressions. Every view is
+// (ad partner credit, campaign and asset IDs) and decrements the campaign
+// budget by the cost per boosted match - never by impressions. Every view is
 // aggregate: no buyer signal ever reaches this service. In-memory (POC).
 
 use amisad_common::{ad_split, json, request, serve_app, sha256, Request, Response, ServiceInfo};
@@ -22,7 +22,7 @@ struct Campaign {
     tenant: String,
     region: String,
     category: String,
-    ad_cents_per_match: i64,
+    cost_per_boosted_match_cents: i64,
     budget_cents: i64,
     spent_cents: i64,
     asset_id: String,
@@ -59,7 +59,7 @@ fn campaign_json(c: &Campaign) -> json::Json {
         ("tenant", json::s(&c.tenant)),
         ("region", json::s(&c.region)),
         ("category", json::s(&c.category)),
-        ("ad_cents_per_match", json::n(c.ad_cents_per_match)),
+        ("ad_cents_per_match", json::n(c.cost_per_boosted_match_cents)),
         ("budget_cents", json::n(c.budget_cents)),
         ("spent_cents", json::n(c.spent_cents)),
         ("asset_id", json::s(&c.asset_id)),
@@ -79,9 +79,9 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     return Response::error(400, &format!("{field} required"));
                 }
             }
-            let ad_cents = body.i64_of("ad_cents_per_match").unwrap_or(0);
+            let cost_cents = body.i64_of("ad_cents_per_match").unwrap_or(0);
             let budget = body.i64_of("budget_cents").unwrap_or(0);
-            if ad_cents <= 0 || budget < ad_cents {
+            if cost_cents <= 0 || budget < cost_cents {
                 return Response::error(400, "ad_cents_per_match > 0 and budget_cents >= it required");
             }
             let id = short_id("camp", &format!("{}|{}", body.dump(), state.campaigns.len()));
@@ -90,7 +90,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 tenant: body.str_of("tenant").unwrap().to_string(),
                 region: body.str_of("region").unwrap().to_string(),
                 category: body.str_of("category").unwrap().to_string(),
-                ad_cents_per_match: ad_cents,
+                cost_per_boosted_match_cents: cost_cents,
                 budget_cents: budget,
                 spent_cents: 0,
                 asset_id: String::new(),
@@ -190,7 +190,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             )
         }
         // Attribution for a closed boosted match: records the credit and
-        // decrements the budget by the per-match commitment (not impressions).
+        // decrements the budget by the cost per boosted match (not impressions).
         // No buyer signal is accepted - match_id is an opaque hash.
         ("POST", "/v1/attributions") => {
             let body = match json::parse(&req.body) {
@@ -198,28 +198,28 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Err(_) => return Response::problem(400, "invalid_request"),
             };
             let campaign_id = body.str_of("campaign_id").unwrap_or("").to_string();
-            let (index, ad_cents) = match state
+            let (index, cost_cents) = match state
                 .campaigns
                 .iter()
                 .position(|c| c.id == campaign_id && c.state == "active")
             {
-                Some(i) => (i, state.campaigns[i].ad_cents_per_match),
+                Some(i) => (i, state.campaigns[i].cost_per_boosted_match_cents),
                 None => return Response::error(404, "no active campaign"),
             };
             // Pacing is a hard cap here, not just at feed time: never book a
             // commitment the budget cannot fund.
-            if state.campaigns[index].spent_cents + ad_cents > state.campaigns[index].budget_cents {
+            if state.campaigns[index].spent_cents + cost_cents > state.campaigns[index].budget_cents {
                 return Response::error(409, "campaign budget exhausted");
             }
             let asset_id = body.str_of("asset_id").unwrap_or("").to_string();
             let match_id = body.str_of("match_id").unwrap_or("").to_string();
-            let (agency_cents, creator_cents) = ad_split(ad_cents);
-            state.campaigns[index].spent_cents += ad_cents;
+            let (agency_cents, creator_cents) = ad_split(cost_cents);
+            state.campaigns[index].spent_cents += cost_cents;
             let record = json::obj(vec![
                 ("campaign_id", json::s(&campaign_id)),
                 ("asset_id", json::s(&asset_id)),
                 ("match_id", json::s(&match_id)),
-                ("ad_cents", json::n(ad_cents)),
+                ("ad_cents", json::n(cost_cents)),
                 ("agency_cents", json::n(agency_cents)),
                 ("creator_cents", json::n(creator_cents)),
             ]);
@@ -251,7 +251,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
         }
         _ => {
             // Active campaigns for a region: the fabric fetches these and
-            // boosts a matching offer inside the sealed environment.
+            // boosts a matching offer inside the match environment.
             if let ("GET", Some(region)) =
                 (req.method.as_str(), req.path.strip_prefix("/v1/campaigns/region/"))
             {
@@ -271,7 +271,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                             ("category", json::s(&c.category)),
                             ("tenant", json::s(&c.tenant)),
                             ("asset_id", json::s(&c.asset_id)),
-                            ("ad_cents_per_match", json::n(c.ad_cents_per_match)),
+                            ("ad_cents_per_match", json::n(c.cost_per_boosted_match_cents)),
                             ("creative", json::s(&creative.0)),
                             ("creator", json::s(&creative.1)),
                         ])
@@ -379,7 +379,7 @@ mod tests {
         let a = json::parse(&attr.body).unwrap();
         assert_eq!(a.i64_of("agency_cents"), Some(1200));
         assert_eq!(a.i64_of("creator_cents"), Some(800));
-        // Budget decremented by the per-match commitment.
+        // Budget decremented by the cost per boosted match.
         let report = handle(&mut s, &req("GET", &format!("/v1/campaigns/{cid}"), ""));
         assert_eq!(json::parse(&report.body).unwrap().i64_of("spent_cents"), Some(2000));
     }

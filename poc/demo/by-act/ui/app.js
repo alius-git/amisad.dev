@@ -296,7 +296,7 @@ async function boot() {
     if (t.core) {
       el.textContent = "core " + t.core + " - edge-a " + (t.edgeA || "?") + " - edge-b " + (t.edgeB || "?");
     } else {
-      el.textContent = "amisad-core unresolved -- restart serve-by-act.ps1 with -CoreIp";
+      el.textContent = "amisad-core unresolved -- restart serve-by-act.ps1 with -CoreIP";
       el.classList.add("bad");
     }
   } catch {

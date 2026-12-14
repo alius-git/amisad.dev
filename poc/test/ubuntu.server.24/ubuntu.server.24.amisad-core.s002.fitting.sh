@@ -44,7 +44,7 @@ SHORTLIST=$(target/release/buyer-client shortlist)
 echo "shortlist: ${SHORTLIST}"
 HANDLE=$(echo "$SHORTLIST" | python3 -c 'import sys,json;print(json.load(sys.stdin)["handle"])')
 
-echo "== TVP assert 1: shortlist honors every constraint incl. exclusions =="
+echo "== Target verification point assert 1: shortlist honors every constraint incl. exclusions =="
 echo "$SHORTLIST" | python3 -c "
 import sys, json
 s = json.load(sys.stdin)
@@ -55,7 +55,7 @@ for absent in ['dusty-blue-02', 'silk-slip-03', 'wool-midi-07', 'linen-wrap-08']
 print('ASSERT shortlist constraint fidelity OK')
 "
 
-echo "== TVP assert 2: zero commitments before the buyer's explicit action =="
+echo "== Target verification point assert 2: zero commitments before the buyer's explicit action =="
 RESP=$(amisad_curl "${SELLER}/v1/orders")
 echo "$RESP" | python3 -c "
 import sys, json
@@ -75,7 +75,7 @@ BOOKING=$(target/release/buyer-client book "$HANDLE" linen-midi-04 thu-1)
 echo "booking: ${BOOKING}"
 MATCH_ID=$(echo "$BOOKING" | python3 -c 'import sys,json;print(json.load(sys.stdin)["match_id"])')
 
-echo "== TVP assert 3: consistent, identity-free appointment records =="
+echo "== Target verification point assert 3: consistent, identity-free appointment records =="
 RESP=$(amisad_curl "${SELLER}/v1/orders/match/${MATCH_ID}")
 echo "$RESP" | python3 -c "
 import sys, json
@@ -101,7 +101,7 @@ assert s['total_cents'] == s['value_cents'] == 18000, (s['total_cents'], s['valu
 print('ASSERT settlement split OK')
 "
 
-echo "== TVP assert 4: notification log length is exactly two =="
+echo "== Target verification point assert 4: notification log length is exactly two =="
 target/release/buyer-client notifications "$HANDLE" | python3 -c "
 import sys, json
 n = json.load(sys.stdin)['notifications']
