@@ -11,7 +11,7 @@
 // budget by the cost per boosted match - never by impressions. Every view is
 // aggregate: no buyer signal ever reaches this service. In-memory (POC).
 
-use amisad_common::{ad_split, json, request, serve_app, sha256, Request, Response, ServiceInfo};
+use amisad_common::{ad_partner_credit_split, json, request, serve_app, sha256, Request, Response, ServiceInfo};
 
 fn insights_url() -> String {
     std::env::var("INSIGHTS_URL").unwrap_or_else(|_| String::from("http://insights-svc:8080"))
@@ -29,12 +29,12 @@ struct Campaign {
     state: String, // draft | active
 }
 
-struct Brief {
+struct CreativeBrief {
     id: String,
     campaign_id: String,
 }
 
-struct Asset {
+struct CreativeAsset {
     id: String,
     campaign_id: String,
     creator: String,
@@ -44,8 +44,8 @@ struct Asset {
 
 struct State {
     campaigns: Vec<Campaign>,
-    briefs: Vec<Brief>,
-    assets: Vec<Asset>,
+    briefs: Vec<CreativeBrief>,
+    assets: Vec<CreativeAsset>,
     attributions: Vec<json::Json>,
 }
 
@@ -111,13 +111,13 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 return Response::error(404, "unknown campaign");
             }
             let id = short_id("brief", &format!("{campaign_id}|{}", state.briefs.len()));
-            state.briefs.push(Brief {
+            state.briefs.push(CreativeBrief {
                 id: id.clone(),
                 campaign_id,
             });
             Response::json(201, &json::obj(vec![("brief_id", json::s(&id))]))
         }
-        // Kai's demand queue: open briefs awaiting an asset.
+        // Kai's briefs awaiting an asset.
         ("GET", "/v1/briefs") => {
             let open: Vec<json::Json> = state
                 .briefs
@@ -149,7 +149,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             }
             let creative = body.str_of("creative").unwrap_or("summer-collection-hero").to_string();
             let id = short_id("asset", &format!("{campaign_id}|{creator}|{}", state.assets.len()));
-            state.assets.push(Asset {
+            state.assets.push(CreativeAsset {
                 id: id.clone(),
                 campaign_id,
                 creator,
@@ -213,7 +213,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             }
             let asset_id = body.str_of("asset_id").unwrap_or("").to_string();
             let match_id = body.str_of("match_id").unwrap_or("").to_string();
-            let (agency_cents, creator_cents) = ad_split(cost_cents);
+            let (agency_cents, creator_cents) = ad_partner_credit_split(cost_cents);
             state.campaigns[index].spent_cents += cost_cents;
             let record = json::obj(vec![
                 ("campaign_id", json::s(&campaign_id)),
@@ -342,8 +342,8 @@ mod tests {
 
     #[test]
     fn ad_split_is_sixty_forty_and_exact() {
-        assert_eq!(ad_split(2000), (1200, 800));
-        let (a, c) = ad_split(999);
+        assert_eq!(ad_partner_credit_split(2000), (1200, 800));
+        let (a, c) = ad_partner_credit_split(999);
         assert_eq!(a + c, 999);
     }
 

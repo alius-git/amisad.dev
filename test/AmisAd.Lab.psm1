@@ -71,18 +71,18 @@ function Invoke-AmisAdStage {
     param(
         [Parameter(Mandatory)][string]$Name,
         [Parameter(Mandatory)][string]$Sequence,
-        [Parameter(Mandatory)][string]$HostType,
+        [Parameter(Mandatory)][string]$HostPlatform,
         [Parameter(Mandatory)][string]$SequenceScript,
         [Parameter(Mandatory)][string]$LogDir,
-        [switch]$NoConfigGate,
+        [switch]$SkipPreCycleConfigCheck,
         [switch]$NoProjectClone
     )
-    Stop-LabConsole -HostType $HostType
+    Stop-LabConsole -HostPlatform $HostPlatform
     $out = Join-Path $LogDir "$Name.out.log"
     $err = Join-Path $LogDir "$Name.err.log"
     $stageArgs = @($Sequence)
     if ($NoProjectClone) { $stageArgs += '-NoProjectClone' }
-    if ($NoConfigGate) { $stageArgs += '-NoConfigGate' }
+    if ($SkipPreCycleConfigCheck) { $stageArgs += '-SkipPreCycleConfigCheck' }
     Write-Information "===== [$Name] $Sequence  $([DateTime]::Now.ToString('s'))  (log: $out) =====" -InformationAction Continue
     $exitCode = Invoke-AmisAdScript -ScriptPath $SequenceScript -ScriptArguments $stageArgs -OutputPath $out -ErrorPath $err
     Write-Information "===== [$Name] exited $exitCode  $([DateTime]::Now.ToString('s')) =====" -InformationAction Continue
@@ -124,8 +124,8 @@ function Invoke-AmisAdCleanup {
     return 0
 }
 
-# --- REGION: Test-AmisAdStorageAdmission
-function Test-AmisAdStorageAdmission {
+# --- REGION: Get-AmisAdStorageAdmission
+function Get-AmisAdStorageAdmission {
     <#
     .SYNOPSIS
         Check the topology's actual storage volumes and retain the admission evidence.
@@ -139,12 +139,12 @@ function Test-AmisAdStorageAdmission {
     [OutputType([hashtable])]
     param(
         [Parameter(Mandatory)][string]$YurunaRoot,
-        [Parameter(Mandatory)][string]$HostType,
+        [Parameter(Mandatory)][string]$HostPlatform,
         [Parameter(Mandatory)][string]$LogDir,
         [Parameter(Mandatory)][ValidateSet('BeforeProvisioning', 'BeforeStart')][string]$Stage,
         [switch]$IncludeDiskGrowth
     )
-    if ($HostType -ne 'host.windows.hyper-v') { return @{ allowed = $true; status = 'not-applicable'; reason = '' } }
+    if ($HostPlatform -ne 'host.windows.hyper-v') { return @{ allowed = $true; status = 'not-applicable'; reason = '' } }
     $evidence = @{ allowed = $true; status = 'unknown'; reason = 'Storage admission is unavailable: the host driver has no Test-VMStorageCapacity helper.';
                    timestamp = [DateTime]::UtcNow.ToString('o') }
     $capacityCommand = Get-Command Test-VMStorageCapacity -ErrorAction SilentlyContinue
@@ -176,7 +176,7 @@ function Test-AmisAdStorageAdmission {
     } catch { Write-Warning "Could not save storage admission evidence: $($_.Exception.Message)" }
     if ($evidence.status -eq 'unknown') { Write-Warning $evidence.reason }
     if (-not $evidence.allowed) {
-        $null = Write-AmisAdLabFailure -YurunaRoot $YurunaRoot -HostType $HostType -Stage "StorageAdmission-$Stage" `
+        $null = Write-AmisAdLabFailure -YurunaRoot $YurunaRoot -HostPlatform $HostPlatform -Stage "StorageAdmission-$Stage" `
             -FailureClass 'provisioning_failure' -ErrorMessage "Topology storage admission refused: $($evidence.reason)" `
             -StartupFailure @{ kind = 'storage-capacity'; hostStorage = $evidence }
     }
@@ -190,34 +190,34 @@ function Remove-InstallMedia {
         Remove Hyper-V install DVDs and retake the checkpoint without their absolute paths.
     #>
     [CmdletBinding(SupportsShouldProcess)]
-    param([string]$Name, [string]$SnapshotID, [Parameter(Mandatory)][string]$HostType)
-    if ($HostType -ne 'host.windows.hyper-v') {
-        Write-Verbose "Remove-InstallMedia: not applicable on '$HostType'."
+    param([string]$Name, [string]$SnapshotName, [Parameter(Mandatory)][string]$HostPlatform)
+    if ($HostPlatform -ne 'host.windows.hyper-v') {
+        Write-Verbose "Remove-InstallMedia: not applicable on '$HostPlatform'."
         return
     }
     if (-not $PSCmdlet.ShouldProcess($Name, 'Remove install media + retake checkpoint')) { return }
     Hyper-V\Get-VMDvdDrive -VMName $Name -ErrorAction SilentlyContinue |
         Hyper-V\Remove-VMDvdDrive -ErrorAction SilentlyContinue
-    if ($SnapshotID) {
-        $cp = Hyper-V\Get-VMCheckpoint -VMName $Name -Name $SnapshotID -ErrorAction SilentlyContinue
+    if ($SnapshotName) {
+        $cp = Hyper-V\Get-VMCheckpoint -VMName $Name -Name $SnapshotName -ErrorAction SilentlyContinue
         if ($cp) {
-            Hyper-V\Remove-VMCheckpoint -VMName $Name -Name $SnapshotID -Confirm:$false
-            Hyper-V\Checkpoint-VM -Name $Name -SnapshotName $SnapshotID -Confirm:$false
-            Write-Information "Retook checkpoint '$SnapshotID' on $Name without install media." -InformationAction Continue
+            Hyper-V\Remove-VMCheckpoint -VMName $Name -Name $SnapshotName -Confirm:$false
+            Hyper-V\Checkpoint-VM -Name $Name -SnapshotName $SnapshotName -Confirm:$false
+            Write-Information "Retook checkpoint '$SnapshotName' on $Name without install media." -InformationAction Continue
         }
     }
 }
 
-# --- REGION: Set-EdgeMemory
-function Set-EdgeMemory {
+# --- REGION: Set-EdgeVMRam
+function Set-EdgeVMRam {
     <#
     .SYNOPSIS
         Shrink Hyper-V edges before checkpointing; KVM/UTM memory is set during provisioning.
     #>
     [CmdletBinding(SupportsShouldProcess)]
-    param([string]$Name, [Parameter(Mandatory)][string]$HostType)
-    if ($HostType -ne 'host.windows.hyper-v') {
-        Write-Verbose "Set-EdgeMemory: guest memory is a provisioning-time property on '$HostType'; leaving $Name as built."
+    param([string]$Name, [Parameter(Mandatory)][string]$HostPlatform)
+    if ($HostPlatform -ne 'host.windows.hyper-v') {
+        Write-Verbose "Set-EdgeVMRam: guest memory is a provisioning-time property on '$HostPlatform'; leaving $Name as built."
         return
     }
     if (-not $PSCmdlet.ShouldProcess($Name, 'Set static memory to 4GB')) { return }
@@ -225,8 +225,8 @@ function Set-EdgeMemory {
     Write-Information "$Name memory set to 4GB (slice-runtime only)." -InformationAction Continue
 }
 
-# --- REGION: Start-VMConfirmed
-function Start-VMConfirmed {
+# --- REGION: Start-AmisAdVM
+function Start-AmisAdVM {
     <#
     .SYNOPSIS
         Start through the host contract and confirm that the VM reached running state.
@@ -238,11 +238,11 @@ function Start-VMConfirmed {
         return @{ started = $false; vmStartupError = 'WhatIf' }
     }
     try {
-        $record = @(Start-VM -VMName $Name -ErrorAction Stop) | Select-Object -Last 1
+        $record = @(Start-YurunaVM -VMName $Name -ErrorAction Stop) | Select-Object -Last 1
     } catch {
         return @{ started = $false; vmStartupError = $_.Exception.Message; kind = 'error'; controlHung = $false; vmName = $Name }
     }
-    if ($record -isnot [hashtable]) { return @{ started = $false; vmStartupError = 'Start-VM returned no status record'; kind = 'error'; controlHung = $false; vmName = $Name } }
+    if ($record -isnot [hashtable]) { return @{ started = $false; vmStartupError = 'Start-YurunaVM returned no status record'; kind = 'error'; controlHung = $false; vmName = $Name } }
     # The host contract's record may name the failure kind and whether the
     # hypervisor's control channel stopped acting; a driver that does not
     # report them reads as 'none', so the caller's retry policy is unchanged.
@@ -306,19 +306,19 @@ function Start-AmisAdEdge {
         if ($controlHung) {
             $state[$edge].vmStartupError = "not attempted: the hypervisor control channel stopped acting on start requests (reported for $hungEdge)"
             $state[$edge].Kind = 'apple-event'
-            $lines.Add("Start-VM $edge skipped: $($state[$edge].vmStartupError)")
+            $lines.Add("Start-YurunaVM $edge skipped: $($state[$edge].vmStartupError)")
             continue
         }
         if ($storageBlocked) {
             $state[$edge].vmStartupError = "not attempted: storage capacity must improve before further starts (reported for $storageBlocked)"
             $state[$edge].Kind = 'storage-capacity'
-            $lines.Add("Start-VM $edge skipped: $($state[$edge].vmStartupError)")
+            $lines.Add("Start-YurunaVM $edge skipped: $($state[$edge].vmStartupError)")
             continue
         }
         Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
         $state[$edge].Start = Get-Date
         foreach ($attempt in 1..3) {
-            $started = Start-VMConfirmed -Name $edge -Confirm:$false
+            $started = Start-AmisAdVM -Name $edge -Confirm:$false
             $state[$edge].vmStartupError = $started.vmStartupError
             $state[$edge].Attempts = $attempt
             if ($started.Contains('kind') -and $started.kind) { $state[$edge].Kind = [string]$started.kind }
@@ -329,16 +329,16 @@ function Start-AmisAdEdge {
                 $state[$edge].Started = $true
                 break
             }
-            $lines.Add("Start-VM $edge attempt ${attempt}/3 failed: $($started.vmStartupError)")
+            $lines.Add("Start-YurunaVM $edge attempt ${attempt}/3 failed: $($started.vmStartupError)")
             if ($state[$edge].Kind -eq 'storage-capacity' -or ($started.Contains('errorCode') -and $started.errorCode -in @('0x80070070', '0x80070027'))) {
                 $storageBlocked = $edge
-                $lines.Add("Start-VM $edge`: storage capacity must improve before retrying; no further start is attempted.")
+                $lines.Add("Start-YurunaVM $edge`: storage capacity must improve before retrying; no further start is attempted.")
                 break
             }
             if ($started.Contains('controlHung') -and [bool]$started.controlHung) {
                 $controlHung = $true
                 $hungEdge = $edge
-                $lines.Add("Start-VM $edge`: the hypervisor control channel is not acting on start requests; no further start is attempted.")
+                $lines.Add("Start-YurunaVM $edge`: the hypervisor control channel is not acting on start requests; no further start is attempted.")
                 break
             }
             if ($attempt -lt 3) { Start-Sleep -Seconds $PollSeconds }
@@ -388,7 +388,7 @@ function Get-AmisAdEdgeFailure {
         application repairs it. Every other way an edge fails to come up --
         a refused start, a VM that never reached running, a boot that never
         reported its address -- is `provisioning_failure`, the class the
-        framework's own Start-VM stage uses. One row per missing edge carries
+        framework's own Start-YurunaVM stage uses. One row per missing edge carries
         what was observed, so the record names the edge and its VM startup error rather
         than only the stage.
     .OUTPUTS
@@ -434,7 +434,7 @@ function Write-AmisAdLabFailure {
     .SYNOPSIS
         Preserve a failed warm-up stage as a classified cycle failure record.
     .DESCRIPTION
-        Initialize-Lab runs as a host action in a child process: its exit code
+        Initialize-AmisAdLab runs as a host action in a child process: its exit code
         reaches the orchestrator, its Write-Error text reaches only the
         transcript, and the cycle's failure record would otherwise say no more
         than "exited 1". The framework's infra-stage writer puts a schema-v2
@@ -443,8 +443,8 @@ function Write-AmisAdLabFailure {
         same path the stash preflight uses; nothing here can fail the stage.
     .PARAMETER YurunaRoot
         Framework checkout providing the shared failure record writer.
-    .PARAMETER HostType
-        Detected host type for the failure record.
+    .PARAMETER HostPlatform
+        Detected host platform for the failure record.
     .PARAMETER Stage
         The warm-up stage that failed, recorded as the action.
     .PARAMETER FailureClass
@@ -470,7 +470,7 @@ function Write-AmisAdLabFailure {
         Justification = 'Writes diagnostic evidence for a stage that has already failed; no lab resource is modified.')]
     param(
         [Parameter(Mandatory)][string]$YurunaRoot,
-        [Parameter(Mandatory)][string]$HostType,
+        [Parameter(Mandatory)][string]$HostPlatform,
         [Parameter(Mandatory)][string]$Stage,
         [Parameter(Mandatory)][string]$FailureClass,
         [Parameter(Mandatory)][string]$ErrorMessage,
@@ -484,7 +484,7 @@ function Write-AmisAdLabFailure {
     try {
         # Host actions run in a child process, so the parent's loaded builders
         # are not inherited even though its log directory is.
-        foreach ($moduleName in 'Test.SequenceFailureState.psm1', 'Test.StateFile.psm1', 'Test.RunnerInnerLoop.psm1') {
+        foreach ($moduleName in 'Test.SequenceFailureState.psm1', 'Test.StateFile.psm1', 'Test.InnerRunner.psm1') {
             Import-Module (Join-Path $YurunaRoot "test/modules/$moduleName") -Global -DisableNameChecking -ErrorAction Stop
         }
         $rows = @($DependencyFailures)
@@ -501,7 +501,7 @@ function Write-AmisAdLabFailure {
                 exitCode = $ProbeFailure.exitCode; output = $ProbeFailure.output }
         }
         $writeArgs = @{ Stage = $Stage; FailureClass = $FailureClass; Severity = 'hard'; GuestKey = '(orchestration)';
-            VMName = $VMName; ErrorMessage = $ErrorMessage; HostType = $HostType; DependencyFailures = [hashtable[]]$rows }
+            VMName = $VMName; ErrorMessage = $ErrorMessage; HostPlatform = $HostPlatform; DependencyFailures = [hashtable[]]$rows }
         $writer = Get-Command Write-CycleInfraFailure -ErrorAction Stop
         foreach ($field in 'HostMemory', 'HostStorage') {
             if ($StartupFailure.Contains($field) -and $writer.Parameters.ContainsKey($field)) { $writeArgs[$field] = $StartupFailure[$field] }
@@ -544,7 +544,7 @@ function Save-AmisAdControlSnapshot {
         if ($edgeState -and $edgeState['Started'] -and -not $edgeState['Ready']) { $witness = [string]$edge; break }
     }
     try {
-        return (Save-UtmControlSnapshot -OutputDirectory $LogDir -Trigger 'initialize-lab-edge-start' -VMName $witness -Confirm:$false)
+        return (Save-UtmControlSnapshot -OutputDirectory $LogDir -Trigger 'Initialize-AmisAdLab-edge-start' -VMName $witness -Confirm:$false)
     } catch {
         Write-Verbose "Save-AmisAdControlSnapshot: $($_.Exception.Message)"
         return $null
@@ -899,7 +899,7 @@ function Sync-AmisAdDemoKey {
     # --- REGION: Wait for core SSH
     if ((Get-Command Get-VMState -ErrorAction SilentlyContinue) -and ((Get-VMState -VMName $CoreVM) -ne 'running')) {
         $lines.Add("Starting $CoreVM to read its demo public key.")
-        $started = Start-VMConfirmed -Name $CoreVM -Confirm:$false
+        $started = Start-AmisAdVM -Name $CoreVM -Confirm:$false
         if (-not $started.started) { return (& $fail "$CoreVM did not start: $($started.vmStartupError)" 'Start-AmisAdCore' $CoreVM $started) }
     }
     $coreUser = "$CoreVM-admin"
@@ -976,8 +976,8 @@ function Sync-AmisAdDemoKey {
 }
 
 Export-ModuleMember -Function Invoke-AmisAdScript, Invoke-AmisAdStage, Invoke-AmisAdCleanup,
-    Test-AmisAdStorageAdmission,
-    Remove-InstallMedia, Set-EdgeMemory, Start-VMConfirmed, Start-AmisAdEdge, Get-AmisAdEdgeFailure, Write-AmisAdLabFailure, Save-AmisAdControlSnapshot,
+    Get-AmisAdStorageAdmission,
+    Remove-InstallMedia, Set-EdgeVMRam, Start-AmisAdVM, Start-AmisAdEdge, Get-AmisAdEdgeFailure, Write-AmisAdLabFailure, Save-AmisAdControlSnapshot,
     Save-AmisAdEdgeAddressEvidence, Remove-LegacyDemoKey,
     ConvertTo-AmisAdDemoPublicKey, Get-AmisAdKeyFingerprint, Get-AmisAdAuthorizeKeyCommand,
     Get-AmisAdEdgeLoginCommand, Sync-AmisAdDemoKey

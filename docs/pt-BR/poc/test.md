@@ -25,7 +25,7 @@ registros de correspondência nem de lista de candidatos. A mesma suíte verific
 que um runtime iniciado com `ADVERTISE_URL` se registra no resource-svc com um
 lease de 30 segundos e se registra novamente para renová-lo, que os casos de
 ciclo de vida, que não definem `ADVERTISE_URL`, recebem apenas envios de
-telemetria, e que os acréscimos ao ledger levam o token de gravação, enquanto a
+telemetria, e que os acréscimos levam o token de gravação do ledger, enquanto a
 telemetria não o leva.
 
 Execute `python3 test/http_shutdown_contracts.py -v` para as
@@ -61,7 +61,7 @@ rustup run stable-x86_64-pc-windows-gnu python test/http_shutdown_contracts.py -
 Para verificar a recuperação persistente, inicialize um **banco de dados PostgreSQL vazio e descartável**
 com `db/schema.sql`, defina `AMISAD_TEST_DATABASE_URL` com sua URL de conexão e execute
 `python3 test/service_contracts.py DurableContracts -v`. Essa suíte explícita grava
-ofertas, instruções, pedidos, reembolsos e uma política de jurisdição de teste e
+ofertas, instruções, pedidos, reembolsos e uma política de alocação de teste e
 depois reinicia os serviços.
 O caso de uma política armazenada cujas regiões não podem ser lidas grava essa
 linha com `psql`, porque a API a recusa; sem `psql` no PATH, esse caso é pulado,
@@ -84,7 +84,7 @@ os arquivos de execução do Bazel nem a cadeia de ferramentas das imagens de co
 2. **Aponte o Yuruna para o AmisAd.** Na pasta `yuruna`:
 
    ```powershell
-   pwsh test/Test-Config.ps1
+   pwsh test/Test-RunnerConfig.ps1
    ```
 
    O comando cria `config/current/test.config.yml` a partir do modelo, com
@@ -137,19 +137,19 @@ os arquivos de execução do Bazel nem a cadeia de ferramentas das imagens de co
    a esse laboratório, e um endereço literal aqui ficaria desatualizado assim que o serviço fosse movido.
    Qualquer uma destas opções é suficiente:
 
-   - execute um neste hospedeiro: `test/service/Start-StashServiceVM.ps1`, na pasta `yuruna`;
+   - execute um neste hospedeiro: `test/service/Start-StashVM.ps1`, na pasta `yuruna`;
    - entre em um grupo que execute um -- o serviço se anuncia ao
      agregador do grupo e este hospedeiro obtém o endereço de volta (não há nada para
      configurar além do proxy de cache que este hospedeiro já usa);
    - informe-o: `$env:YURUNA_STASH_SERVICE_HOST = '<address>'` ou
-     `pwsh test/Initialize-Lab.ps1 -StashServiceHost '<address>'`, neste
+     `pwsh test/Initialize-AmisAdLab.ps1 -StashServiceHost '<address>'`, neste
      repositório.
 
    O preflight consulta `/healthz` em cada candidato antes de iniciar qualquer etapa demorada,
    publica o endereço que respondeu para o restante do ciclo e
    **interrompe a execução imediatamente** quando nenhum responde -- ele nunca adivinha um endereço.
 
-5. **Valide.** Execute `test/Test-Config.ps1` na pasta `yuruna`.
+5. **Valide.** Execute `test/Test-RunnerConfig.ps1` na pasta `yuruna`.
 
 <a id="the-automation-model"></a>
 
@@ -211,7 +211,7 @@ hipervisor como o usuário que fez a chamada, portanto não precisam de elevaç�
 o requisito aplicável ao hospedeiro detectado antes de acessar uma VM):
 
 ```powershell
-pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -NoConfigGate
+pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -SkipPreCycleConfigCheck
 ```
 
 `Invoke-AmisAdScenarioSuite.ps1` remove todas as VMs de laboratório amisad e as VMs `test-*` remanescentes
@@ -466,7 +466,7 @@ aplique `db/schema.sql` a um banco de dados PostgreSQL descartável, defina
 Esses testes criam registros e reiniciam seus próprios processos locais de serviço.
 
 `python3 test/build_contracts.py`, `python3 test/nats_installer_contracts.py` e
-`pwsh test/Test-AmisAdHostContract.ps1` usam caminhos descartáveis e comandos nativos substituídos por implementações de teste;
+`pwsh test/Invoke-AmisAdHostContractTest.ps1` usam caminhos descartáveis e comandos nativos substituídos por implementações de teste;
 eles não modificam o firewall do hospedeiro, não instalam serviços de sistema nem implantam VMs.
 Execute `python3 test/bash_contracts.py -v`, `python3 test/cluster_ready_contracts.py -v`,
 `python3 test/database_secret_contracts.py -v`, `python3 test/image_import_contracts.py -v`
@@ -506,7 +506,7 @@ descartável escolhido por `DATABASE_POLICY_URL` (nunca use um banco de laborat�
 Execute-o com uma conexão administrativa a um cluster PostgreSQL descartável e
 `PSQL` apontando para `psql` se ele estiver fora do PATH. Seu teste de regressão de provisionamento aplica
 `db/schema.sql` e o bloco real de concessões do script de banco de dados do convidado em uma transação revertida;
-depois, faz leituras e gravações de inventário e uma gravação de política de jurisdição
+depois, faz leituras e gravações de inventário e uma gravação de política de alocação
 com o papel `amisad`, sem privilégios de superusuário,
 e verifica se UPDATE/DELETE do ledger continuam proibidos. Execute essa
 verificação isoladamente com:
@@ -516,7 +516,7 @@ python3 test/database_policy_contracts.py DatabasePolicy.test_provisioned_invent
 ```
 
 A SPA oferece recuperação de rotas desconhecidas em inglês, português, chinês e
-hebraico. As traduções são rascunhos de máquina com hashes da fonte em
+hebraico. As traduções automáticas aguardam revisão e incluem hashes da fonte em
 `messages.provenance.json`; `python3 test/check_messages.py` verifica a completude,
 as chaves não usadas e a desatualização. `node test/low_browser_contracts.cjs` testa a SPA compilada
 no Chrome pelo protocolo DevTools, apenas com módulos nativos do Node; `CHROME_PATH` seleciona o navegador.

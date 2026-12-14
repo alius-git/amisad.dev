@@ -13,11 +13,11 @@ Maya (The Buyer): Uses the AmisAd/buyer application. Focused entirely on persona
 
 Elena (The Seller): Uses the AmisAd/seller application. Responsible for defining products or services, managing inventory, tracking orders, and monitoring provisioning or payment statuses.
 
-Tom (The Telco Administrator): Uses the AmisAd/resource application. Manages network infrastructure, handles the dynamic allocation of network slices, and resolves systemic incidents.
+Tom (The Carrier Administrator): Uses the AmisAd/resource application. Manages network infrastructure, handles the dynamic allocation of network slices, and resolves systemic incidents.
 
 Marcel (The Ad Agency Administrator): Uses the AmisAd/ads application in campaign administration mode to manage budgets, target demographics, and run campaigns.
 
-Creative Partner (The Content Creator): Uses the AmisAd/ads application to produce creative assets (art, video, copy) for sellers. Functions as a "seller of advertising services" by tracking creative demands and performance.
+Kai (The Creator): Uses the AmisAd/ads application to produce creative assets (art, video, copy) for sellers. Functions as a "seller of advertising services" by tracking creative demands and performance.
 
 Note: Evaluate the end-to-end system and add any missing baseline personas (e.g., platform operators, auditors, or data analysts) necessary to complete the operational cycle.
 
@@ -44,8 +44,8 @@ Move the existing files into the `plan/` directory and expand them to include th
 
 * **Add New Personas:**
 * *Alex (The Integration Partner):* Third-party developers or enterprise IT teams connecting external ERPs, inventories, or CRM systems via APIs.
-* *Sam (The Support Agent):* Zero-knowledge mediation agent handling billing anomalies or delivery disputes without violating buyer privacy thresholds.
-* *Pat (The Buyer-Side Delegate):* An authorized guardian, assistant, or corporate proxy executing procurement or managing "needs and wants" on behalf of Maya.
+* *Sam (The Support Agent):* Zero-knowledge mediation agent handling billing anomalies or delivery disputes without violating buyer anonymity thresholds.
+* *Pat (The Delegate):* An authorized guardian, assistant, or corporate proxy executing procurement or managing "needs and wants" on behalf of Maya.
 * **Update the Applications:** Ensure `applications.md` and its multi-tenant, shared foundation definitions (Private Matching Fabric, Consent Ledger, etc.) are updated to explicitly support the workflows, API surfaces, and privacy constraints required by these new personas. Update the workflow alignment matrices accordingly.
 
 #### 2. Create the Verification Framework (`plan/scenarios.md`)
@@ -118,7 +118,7 @@ Layout (yuruna-project convention; update design.md section 6 to match, and note
                                                 #  ads-svc, insights-svc, platform-svc, audit-svc,
                                                 #  connect-svc, fabric-coordinator, identity-mock,
                                                 #  ledger-svc
-      edge/slice-runtime/                       # Rust slice runtime
+      edge/slice-runtime/                       # Rust edge runtime
       apps/buyer-flutter/                       # Flutter placeholder app
       apps/web-spa/                             # React+TS+Vite shell, 6 role-module routes
       art/                                      # brand assets copied from amisad.com:
@@ -164,7 +164,7 @@ seq-001.md (message flow), plan/design.md (contracts and foundations).
 
 - fabric-coordinator: accept an encrypted need envelope, get a placement from resource-svc, dispatch envelope + qualifying offers to slice-runtime on the edge VM, relay match results and pseudonymous order status.
 - resource-svc: minimal allocation API (register edge endpoints per region, answer placement requests, record slice lifecycle telemetry).
-- slice-runtime: per-match ephemeral environment -- evaluate constraints against offers, honor both auto-close policies, emit match record + settlement\ instruction, write created->attested->executed->destroyed to the attestation ledger, destroy itself; keep an egress log proving no need/identity leaves.
+- slice-runtime: per-match ephemeral environment -- evaluate constraints against offers, honor both auto-close policies, emit match record + settlement\ instruction, write created->attested->executed->destroyed to the attestation log, destroy itself; keep an egress log proving no need/identity leaves.
 - seller-svc: catalog with standing auto-close deals; order state machine matched->committed->provisioning->fulfilled->settled with events on NATS.
 - ledger-svc: real hash-chained appends (attestation + settlement four-way split), read APIs, and chain-head verification.
 - identity-mock: tokens for the buyer and seller actors in this flow.

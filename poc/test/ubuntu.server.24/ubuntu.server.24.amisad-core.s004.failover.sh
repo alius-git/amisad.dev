@@ -77,7 +77,7 @@ echo "$RESP" | python3 -c "
 import sys, json
 p = json.load(sys.stdin)
 assert p['region'] == 'region-a', p  # sovereignty excludes the roomier region
-print('ASSERT jurisdiction policy pins region-a OK')
+print('ASSERT allocation policy pins region-a OK')
 "
 
 echo "== seed Elena's offer =="

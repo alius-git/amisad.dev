@@ -151,7 +151,7 @@ GRANT SELECT, INSERT ON ledger.consent_ledger, ledger.settlement_ledger, ledger.
 -- Instructions are working state: confirmed flips true once.
 GRANT SELECT, INSERT, UPDATE ON ledger.settlement_instructions TO amisad;
 GRANT SELECT, INSERT, UPDATE ON seller.offers, seller.orders, seller.inventory TO amisad;
--- Jurisdiction policies are replaced in place when the operator sets them again.
+-- Allocation policies are replaced in place when the operator sets them again.
 GRANT SELECT, INSERT, UPDATE ON resource.allocation_policies TO amisad;
 SQL
 

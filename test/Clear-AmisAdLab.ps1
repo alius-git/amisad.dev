@@ -20,7 +20,7 @@
 .SYNOPSIS
     Tear down the AmisAd POC lab to a known-clean host: remove every amisad-*
     VM (and its storage), then sweep orphaned VM files. Runs on any Yuruna
-    host type (Hyper-V, KVM, UTM).
+    host platform (Hyper-V, KVM, UTM).
 .DESCRIPTION
     See https://yuruna.link/42010605-00b0.
 .PARAMETER YurunaRoot
@@ -28,11 +28,11 @@
     The runner exports YURUNA_ROOT for in-cycle discovery. See
     Resolve-YurunaRoot for the rest of the discovery order.
 .EXAMPLE
-    pwsh test/Clear-Lab.ps1
+    pwsh test/Clear-AmisAdLab.ps1
 .EXAMPLE
     # Only needed for a checkout somewhere discovery would not look;
     # $HOME/git/yuruna is already the conventional fallback.
-    pwsh test/Clear-Lab.ps1 -YurunaRoot /srv/lab/yuruna-checkout
+    pwsh test/Clear-AmisAdLab.ps1 -YurunaRoot /srv/lab/yuruna-checkout
 #>
 
 [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Low')]
@@ -45,15 +45,15 @@ Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot 'Import-AmisAdHostHelper.ps1')
 
 $YurunaRoot = Resolve-YurunaRoot -Explicit $YurunaRoot
-$HostType   = Initialize-AmisAdHost -YurunaRoot $YurunaRoot
-Write-Information -MessageData "Lab teardown on '$HostType' (framework: $YurunaRoot)." -InformationAction Continue
+$HostPlatform   = Initialize-AmisAdHost -YurunaRoot $YurunaRoot
+Write-Information -MessageData "Lab teardown on '$HostPlatform' (framework: $YurunaRoot)." -InformationAction Continue
 
 # --- REGION: Validate host requirements
 # Fail fast on a host that cannot drive its own hypervisor (Administrator on
 # Hyper-V, virsh + /dev/kvm on KVM, utmctl + UTM.app on macOS). Without this
 # gate the sweep dies inside the hypervisor with its own raw
 # message, which names the computer but not the fix.
-if (-not (Test-HostRequirement -HostType $HostType)) { exit 1 }
+if (-not (Test-HostRequirement -HostPlatform $HostPlatform)) { exit 1 }
 
 # Every lab VM is named amisad-<role> (amisad-build, amisad-core,
 # amisad-edge-a/b, and the amisad-core-k8s intermediate), so one prefix
@@ -74,7 +74,7 @@ if (-not $env:YURUNA_CYCLE_CONTEXT) {
     }
 }
 
-Stop-LabConsole -HostType $HostType
+Stop-LabConsole -HostPlatform $HostPlatform
 
 # --- REGION: Clean start
 # Remove-TestVM.ps1 already force-stops and removes each matching VM

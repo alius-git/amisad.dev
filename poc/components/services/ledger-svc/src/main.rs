@@ -1,8 +1,8 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 4238dc2e-792d-4d01-969d-282498b9bd5e
-// AmisAd POC ledger-svc: append-only hash-chained attestation, settlement,
-// and consent ledgers with read APIs and chain verification. Consent entries
+// AmisAd POC ledger-svc: append-only hash-chained attestation log,
+// settlement and consent ledgers with read APIs and chain verification. Consent entries
 // (grant_type participation | contribution, action grant | revoke, keyed by
 // a buyer pseudonym) fold newest-wins into a per-subject state;
 // the chain is the immutable history s003.silence asserts. With
@@ -16,7 +16,7 @@
 // The chain stays plain, unkeyed SHA-256, so audit-svc recomputes it with
 // read access alone and holds no ledger secret. A chain that verifies shows
 // that no row changed after it was written, not who wrote it. Authorship comes
-// from two credentials the deploy step makes for each build: the write token
+// from two credentials the deploy step makes for each build: the ledger write token
 // every POST must carry as `Authorization: Bearer <LEDGER_WRITE_TOKEN>`, and
 // the password of the application database role that stores the rows. Reads
 // stay open. Without a token (unit tests, hand runs) appends are open to any caller, and
@@ -97,7 +97,7 @@ impl Chain {
     }
 }
 
-struct Instruction {
+struct SettlementInstruction {
     match_id: String,
     value_cents: i64,
     splits: Vec<(String, i64)>,
@@ -108,10 +108,10 @@ struct State {
     attestation: Chain,
     settlement: Chain,
     consent: Chain,
-    instructions: Vec<Instruction>,
+    instructions: Vec<SettlementInstruction>,
     db: Option<Client>,
     /// LEDGER_WRITE_TOKEN; None leaves appends open.
-    write_token: Option<String>,
+    ledger_write_token: Option<String>,
 }
 
 // The grant types that share the consent chain and fold the same grant/revoke
@@ -169,7 +169,7 @@ fn load_chain(db: &mut Client, table: &str) -> Chain {
     chain
 }
 
-fn load_instructions(db: &mut Client) -> Vec<Instruction> {
+fn load_instructions(db: &mut Client) -> Vec<SettlementInstruction> {
     let rows = db
         .query(
             "SELECT match_id, value_cents, splits, confirmed FROM ledger.settlement_instructions",
@@ -194,7 +194,7 @@ fn load_instructions(db: &mut Client) -> Vec<Instruction> {
                     )
                 })
                 .collect();
-            Instruction {
+            SettlementInstruction {
                 match_id: row.get(0),
                 value_cents: row.get(1),
                 splits,
@@ -226,7 +226,7 @@ const PARTIES: [&str; 4] = ["seller_cents", "network_cents", "platform_cents", "
 const AD_PARTNER_CREDIT_PARTIES: [&str; 5] =
     ["seller_cents", "network_cents", "platform_cents", "agency_cents", "creator_cents"];
 
-fn parse_instruction(body: &json::Json) -> Result<Instruction, String> {
+fn parse_instruction(body: &json::Json) -> Result<SettlementInstruction, String> {
     let match_id = body
         .str_of("match_id")
         .ok_or("match_id required")?
@@ -253,7 +253,7 @@ fn parse_instruction(body: &json::Json) -> Result<Instruction, String> {
     if total != value_cents {
         return Err(format!("splits sum {total} != value_cents {value_cents}"));
     }
-    Ok(Instruction {
+    Ok(SettlementInstruction {
         match_id,
         value_cents,
         splits,
@@ -263,7 +263,7 @@ fn parse_instruction(body: &json::Json) -> Result<Instruction, String> {
 
 fn handle(state: &mut State, req: &Request) -> Response {
     if req.method == "POST" {
-        if let Some(token) = state.write_token.as_deref() {
+        if let Some(token) = state.ledger_write_token.as_deref() {
             if !bearer_matches(token, req.header("authorization")) {
                 return Response::problem(401, "write_token_required");
             }
@@ -659,8 +659,8 @@ fn main() -> std::io::Result<()> {
         ),
         None => (Chain::default(), Chain::default(), Chain::default(), Vec::new()),
     };
-    let write_token = std::env::var("LEDGER_WRITE_TOKEN").ok().filter(|token| !token.is_empty());
-    if write_token.is_none() {
+    let ledger_write_token = std::env::var("LEDGER_WRITE_TOKEN").ok().filter(|token| !token.is_empty());
+    if ledger_write_token.is_none() {
         eprintln!("ledger-svc: LEDGER_WRITE_TOKEN is not set; appends are open to any caller");
     }
     serve_app(
@@ -674,7 +674,7 @@ fn main() -> std::io::Result<()> {
             consent,
             instructions,
             db,
-            write_token,
+            ledger_write_token,
         },
         handle,
     )
@@ -780,7 +780,7 @@ mod tests {
             consent: Chain::default(),
             instructions: Vec::new(),
             db: None,
-            write_token: None,
+            ledger_write_token: None,
         };
         let inst = json::parse(
             "{\"match_id\":\"m1\",\"value_cents\":12000,\"splits\":{\"seller_cents\":10800,\"network_cents\":600,\"platform_cents\":600,\"ads_cents\":0}}",
@@ -805,14 +805,14 @@ mod tests {
         assert!(state.settlement.verify());
     }
 
-    fn empty_state(write_token: Option<&str>) -> State {
+    fn empty_state(ledger_write_token: Option<&str>) -> State {
         State {
             attestation: Chain::default(),
             settlement: Chain::default(),
             consent: Chain::default(),
             instructions: Vec::new(),
             db: None,
-            write_token: write_token.map(str::to_string),
+            ledger_write_token: ledger_write_token.map(str::to_string),
         }
     }
 

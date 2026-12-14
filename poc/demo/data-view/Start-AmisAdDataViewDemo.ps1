@@ -64,9 +64,9 @@ $vmNames = 'amisad-core', 'amisad-edge-a', 'amisad-edge-b'
 # VM IP resolution: explicit param -> the host driver's guest report -> the
 # host service's IP address file (the edges' boot-time IP reporter posts
 # <hostname>.ip.txt there).
-if (-not $CoreIP) { $CoreIP = Resolve-VMIP -Name 'amisad-core' -YurunaRoot $YurunaRoot }
-if (-not $EdgeAIP) { $EdgeAIP = Resolve-VMIP -Name 'amisad-edge-a' -YurunaRoot $YurunaRoot }
-if (-not $EdgeBIP) { $EdgeBIP = Resolve-VMIP -Name 'amisad-edge-b' -YurunaRoot $YurunaRoot }
+if (-not $CoreIP) { $CoreIP = Resolve-DemoVMIP -Name 'amisad-core' -YurunaRoot $YurunaRoot }
+if (-not $EdgeAIP) { $EdgeAIP = Resolve-DemoVMIP -Name 'amisad-edge-a' -YurunaRoot $YurunaRoot }
+if (-not $EdgeBIP) { $EdgeBIP = Resolve-DemoVMIP -Name 'amisad-edge-b' -YurunaRoot $YurunaRoot }
 
 # Power state comes from the host driver contract, which reports the same four
 # values (absent/stopped/running/unknown) on KVM, Hyper-V and UTM - so the VM
@@ -94,12 +94,12 @@ function Get-VMReport {
     return $script:vmCache
 }
 
-# --- REGION: Get-SubjectHash
+# --- REGION: Get-ActorPseudonym
 # The coordinator derives a buyer's pseudonymous subject as
 # sha256("<actor>|<class>|subject") truncated to 16 hex chars. Computing it
 # here rather than in the browser keeps the Data window working over plain http
 # on a LAN address, where WebCrypto is unavailable outside a secure context.
-function Get-SubjectHash([string]$Actor) {
+function Get-ActorPseudonym([string]$Actor) {
     $sha = [System.Security.Cryptography.SHA256]::Create()
     try {
         $bytes = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes("$Actor|person|subject"))
@@ -129,13 +129,13 @@ $mime = @{
 }
 # A connection gets 3 s of its own, which tells an address that answers
 # nothing apart from a slow reply. Every request's deadline is its own token in
-# Invoke-Proxy, so the client itself never times out: a timeout in a failure
+# Invoke-DemoProxyRequest, so the client itself never times out: a timeout in a failure
 # can then only be the connect timeout.
 $proxyHandler = [System.Net.Http.SocketsHttpHandler]::new()
 $proxyHandler.ConnectTimeout = [TimeSpan]::FromSeconds(3)
 $http = [System.Net.Http.HttpClient]::new($proxyHandler)
 $http.Timeout = [System.Threading.Timeout]::InfiniteTimeSpan
-# VM address -> the time (UTC) before which Invoke-Proxy answers 502 for it
+# VM address -> the time (UTC) before which Invoke-DemoProxyRequest answers 502 for it
 # without dialing.
 $proxyDownUntil = @{}
 
@@ -146,16 +146,16 @@ function Read-RequestBody($Request) {
     try { return $reader.ReadToEnd() } finally { $reader.Dispose() }
 }
 
-# --- REGION: Invoke-Proxy
+# --- REGION: Invoke-DemoProxyRequest
 # Forward one browser request to a lab endpoint, body and method intact, and
 # relay the upstream status and body verbatim, non-2xx included.
 # See poc/demo/data-view/README.md, "How it works".
-function Invoke-Proxy($Request, $Response, [string]$TargetBase, [string]$Rest) {
+function Invoke-DemoProxyRequest($Request, $Response, [string]$TargetBase, [string]$Rest) {
     $uri = $TargetBase + $Rest + $Request.Url.Query
     $vm = ([Uri]$TargetBase).Host
     $quietUntil = $proxyDownUntil[$vm]
     if ($quietUntil -and $quietUntil -gt [DateTime]::UtcNow) {
-        Write-Json -Response $Response -Status 502 -Object @{
+        Write-DemoJsonResponse -Response $Response -Status 502 -Object @{
             error = "$vm did not answer a connection attempt; asking again after $($quietUntil.ToLocalTime().ToString('HH:mm:ss'))"
             target = $uri
         }
@@ -177,7 +177,7 @@ function Invoke-Proxy($Request, $Response, [string]$TargetBase, [string]$Rest) {
         $ct = if ($up.Content.Headers.ContentType) { $up.Content.Headers.ContentType.ToString() } else { 'application/json' }
         $Response.Headers['Cache-Control'] = 'no-store'
         $bytes = [Text.Encoding]::UTF8.GetBytes($text)
-        Write-Body -Response $Response -Status ([int]$up.StatusCode) -Bytes $bytes -ContentType $ct
+        Write-DemoResponse -Response $Response -Status ([int]$up.StatusCode) -Bytes $bytes -ContentType $ct
     } catch {
         for ($cause = $_.Exception; $cause; $cause = $cause.InnerException) {
             if ($cause -is [TimeoutException] -or ($cause -is [System.Net.Sockets.SocketException] -and
@@ -186,7 +186,7 @@ function Invoke-Proxy($Request, $Response, [string]$TargetBase, [string]$Rest) {
                 break
             }
         }
-        Write-Json -Response $Response -Status 502 -Object @{ error = $_.Exception.Message; target = $uri }
+        Write-DemoJsonResponse -Response $Response -Status 502 -Object @{ error = $_.Exception.Message; target = $uri }
     } finally {
         if ($cts) { $cts.Dispose() }
         if ($up) { $up.Dispose() }
@@ -194,10 +194,10 @@ function Invoke-Proxy($Request, $Response, [string]$TargetBase, [string]$Rest) {
     }
 }
 
-# --- REGION: Send-StaticFile
+# --- REGION: Send-DemoStaticFile
 # '' serves the Actions window and '/data' the Data window; both are ordinary
 # files under ui/, so everything else resolves as a normal static path.
-function Send-StaticFile($Response, [string]$UrlPath) {
+function Send-DemoStaticFile($Response, [string]$UrlPath) {
     $rel = $UrlPath.TrimStart('/')
     if ($rel -eq '') { $rel = 'ui/actions.html' }
     elseif ($rel -eq 'data') { $rel = 'ui/data.html' }
@@ -212,12 +212,12 @@ function Send-StaticFile($Response, [string]$UrlPath) {
         [IO.Path]::DirectorySeparatorChar
     if (-not $full.StartsWith($inside, [StringComparison]::OrdinalIgnoreCase) -or
         -not (Test-Path -LiteralPath $full -PathType Leaf)) {
-        Write-Json -Response $Response -Status 404 -Object @{ error = "not found: $UrlPath" }
+        Write-DemoJsonResponse -Response $Response -Status 404 -Object @{ error = "not found: $UrlPath" }
         return
     }
     $ext = [IO.Path]::GetExtension($full).ToLowerInvariant()
     $type = if ($mime.Contains($ext)) { $mime[$ext] } else { 'application/octet-stream' }
-    Write-Body -Response $Response -Status 200 -Bytes ([IO.File]::ReadAllBytes($full)) -ContentType $type
+    Write-DemoResponse -Response $Response -Status 200 -Bytes ([IO.File]::ReadAllBytes($full)) -ContentType $type
 }
 
 $servesNetwork = $BindAddress -ne 'localhost'
@@ -229,12 +229,12 @@ $listener = New-DemoListener -Port $Port -BindAddress $BindAddress
 # Lead with the address someone can actually type on another machine: a
 # localhost URL is unusable on a projector or read out to a person holding a
 # tablet.
-$hostIP = if ($servesNetwork) { Get-DemoHostIP } else { 'localhost' }
+$hostIP = if ($servesNetwork) { Get-DemoHostAddress } else { 'localhost' }
 $base = "http://${hostIP}:$Port"
 Write-Information 'AmisAd data-view demo' -InformationAction Continue
 Write-Information "  actions: $base/     data: $base/data     slides: $base/slides.html" -InformationAction Continue
 if ($servesNetwork) {
-    $others = @(Get-DemoHostIPList | Where-Object { $_ -ne $hostIP })
+    $others = @(Get-DemoHostIPv4Address | Where-Object { $_ -ne $hostIP })
     if ($others) {
         Write-Information "  also on: $(($others | ForEach-Object { "http://${_}:$Port/" }) -join '  ')" -InformationAction Continue
     }
@@ -276,24 +276,24 @@ try {
         try {
             $path = $req.Url.AbsolutePath
             if (-not (Test-DemoRequestHost -Request $req -BindAddress $BindAddress)) {
-                Write-Json -Response $res -Status 421 -Object @{ error = 'this demo answers only to its own host names' }
+                Write-DemoJsonResponse -Response $res -Status 421 -Object @{ error = 'this demo answers only to its own host names' }
             } elseif ($req.HttpMethod -notin @('GET', 'HEAD') -and -not (Test-DemoSameOrigin -Request $req)) {
-                Write-Json -Response $res -Status 403 -Object @{ error = 'a page from another origin cannot change demo state' }
+                Write-DemoJsonResponse -Response $res -Status 403 -Object @{ error = 'a page from another origin cannot change demo state' }
             } elseif ($path -eq '/api/personas') {
-                if ($SharePersonaPasswords -or (Test-LoopbackClient $req)) {
-                    Write-Json -Response $res -Status 200 -Object (Get-PersonaSecret -YurunaRoot $YurunaRoot -Usernames $personaUsers)
+                if ($SharePersonaPasswords -or (Test-DemoLoopbackClient $req)) {
+                    Write-DemoJsonResponse -Response $res -Status 200 -Object (Get-DemoPersonaSecret -YurunaRoot $YurunaRoot -Usernames $personaUsers)
                 } else {
-                    Write-Json -Response $res -Status 200 -Object @($personaUsers | ForEach-Object {
+                    Write-DemoJsonResponse -Response $res -Status 200 -Object @($personaUsers | ForEach-Object {
                         [ordered]@{ username = $_; password = '<withheld: remote viewer>' } })
                 }
             } elseif ($path -eq '/api/topology') {
-                Write-Json -Response $res -Status 200 -Object ([ordered]@{ core = $CoreIP; edgeA = $EdgeAIP; edgeB = $EdgeBIP })
+                Write-DemoJsonResponse -Response $res -Status 200 -Object ([ordered]@{ core = $CoreIP; edgeA = $EdgeAIP; edgeB = $EdgeBIP })
             } elseif ($path -eq '/api/vms') {
-                Write-Json -Response $res -Status 200 -Object (Get-VMReport)
+                Write-DemoJsonResponse -Response $res -Status 200 -Object (Get-VMReport)
             } elseif ($path -eq '/api/subjects') {
-                Write-Json -Response $res -Status 200 -Object ([ordered]@{ maya = (Get-SubjectHash 'maya'); pat = (Get-SubjectHash 'pat') })
+                Write-DemoJsonResponse -Response $res -Status 200 -Object ([ordered]@{ maya = (Get-ActorPseudonym 'maya'); pat = (Get-ActorPseudonym 'pat') })
             } elseif ($path -eq '/api/journal/reset' -and $req.HttpMethod -ne 'POST') {
-                Write-Json -Response $res -Status 405 -Object @{ error = 'reset the journal with POST' }
+                Write-DemoJsonResponse -Response $res -Status 405 -Object @{ error = 'reset the journal with POST' }
             } elseif ($path -eq '/api/journal/reset') {
                 # The sequence keeps climbing so a client that missed the reset
                 # still sees its cursor overtaken rather than silently reused.
@@ -305,48 +305,48 @@ try {
                     ts   = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
                 }
                 $script:journal.Add([pscustomobject]$entry)
-                Write-Json -Response $res -Status 200 -Object @{ ok = $true; seq = $seq }
+                Write-DemoJsonResponse -Response $res -Status 200 -Object @{ ok = $true; seq = $seq }
             } elseif ($path -eq '/api/journal') {
                 if ($req.HttpMethod -eq 'POST') {
                     $raw = Read-RequestBody $req
                     $obj = $null
                     try { $obj = $raw | ConvertFrom-Json } catch { $obj = $null }
                     if ($null -eq $obj) {
-                        Write-Json -Response $res -Status 400 -Object @{ error = 'journal event must be a JSON object' }
+                        Write-DemoJsonResponse -Response $res -Status 400 -Object @{ error = 'journal event must be a JSON object' }
                     } else {
                         $seq = ++$script:journalSeq
                         $ts = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
                         $obj | Add-Member -NotePropertyName 'seq' -NotePropertyValue $seq -Force
                         $obj | Add-Member -NotePropertyName 'ts' -NotePropertyValue $ts -Force
                         $script:journal.Add($obj)
-                        Write-Json -Response $res -Status 201 -Object @{ seq = $seq; ts = $ts }
+                        Write-DemoJsonResponse -Response $res -Status 201 -Object @{ seq = $seq; ts = $ts }
                     }
                 } else {
                     $since = 0
                     $sinceRaw = $req.QueryString['since']
                     if ($sinceRaw) { [void][int]::TryParse($sinceRaw, [ref]$since) }
                     $events = @($script:journal | Where-Object { $_.seq -gt $since })
-                    Write-Json -Response $res -Status 200 -Depth 12 -Object ([ordered]@{ latest = $script:journalSeq; events = $events })
+                    Write-DemoJsonResponse -Response $res -Status 200 -Depth 12 -Object ([ordered]@{ latest = $script:journalSeq; events = $events })
                 }
             } elseif ($path -match '^/api/core/(3008[0-9])(/.*)$') {
                 # Only the ten service NodePorts the deploy step exposes; any other
                 # port of amisad-core (SSH, PostgreSQL, NATS monitoring) is not
                 # proxied: its path falls through to the static files, which answer 404.
-                if ($CoreIP) { Invoke-Proxy -Request $req -Response $res -TargetBase "http://${CoreIP}:$($Matches[1])" -Rest $Matches[2] }
-                else { Write-Json -Response $res -Status 503 -Object @{ error = 'amisad-core IP unresolved; restart with -CoreIP <ip>' } }
+                if ($CoreIP) { Invoke-DemoProxyRequest -Request $req -Response $res -TargetBase "http://${CoreIP}:$($Matches[1])" -Rest $Matches[2] }
+                else { Write-DemoJsonResponse -Response $res -Status 503 -Object @{ error = 'amisad-core IP unresolved; restart with -CoreIP <ip>' } }
             } elseif ($path -match '^/api/(edge-a|edge-b)(/.*)$') {
                 $ip = if ($Matches[1] -eq 'edge-a') { $EdgeAIP } else { $EdgeBIP }
-                if ($ip) { Invoke-Proxy -Request $req -Response $res -TargetBase "http://${ip}:8080" -Rest $Matches[2] }
-                else { Write-Json -Response $res -Status 503 -Object @{ error = "$($Matches[1]) IP unresolved; restart with -Edge$(($Matches[1][5]).ToString().ToUpper())IP <ip>" } }
+                if ($ip) { Invoke-DemoProxyRequest -Request $req -Response $res -TargetBase "http://${ip}:8080" -Rest $Matches[2] }
+                else { Write-DemoJsonResponse -Response $res -Status 503 -Object @{ error = "$($Matches[1]) IP unresolved; restart with -Edge$(($Matches[1][5]).ToString().ToUpper())IP <ip>" } }
             } else {
-                Send-StaticFile -Response $res -UrlPath $path
+                Send-DemoStaticFile -Response $res -UrlPath $path
             }
         } catch {
             # Best effort: a handler that already wrote (or closed) the response
             # stream makes this second write throw, and losing the 500 must not
             # take the listener loop down with it.
             $failure = $_.Exception.Message
-            try { Write-Json -Response $res -Status 500 -Object @{ error = $failure } }
+            try { Write-DemoJsonResponse -Response $res -Status 500 -Object @{ error = $failure } }
             catch { Write-Verbose "500 for $($req.Url.AbsolutePath) could not be sent: $($_.Exception.Message)" }
             Write-Warning "$($req.HttpMethod) $($req.Url.AbsolutePath) failed: $failure"
         }

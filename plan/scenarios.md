@@ -25,7 +25,7 @@ This document is the functional blueprint for the end-to-end automated system de
 
 1. Maya (verified subscriber, active participation consent) states a need in AmisAd/buyer: a wish-list gift, buyer budget, delivery city, delivery deadline -- and sets the closing policy to automatic.
 2. Elena's AmisAd/seller tenant holds a matching catalog item with a standing deal: price under Maya's cap, delivery range covering the target city, automatic closing enabled.
-3. The buyer application requests matching -> the Matching Fabric acquires a sealed slice from carrier capacity governed by Tom's allocation policies in AmisAd/resource; the environment is created, attested, and jurisdiction-checked.
+3. The buyer application requests matching -> the Matching Fabric acquires a match environment from carrier capacity governed by Tom's allocation policies in AmisAd/resource; the environment is created, attested, and jurisdiction-checked.
 4. Offers travel into the match environment; Maya's need does not leave it -> the match is computed; need and standing deal satisfy each other; both automatic closing policies permit closing.
 5. The match closes inside the environment -> a match record (with settlement instruction) exits; the environment is destroyed; its lifecycle is written to the attestation log.
 6. Elena's order board shows a new committed order (need context only, no buyer identity) -> she ships; order state advances matched -> committed -> provisioning -> fulfilled, mirrored to Maya's fulfillment tracking.
@@ -84,7 +84,7 @@ This document is the functional blueprint for the end-to-end automated system de
 
 ## s004.failover: The sovereign slice
 
-**Objective & Priority.** Validate the infrastructure story: slices allocate where sovereignty rules demand, an isolation fault destroys the environment rather than risking it, the match retries cleanly, and the incident escalates across party lines. **Priority: P1, ranked fourth** -- the P0 scenarios assume the fabric works; this proves it fails *safe*, which is what regulators and carriers actually buy.
+**Objective & Priority.** Validate the infrastructure story: the allocation policy determines placement, an isolation fault destroys the environment rather than risking it, the match retries cleanly, and the incident escalates across party lines. **Priority: P1, ranked fourth** -- the P0 scenarios assume the fabric works; this proves it fails *safe*, which is what regulators and carriers actually buy.
 
 **Cross-Refs:** *Personas:* Tom, Priya - *Applications:* AmisAd/resource, AmisAd/platform - *Foundations:* Matching Fabric, Settlement Ledger - *Sequence diagram:* [seq.s004.failover](design/seq.s004.failover.md)
 
@@ -113,7 +113,7 @@ This document is the functional blueprint for the end-to-end automated system de
 **Step-by-Step Sequence**
 
 1. Marcel, in AmisAd/ads campaign mode, consults the aggregate demand view (published by AmisAd/insights) and creates a campaign for Elena's summer collection: region, need category, budget, flight dates.
-2. Marcel issues a creative brief -> it appears in Kai's demand queue in creative studio; Kai accepts, produces the asset, and submits it through revision to approval.
+2. Marcel issues a creative brief -> it appears in Kai's briefs in creative studio; Kai accepts, produces the asset, and submits it through revision to approval.
 3. Marcel places the approved asset into the campaign -> campaign state becomes active; budget pacing begins.
 4. A seeded buyer (Maya) states a need in the campaign's category and region -> matching runs in a match environment; the campaign qualifies Elena's offer for boosted presentation; the creative asset travels **into** the environment and is rendered there, with the offer.
 5. Maya's shortlist shows Elena's offer carrying Kai's creative -> she accepts; the match closes; the environment is destroyed.

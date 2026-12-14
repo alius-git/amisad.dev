@@ -93,7 +93,7 @@ Beneath the applications sit four **shared platform foundations** -- the matchin
 
 **Core user-facing functionality**
 
-- **Carrier control plane** -- the edge registry, active sealed slices, and match-hosting health across regions.
+- **Carrier control plane** -- the edge registry, active match environments, and match-hosting health across regions.
 - **Allocation policy** -- where match environments may run, how much capacity each site commits, priorities under contention; allocation itself is automatic and ephemeral.
 - **Sovereignty boundary management** -- residency and processing rules expressed as enforced constraints: which matches may run where, by jurisdiction.
 - **Incident management** -- detection, diagnosis, and resolution of systemic faults: capacity exhaustion, isolation failures, latency degradation; escalation to platform operations when incidents cross party lines.
@@ -135,9 +135,9 @@ Beneath the applications sit four **shared platform foundations** -- the matchin
 **Architectural paradigms**
 
 - **Multi-tenant workspace with role-scoped modes** -- one platform, two coherent experiences, strict separation between agency tenants and creator accounts; the same marketplace mechanics that match buyers to sellers match creative demand to creative supply.
-- **Aggregate-only analytics** -- every report in the application is built from privacy-thresholded aggregates; there is no individual-level view to build.
+- **Aggregate-only analytics** -- every report in the application is built from aggregates above the anonymity threshold; there is no individual-level view to build.
 - **Privacy-preserving attribution** -- credit assignment computed inside the sealed matching fabric; only the credit outcome, never the underlying behavior, reaches the dashboard.
-- **Asset pipeline with versioning and review workflow** -- creative work as versioned artifacts moving through a brief -> draft -> review -> approved -> placed lifecycle; approved creative is delivered into sealed matching environments for rendering, so personalization happens where the need lives and nowhere else.
+- **Asset pipeline with versioning and review workflow** -- creative work as versioned artifacts moving through a brief -> draft -> review -> approved -> placed lifecycle; approved creative is delivered into match environments for rendering, so personalization happens where the need lives and nowhere else.
 
 ---
 
@@ -154,7 +154,7 @@ Beneath the applications sit four **shared platform foundations** -- the matchin
 
 **Architectural paradigms**
 
-- **Privacy-thresholded aggregation pipeline** -- all inputs arrive as aggregates from the sealed matching fabric; results are released only above anonymity thresholds, enforced in the pipeline rather than by analyst discipline.
+- **Aggregation with an anonymity threshold** -- all inputs arrive as aggregates from the sealed matching fabric; results are released only above anonymity thresholds, enforced in the pipeline rather than by analyst discipline.
 - **Streaming plus periodic aggregation** -- near-real-time demand signals for operational views, longer-window analysis for outlooks and trends.
 - **Publish-subscribe distribution** -- insights are products published into the seller and ads applications, versioned and dated, rather than ad-hoc queries against raw data (there is no raw data to query).
 
@@ -187,7 +187,7 @@ Beneath the applications sit four **shared platform foundations** -- the matchin
 - **Zero-knowledge case handling** -- mediation from order states, timestamps, settlement entries, and delivery confirmations; buyer identity and need content are structurally absent from the toolset.
 - **Consented-disclosure requests** -- when metadata cannot resolve a case: a request to the data owner, minimal in scope, time-boxed, immutably logged, delivering only what was granted and expiring automatically.
 - **Settlement adjustment proposals** -- refunds, compensating entries, and released holds drafted in the case and executed on the settlement ledger, visible to both parties.
-- **Resolution records** -- outcome, rationale, and evidence trail for every closed case; escalation of policy questions to operations mode.
+- **Resolution records** -- outcome, rationale, and evidence trail for every closed case; escalation of policy questions to operations console.
 
 **Architectural paradigms**
 
@@ -205,7 +205,7 @@ Beneath the applications sit four **shared platform foundations** -- the matchin
 
 **Core user-facing functionality**
 
-- **Attestation ledger access** -- read-only, tamper-evident evidence of every match environment's lifecycle: created, attested, executed, destroyed.
+- **Attestation log access** -- read-only, tamper-evident evidence of every match environment's lifecycle: created, attested, executed, destroyed.
 - **Residency verification** -- evidence that each match ran inside the jurisdiction its rules required.
 - **Consent audit** -- verification that participation was informed, current, and revocable -- and that revocation was honored. Covers all three grant types: participation consent, delegation mandates, and mediation disclosure grants.
 - **Certification runs** -- recurring, structured compliance assessments producing findings and certificates.
@@ -250,7 +250,7 @@ Four capabilities sit beneath the applications: system components, not user-faci
 <a id="private-matching-fabric"></a>
 
 ### Matching Fabric
-The sealed execution environments where a buyer's need meets sellers' offers. Environments are **ephemeral** (created per match, destroyed on completion), **attested** (their isolation is provable, feeding the audit evidence log), and **located by sovereignty rules** (on the buyer's device or at the network edge within jurisdiction). Offers and creative travel in; match results, settlement records, and threshold-protected aggregates travel out; the need itself never does. For delegated needs, the fabric enforces the mandate at match time -- category scope, per-item limit, closing authority -- and stamps the match record with delegate attribution (actor, principal, mandate) for settlement and audit. Hosted on carrier infrastructure administered through AmisAd/resource.
+The sealed execution environments where a buyer's need meets sellers' offers. Environments are **ephemeral** (created per match, destroyed on completion), **attested** (their isolation is provable, feeding the audit evidence log), and **placed by the allocation policy** (on the buyer's device or at the network edge within jurisdiction). Offers and creative travel in; match results, settlement records, and threshold-protected aggregates travel out; the need itself never does. For delegated needs, the fabric enforces the mandate at match time -- category scope, per-item limit, closing authority -- and stamps the match record with delegate attribution (actor, principal, mandate) for settlement and audit. Hosted on carrier infrastructure administered through AmisAd/resource.
 
 ### Identity & Verification
 Network-anchored proof that every participant is real -- without behavioral profiling. Four actor classes: **people** (subscriber-anchored: a carrier knows a real subscriber from a fake better than any browser), **organizations** (sellers, agencies, carriers -- business verification at onboarding), **delegates** (verified people bound to a principal through a mandate), and **workloads** (integration connectors -- non-human credentials, scoped and rotated, attributable to a verified partner). Surfaced through AmisAd/platform onboarding and AmisAd/connect credentialing; consumed by every application.
@@ -292,13 +292,13 @@ Every persona workflow from [personas.md](personas.md) traced to the capability 
 | Marcel places spend where demand lives | AmisAd/ads -- aggregate demand views from AmisAd/insights |
 | Marcel claims credit for every match | AmisAd/ads -- attribution reporting (Settlement Ledger) |
 | Marcel commissions creative | AmisAd/ads -- creative pipeline (campaign mode -> studio mode) |
-| Kai tracks incoming creative demand | AmisAd/ads -- demand queue (creative studio) |
+| Kai tracks incoming creative demand | AmisAd/ads -- briefs (creative studio) |
 | Kai delivers and revises assets | AmisAd/ads -- production workspace |
 | Kai proves the work performed | AmisAd/ads -- Attribution (aggregate-only) |
 | Priya verifies a new seller, partner, or delegate | AmisAd/platform -- participant registry, with Identity & Verification |
 | Priya oversees the four-way settlement split | AmisAd/platform -- settlement oversight |
 | Priya investigates a fraud pattern | AmisAd/platform -- trust and safety (metadata-only anomaly detection) |
-| Priya resolves an escalated cross-party dispute | AmisAd/platform -- dispute desk (operations mode) |
+| Priya resolves an escalated cross-party dispute | AmisAd/platform -- dispute desk (operations console) |
 | Ingrid verifies environments were sealed and destroyed | AmisAd/audit -- attestation log access |
 | Ingrid audits mandates and disclosure grants | AmisAd/audit -- consent audit (all three grant types) |
 | Ingrid certifies a jurisdiction | AmisAd/audit -- certification runs, regulator-facing reporting |

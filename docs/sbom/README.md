@@ -1,6 +1,8 @@
 <a id="42bc1378-0001"></a>
 
-# Software bill of materials
+<a id="software-bill-of-materials"></a>
+
+# SBOM
 
 The inventories separate AmisAd repository dependencies, host software, and
 guest software. Their shared formats and maintenance rules are documented at

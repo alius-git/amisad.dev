@@ -17,7 +17,7 @@ sequenceDiagram
     actor Elena
 
     Note over Maya,Elena: Seeded - Elena's catalog includes a dusty blue dress and a Thursday slot, a second seller is out of range or past deadline
-    Maya->>BuyerApp: State need - midi, sleeves, warm fabric, NOT dusty blue, fitting before Friday, manual closing
+    Maya->>BuyerApp: State need - midi, sleeves, warm fabric, NOT dusty blue, fitting before Friday, manual approval policy
     BuyerApp->>Coordinator: Sealed need envelope
     Coordinator->>SellerSvc: Fetch the jurisdiction's catalog
     SellerSvc-->>Coordinator: Candidate offers

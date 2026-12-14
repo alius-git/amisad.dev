@@ -60,9 +60,9 @@ if ($YurunaRoot) {
 # VM IP resolution: explicit param -> the host driver's guest report -> the
 # host service's IP address file (the edges' boot-time IP reporter posts
 # <hostname>.ip.txt there; see poc/usernames.md "Core->edge access").
-if (-not $CoreIP) { $CoreIP = Resolve-VMIP -Name 'amisad-core' -YurunaRoot $YurunaRoot }
-if (-not $EdgeAIP) { $EdgeAIP = Resolve-VMIP -Name 'amisad-edge-a' -YurunaRoot $YurunaRoot }
-if (-not $EdgeBIP) { $EdgeBIP = Resolve-VMIP -Name 'amisad-edge-b' -YurunaRoot $YurunaRoot }
+if (-not $CoreIP) { $CoreIP = Resolve-DemoVMIP -Name 'amisad-core' -YurunaRoot $YurunaRoot }
+if (-not $EdgeAIP) { $EdgeAIP = Resolve-DemoVMIP -Name 'amisad-edge-a' -YurunaRoot $YurunaRoot }
+if (-not $EdgeBIP) { $EdgeBIP = Resolve-DemoVMIP -Name 'amisad-edge-b' -YurunaRoot $YurunaRoot }
 
 # Persona passwords come from the same vault the deploy chain rendered into
 # chpasswd (poc/usernames.md). After a green end-to-end run every entry
@@ -82,11 +82,11 @@ $mime = @{
 $http = [System.Net.Http.HttpClient]::new()
 $http.Timeout = [TimeSpan]::FromSeconds(60)
 
-# --- REGION: Invoke-Proxy
+# --- REGION: Invoke-DemoProxyRequest
 # Forward one browser request to a lab endpoint, body and method intact,
 # and relay the upstream status + body verbatim (non-2xx included: refusal
 # statuses like 403/410 are demo evidence, not proxy errors).
-function Invoke-Proxy($Request, $Response, [string]$TargetBase, [string]$Rest) {
+function Invoke-DemoProxyRequest($Request, $Response, [string]$TargetBase, [string]$Rest) {
     $uri = $TargetBase + $Rest + $Request.Url.Query
     $msg = [System.Net.Http.HttpRequestMessage]::new(
         [System.Net.Http.HttpMethod]::new($Request.HttpMethod), $uri)
@@ -102,17 +102,17 @@ function Invoke-Proxy($Request, $Response, [string]$TargetBase, [string]$Rest) {
         $ct = if ($up.Content.Headers.ContentType) { $up.Content.Headers.ContentType.ToString() } else { 'application/json' }
         $Response.Headers['Cache-Control'] = 'no-store'
         $bytes = [Text.Encoding]::UTF8.GetBytes($text)
-        Write-Body -Response $Response -Status ([int]$up.StatusCode) -Bytes $bytes -ContentType $ct
+        Write-DemoResponse -Response $Response -Status ([int]$up.StatusCode) -Bytes $bytes -ContentType $ct
     } catch {
-        Write-Json -Response $Response -Status 502 -Object @{ error = $_.Exception.Message; target = $uri }
+        Write-DemoJsonResponse -Response $Response -Status 502 -Object @{ error = $_.Exception.Message; target = $uri }
     } finally {
         if ($up) { $up.Dispose() }
         $msg.Dispose()
     }
 }
 
-# --- REGION: Send-StaticFile
-function Send-StaticFile($Response, [string]$UrlPath) {
+# --- REGION: Send-DemoStaticFile
+function Send-DemoStaticFile($Response, [string]$UrlPath) {
     $rel = $UrlPath.TrimStart('/')
     if ($rel -eq '') { $rel = 'ui/index.html' }
     # common/ is the scenario script both demos run, beside this demo's folder.
@@ -126,12 +126,12 @@ function Send-StaticFile($Response, [string]$UrlPath) {
         [IO.Path]::DirectorySeparatorChar
     if (-not $full.StartsWith($inside, [StringComparison]::OrdinalIgnoreCase) -or
         -not (Test-Path -LiteralPath $full -PathType Leaf)) {
-        Write-Json -Response $Response -Status 404 -Object @{ error = "not found: $UrlPath" }
+        Write-DemoJsonResponse -Response $Response -Status 404 -Object @{ error = "not found: $UrlPath" }
         return
     }
     $ext = [IO.Path]::GetExtension($full).ToLowerInvariant()
     $type = if ($mime.Contains($ext)) { $mime[$ext] } else { 'application/octet-stream' }
-    Write-Body -Response $Response -Status 200 -Bytes ([IO.File]::ReadAllBytes($full)) -ContentType $type
+    Write-DemoResponse -Response $Response -Status 200 -Bytes ([IO.File]::ReadAllBytes($full)) -ContentType $type
 }
 
 $servesNetwork = $BindAddress -ne 'localhost'
@@ -143,12 +143,12 @@ $listener = New-DemoListener -Port $Port -BindAddress $BindAddress
 # Lead with the address someone can actually type on another machine: a
 # localhost URL is unusable on a projector or read out to a person holding a
 # tablet.
-$hostIP = if ($servesNetwork) { Get-DemoHostIP } else { 'localhost' }
+$hostIP = if ($servesNetwork) { Get-DemoHostAddress } else { 'localhost' }
 $base = "http://${hostIP}:$Port"
 Write-Information "AmisAd demo console (by act)" -InformationAction Continue
 Write-Information "  console: $base/     slides: $base/slides.html" -InformationAction Continue
 if ($servesNetwork) {
-    $others = @(Get-DemoHostIPList | Where-Object { $_ -ne $hostIP })
+    $others = @(Get-DemoHostIPv4Address | Where-Object { $_ -ne $hostIP })
     if ($others) {
         Write-Information "  also on: $(($others | ForEach-Object { "http://${_}:$Port/" }) -join '  ')" -InformationAction Continue
     }
@@ -190,30 +190,30 @@ try {
         try {
             $path = $req.Url.AbsolutePath
             if (-not (Test-DemoRequestHost -Request $req -BindAddress $BindAddress)) {
-                Write-Json -Response $res -Status 421 -Object @{ error = 'this demo answers only to its own host names' }
+                Write-DemoJsonResponse -Response $res -Status 421 -Object @{ error = 'this demo answers only to its own host names' }
             } elseif ($req.HttpMethod -notin @('GET', 'HEAD') -and -not (Test-DemoSameOrigin -Request $req)) {
-                Write-Json -Response $res -Status 403 -Object @{ error = 'a page from another origin cannot change demo state' }
+                Write-DemoJsonResponse -Response $res -Status 403 -Object @{ error = 'a page from another origin cannot change demo state' }
             } elseif ($path -eq '/api/personas') {
-                if ($SharePersonaPasswords -or (Test-LoopbackClient $req)) {
-                    Write-Json -Response $res -Status 200 -Object (Get-PersonaSecret -YurunaRoot $YurunaRoot -Usernames $personaUsers)
+                if ($SharePersonaPasswords -or (Test-DemoLoopbackClient $req)) {
+                    Write-DemoJsonResponse -Response $res -Status 200 -Object (Get-DemoPersonaSecret -YurunaRoot $YurunaRoot -Usernames $personaUsers)
                 } else {
-                    Write-Json -Response $res -Status 200 -Object @($personaUsers | ForEach-Object {
+                    Write-DemoJsonResponse -Response $res -Status 200 -Object @($personaUsers | ForEach-Object {
                         [ordered]@{ username = $_; password = '<withheld: remote viewer>' } })
                 }
             } elseif ($path -eq '/api/topology') {
-                Write-Json -Response $res -Status 200 -Object ([ordered]@{ core = $CoreIP; edgeA = $EdgeAIP; edgeB = $EdgeBIP })
+                Write-DemoJsonResponse -Response $res -Status 200 -Object ([ordered]@{ core = $CoreIP; edgeA = $EdgeAIP; edgeB = $EdgeBIP })
             } elseif ($path -match '^/api/core/(3008[0-9])(/.*)$') {
                 # Only the ten service NodePorts the deploy step exposes; any other
                 # port of amisad-core (SSH, PostgreSQL, NATS monitoring) is not
                 # proxied: its path falls through to the static files, which answer 404.
-                if ($CoreIP) { Invoke-Proxy -Request $req -Response $res -TargetBase "http://${CoreIP}:$($Matches[1])" -Rest $Matches[2] }
-                else { Write-Json -Response $res -Status 503 -Object @{ error = 'amisad-core IP unresolved; restart with -CoreIP <ip>' } }
+                if ($CoreIP) { Invoke-DemoProxyRequest -Request $req -Response $res -TargetBase "http://${CoreIP}:$($Matches[1])" -Rest $Matches[2] }
+                else { Write-DemoJsonResponse -Response $res -Status 503 -Object @{ error = 'amisad-core IP unresolved; restart with -CoreIP <ip>' } }
             } elseif ($path -match '^/api/(edge-a|edge-b)(/.*)$') {
                 $ip = if ($Matches[1] -eq 'edge-a') { $EdgeAIP } else { $EdgeBIP }
-                if ($ip) { Invoke-Proxy -Request $req -Response $res -TargetBase "http://${ip}:8080" -Rest $Matches[2] }
-                else { Write-Json -Response $res -Status 503 -Object @{ error = "$($Matches[1]) IP unresolved; restart with -Edge$(($Matches[1][5]).ToString().ToUpper())IP <ip>" } }
+                if ($ip) { Invoke-DemoProxyRequest -Request $req -Response $res -TargetBase "http://${ip}:8080" -Rest $Matches[2] }
+                else { Write-DemoJsonResponse -Response $res -Status 503 -Object @{ error = "$($Matches[1]) IP unresolved; restart with -Edge$(($Matches[1][5]).ToString().ToUpper())IP <ip>" } }
             } else {
-                Send-StaticFile -Response $res -UrlPath $path
+                Send-DemoStaticFile -Response $res -UrlPath $path
             }
             Write-Information "$($req.HttpMethod) $path -> $($res.StatusCode)" -InformationAction Continue
         } catch {
@@ -221,7 +221,7 @@ try {
             # stream makes this second write throw, and losing the 500 must not
             # take the listener loop down with it.
             $failure = $_.Exception.Message
-            try { Write-Json -Response $res -Status 500 -Object @{ error = $failure } }
+            try { Write-DemoJsonResponse -Response $res -Status 500 -Object @{ error = $failure } }
             catch { Write-Verbose "500 for $($req.Url.AbsolutePath) could not be sent: $($_.Exception.Message)" }
             Write-Warning "$($req.HttpMethod) $($req.Url.AbsolutePath) failed: $failure"
         }

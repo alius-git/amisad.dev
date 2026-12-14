@@ -23,7 +23,7 @@ variables:
   # Stash-service VM the binaries are pulled from (yuruna-stash-service).
   # Discovered live at run time (Get-VMIP) instead of a hard-coded literal;
   # the guest .deploy.sh aborts before deploying if this resolves empty.
-  stashHost: "${ext:stash-service.ResolveHost(yuruna-stash-service)}"
+  stashHost: "${ext:stash-service.ResolveStashServiceAddress(yuruna-stash-service)}"
 
 # --- REGION: component
 component:

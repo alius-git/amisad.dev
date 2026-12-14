@@ -79,7 +79,7 @@ pela etapa de usuários da cadeia de implantação (ed25519, sem frase-senha;
 uma chave que já pode ser interpretada é mantida), e **a chave privada
 nunca sai dessa VM**. Quando ambas as bordas estão em execução, o controlador
 do laboratório (a etapa Authorize demo public key de
-`test/Initialize-Lab.ps1` e `poc/build/Invoke-AmisAdScenarioSuite.ps1`) lê a metade *pública* na VM do cluster
+`test/Initialize-AmisAdLab.ps1` e `poc/build/Invoke-AmisAdScenarioSuite.ps1`) lê a metade *pública* na VM do cluster
 e a grava no `authorized_keys` de cada borda, ambas as ações pelo canal
 SSH do executor -- o mesmo usado por todas as outras ações do hospedeiro
 para o convidado -- e então comprova o login a partir da VM do cluster. Cada borda
@@ -105,7 +105,7 @@ trafegam por essa rota.
 **Rotação (operador).** Um hospedeiro que executou uma versão anterior deste
 laboratório gerou o par em `test/status/handoff/` e fez os convidados
 baixarem ambas as metades pelo serviço do hospedeiro, portanto pode ter servido
-a chave privada para a LAN: trate-a como exposta. `Initialize-Lab.ps1`
+a chave privada para a LAN: trate-a como exposta. `Initialize-AmisAdLab.ps1`
 e `Invoke-AmisAdScenarioSuite.ps1` excluem `test/status/handoff/amisad-demo-key` e seu
 `.pub` quando os encontram e informam a exclusão; toda VM criada a partir
 de então confia em uma chave nova. Uma VM persistente criada antes ainda

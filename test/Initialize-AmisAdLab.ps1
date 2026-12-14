@@ -19,8 +19,8 @@
 <#
 .SYNOPSIS
     Build + start the AmisAd POC topology on a clean host (the "warm-up" half of
-    the end-to-end pass; Clear-Lab.ps1 is the teardown half that runs first).
-    Runs on any Yuruna host type (Hyper-V, KVM, UTM).
+    the end-to-end pass; Clear-AmisAdLab.ps1 is the teardown half that runs first).
+    Runs on any Yuruna host platform (Hyper-V, KVM, UTM).
 .DESCRIPTION
     See https://yuruna.link/42010605-00b3.
 .PARAMETER YurunaRoot
@@ -30,20 +30,20 @@
     Per-stage Debug-TestSequence logs. Defaults to a folder inside the running
     cycle so the logs travel with the cycle's other artifacts, and to
     <temp>/amisad-tests when this runs outside a cycle.
-.PARAMETER NoConfigGate
-    Forwarded to each guest build (skip the pre-cycle Test-Config.ps1 gate).
+.PARAMETER SkipPreCycleConfigCheck
+    Forwarded to each guest build (skip the pre-cycle Test-RunnerConfig.ps1 gate).
 .PARAMETER StashServiceHost
     Pins the stash service instead of discovering it. Empty (the default) runs
     the discovery order in Resolve-StashService; when neither a pin nor
     discovery produces an address that answers /healthz, the pass stops.
 .EXAMPLE
-    pwsh test/Initialize-Lab.ps1
+    pwsh test/Initialize-AmisAdLab.ps1
 #>
 
 param(
     [string]$YurunaRoot,
     [string]$LogDir = '',
-    [switch]$NoConfigGate,
+    [switch]$SkipPreCycleConfigCheck,
     [string]$StashServiceHost = ''
 )
 
@@ -60,21 +60,21 @@ Import-Module (Join-Path $PSScriptRoot 'AmisAd.StashService.psm1') -Force -Disab
 Import-Module (Join-Path $PSScriptRoot 'AmisAd.Lab.psm1') -Force -DisableNameChecking
 
 $YurunaRoot = Resolve-YurunaRoot -Explicit $YurunaRoot
-$HostType   = Initialize-AmisAdHost -YurunaRoot $YurunaRoot
-Write-Information "Warm-up on '$HostType' (framework: $YurunaRoot)."
+$HostPlatform   = Initialize-AmisAdHost -YurunaRoot $YurunaRoot
+Write-Information "Warm-up on '$HostPlatform' (framework: $YurunaRoot)."
 
 # --- REGION: Validate host requirements
 # Fail fast on a host that cannot drive its own hypervisor (Administrator on
 # Hyper-V, virsh + /dev/kvm on KVM, utmctl + UTM.app on macOS). Without this
 # gate the first provisioning stage burns its startup time before dying inside
 # the hypervisor with a raw message that names the computer but not the fix.
-if (-not (Test-HostRequirement -HostType $HostType)) { exit 1 }
+if (-not (Test-HostRequirement -HostPlatform $HostPlatform)) { exit 1 }
 
-$ts = Join-Path $YurunaRoot 'test/Debug-TestSequence.ps1'
-if (-not (Test-Path -LiteralPath $ts)) { Write-Error "Debug-TestSequence.ps1 not found at $ts"; exit 1 }
+$sequenceScript = Join-Path $YurunaRoot 'test/Debug-TestSequence.ps1'
+if (-not (Test-Path -LiteralPath $sequenceScript)) { Write-Error "Debug-TestSequence.ps1 not found at $sequenceScript"; exit 1 }
 
-# --- REGION: Resolve-StageLogDir
-function Resolve-StageLogDir {
+# --- REGION: Resolve-StageLogDirectory
+function Resolve-StageLogDirectory {
     <# See https://yuruna.link/42010605-00b2. #>
     [CmdletBinding()]
     [OutputType([string])]
@@ -86,21 +86,21 @@ function Resolve-StageLogDir {
             # A cycle folder recorded but no longer on disk means the cycle is
             # over; writing it back would recreate a folder nothing collects.
             if (-not [string]::IsNullOrWhiteSpace($root) -and (Test-Path -LiteralPath $root -PathType Container)) {
-                return (Join-Path $root 'initialize-lab.stage-logs')
+                return (Join-Path $root 'Initialize-AmisAdLab.stage-logs')
             }
         } catch {
-            Write-Verbose "Resolve-StageLogDir: unreadable cycle context, falling back to temp: $($_.Exception.Message)"
+            Write-Verbose "Resolve-StageLogDirectory: unreadable cycle context, falling back to temp: $($_.Exception.Message)"
         }
     }
     return (Join-Path ([IO.Path]::GetTempPath()) 'amisad-tests')
 }
 
-$LogDir = Resolve-StageLogDir -Explicit $LogDir
+$LogDir = Resolve-StageLogDirectory -Explicit $LogDir
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
-$stageContext = @{ HostType = $HostType; SequenceScript = $ts; LogDir = $LogDir; NoProjectClone = $true }
+$stageContext = @{ HostPlatform = $HostPlatform; SequenceScript = $sequenceScript; LogDir = $LogDir; NoProjectClone = $true }
 Write-Information "Per-stage logs: $LogDir"
 
-$storage = Test-AmisAdStorageAdmission -YurunaRoot $YurunaRoot -HostType $HostType -LogDir $LogDir -Stage 'BeforeProvisioning' -IncludeDiskGrowth
+$storage = Get-AmisAdStorageAdmission -YurunaRoot $YurunaRoot -HostPlatform $HostPlatform -LogDir $LogDir -Stage 'BeforeProvisioning' -IncludeDiskGrowth
 if (-not $storage.allowed) { Write-Error "Topology storage admission refused: $($storage.reason)"; exit 1 }
 
 # Opt-in virtual display for headless keystroke/OCR reliability on the cold
@@ -109,7 +109,7 @@ if (-not $storage.allowed) { Write-Error "Topology storage admission refused: $(
 # servers, the likeliest to need it) without the virtual display.
 Import-Module (Join-Path $YurunaRoot 'test/modules/Test.HostCondition.psm1') -Force -DisableNameChecking -ErrorAction SilentlyContinue
 if (Get-Command Initialize-HostDisplay -ErrorAction SilentlyContinue) {
-    Initialize-HostDisplay -HostType $HostType
+    Initialize-HostDisplay -HostPlatform $HostPlatform
 }
 
 # --- REGION: Remove legacy demo key
@@ -123,42 +123,42 @@ foreach ($line in (Remove-LegacyDemoKey -YurunaRoot $YurunaRoot -Confirm:$false)
 # A stash is a requirement of this pass, not an optimization, and the project
 # states no address of its own to fall back to -- so "none found" stops here,
 # where it costs seconds, rather than an hour later inside a guest chain.
-$stash = Resolve-StashService -YurunaRoot $YurunaRoot -Pin $StashServiceHost
+$stash = Resolve-StashService -YurunaRoot $YurunaRoot -StashServiceHost $StashServiceHost
 foreach ($line in $stash.Lines) { Write-Information $line }
 if (-not $stash.Address) {
-    Write-AmisAdStashFailure -YurunaRoot $YurunaRoot -Result $stash -HostType $HostType
+    Write-AmisAdStashFailure -YurunaRoot $YurunaRoot -Result $stash -HostPlatform $HostPlatform
     Write-Error ("No stash service answered /healthz; the build has nowhere to upload binaries and the cluster VM has nowhere to fetch them - stopping before the provisioning stages. " +
-        "Start one on this host (Start-StashServiceVM.ps1), join a pool that runs one, or pin an address with -StashServiceHost / `$env:YURUNA_STASH_SERVICE_HOST.")
+        "Start one on this host (Start-StashVM.ps1), join a pool that runs one, or pin an address with -StashServiceHost / `$env:YURUNA_STASH_SERVICE_HOST.")
     exit 1
 }
 
 # --- REGION: Build binaries
-if ((Invoke-AmisAdStage @stageContext -Name 'amisad-build' -Sequence 'workload.guest.ubuntu.server.24.amisad-build.compile' -NoConfigGate:$NoConfigGate) -ne 0) {
+if ((Invoke-AmisAdStage @stageContext -Name 'amisad-build' -Sequence 'workload.guest.ubuntu.server.24.amisad-build.compile' -SkipPreCycleConfigCheck:$SkipPreCycleConfigCheck) -ne 0) {
     Write-Error "Build stage failed; no binaries in the stash - stopping."
     exit 1
 }
-try { $null = Stop-VMForce -VMName 'amisad-build' } catch { Write-Verbose "Stop-VMForce amisad-build: $($_.Exception.Message)" }
-Remove-InstallMedia -Name 'amisad-build' -SnapshotID 'amisad-build' -Confirm:$false -HostType $HostType
+try { $null = Stop-YurunaVMForce -VMName 'amisad-build' } catch { Write-Verbose "Stop-YurunaVMForce amisad-build: $($_.Exception.Message)" }
+Remove-InstallMedia -Name 'amisad-build' -SnapshotName 'amisad-build' -Confirm:$false -HostPlatform $HostPlatform
 Write-Information "amisad-build stopped (kept on disk)."
 
 # --- REGION: Provision edges
 foreach ($edge in 'amisad-edge-a', 'amisad-edge-b') {
-    if ((Invoke-AmisAdStage @stageContext -Name $edge -Sequence "workload.guest.ubuntu.server.24.$edge.baseline" -NoConfigGate:$NoConfigGate) -ne 0) {
+    if ((Invoke-AmisAdStage @stageContext -Name $edge -Sequence "workload.guest.ubuntu.server.24.$edge.baseline" -SkipPreCycleConfigCheck:$SkipPreCycleConfigCheck) -ne 0) {
         Write-Error "$edge provisioning failed - stopping."
         exit 1
     }
-    Set-EdgeMemory -Name $edge -Confirm:$false -HostType $HostType
-    Remove-InstallMedia -Name $edge -SnapshotID $edge -Confirm:$false -HostType $HostType
+    Set-EdgeVMRam -Name $edge -Confirm:$false -HostPlatform $HostPlatform
+    Remove-InstallMedia -Name $edge -SnapshotName $edge -Confirm:$false -HostPlatform $HostPlatform
 }
 
 # --- REGION: Deploy core
-if ((Invoke-AmisAdStage @stageContext -Name 'amisad-core' -Sequence 'workload.guest.ubuntu.server.24.amisad-core.deploy' -NoConfigGate:$NoConfigGate) -ne 0) {
+if ((Invoke-AmisAdStage @stageContext -Name 'amisad-core' -Sequence 'workload.guest.ubuntu.server.24.amisad-core.deploy' -SkipPreCycleConfigCheck:$SkipPreCycleConfigCheck) -ne 0) {
     Write-Error "amisad-core deploy failed - stopping."
     exit 1
 }
-Remove-InstallMedia -Name 'amisad-core' -SnapshotID 'amisad-core' -Confirm:$false -HostType $HostType
+Remove-InstallMedia -Name 'amisad-core' -SnapshotName 'amisad-core' -Confirm:$false -HostPlatform $HostPlatform
 
-$storage = Test-AmisAdStorageAdmission -YurunaRoot $YurunaRoot -HostType $HostType -LogDir $LogDir -Stage 'BeforeStart'
+$storage = Get-AmisAdStorageAdmission -YurunaRoot $YurunaRoot -HostPlatform $HostPlatform -LogDir $LogDir -Stage 'BeforeStart'
 if (-not $storage.allowed) { Write-Error "Topology storage admission refused: $($storage.reason)"; exit 1 }
 
 # --- REGION: Start edges and wait for addresses
@@ -176,7 +176,7 @@ if (-not $edgeStartup.Ok) {
     # would leave the failure as "exited 1". The control snapshot keeps what
     # the hypervisor looked like while it still looks that way.
     $edgeFailure = Get-AmisAdEdgeFailure -EdgeStartup $edgeStartup
-    $null = Write-AmisAdLabFailure -YurunaRoot $YurunaRoot -HostType $HostType -Stage 'Start-AmisAdEdge' `
+    $null = Write-AmisAdLabFailure -YurunaRoot $YurunaRoot -HostPlatform $HostPlatform -Stage 'Start-AmisAdEdge' `
         -FailureClass $edgeFailure.FailureClass -ErrorMessage $edgeFailure.ErrorMessage -DependencyFailures $edgeFailure.DependencyFailures
     $evidence = Save-AmisAdEdgeAddressEvidence -EdgeVM $edges -AdditionalVM 'amisad-core' -LogDir $LogDir
     foreach ($line in $evidence.Lines) { Write-Information $line }
@@ -199,7 +199,7 @@ foreach ($line in $keyHandoff.Lines) { Write-Information $line }
 if (-not $keyHandoff.Ok) {
     $evidence = Save-AmisAdEdgeAddressEvidence -EdgeVM $edges -AdditionalVM 'amisad-core' -EdgeAddress $edgeAddress -ReportedAt $edgeStartup.ReportedAt -LogDir $LogDir
     foreach ($line in $evidence.Lines) { Write-Information $line }
-    $null = Write-AmisAdLabFailure -YurunaRoot $YurunaRoot -HostType $HostType -Stage $keyHandoff.Stage -FailureClass $keyHandoff.FailureClass `
+    $null = Write-AmisAdLabFailure -YurunaRoot $YurunaRoot -HostPlatform $HostPlatform -Stage $keyHandoff.Stage -FailureClass $keyHandoff.FailureClass `
         -ErrorMessage $keyHandoff.Reason -VMName $keyHandoff.VMName -StartupFailure $keyHandoff.StartupFailure `
         -Address $keyHandoff.Address -ProbeFailure $keyHandoff.ProbeFailure
     Write-Error "$($keyHandoff.Stage): $($keyHandoff.Reason). Stopping lab initialization before the scenarios."

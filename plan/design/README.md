@@ -12,7 +12,7 @@ application page's POC notes describe the code under [poc/](../../poc/README.md)
 - [POC overview](01-overview.md) -- The seven top-level blocks and the lab
   topology: dev host, build, core, two edge regions, stash, and device.
 - [AmisAd/buyer](02-buyer.md) -- The buyer clients: needs, closing policy,
-  delegate mode, and consent, all sent through the fabric coordinator.
+  delegate mode, and consent, all sent through the coordinator.
 - [AmisAd/seller](03-seller.md) -- seller-svc: catalog and inventory, the order
   state machine from committed to settled, and the demand-outlook view.
 - [AmisAd/resource](04-resource.md) -- resource-svc: edge registry, allocation
@@ -22,7 +22,7 @@ application page's POC notes describe the code under [poc/](../../poc/README.md)
 - [AmisAd/insights](06-insights.md) -- insights-svc: aggregate ingest, the
   anonymity threshold gate, the workbench, and demand outlooks.
 - [AmisAd/platform](07-platform.md) -- platform-svc: operations cases
-  and the support case desk, with refunds as compensating ledger entries.
+  and the support desk, with refunds as compensating ledger entries.
 - [AmisAd/audit](08-audit.md) -- audit-svc: chain verification over read-only
   ledger evidence, the four dimension checks, and certification.
 - [AmisAd/connect](09-connect.md) -- connect-svc: versioned contracts, scoped
@@ -31,14 +31,14 @@ application page's POC notes describe the code under [poc/](../../poc/README.md)
 ## Scenario sequences
 
 - [s001.fulfillment](seq.s001.fulfillment.md) -- Automatic closing matches a private need in a
-  sealed edge environment and settles across all four parties.
+  match environment at the edge and settles across all four parties.
 - [s002.fitting](seq.s002.fitting.md) -- A constraint-rich need returns a fitting
   shortlist, and nothing commits until the buyer books.
 - [s003.silence](seq.s003.silence.md) -- Paused consent stops matching at the
   consent check, while committed orders still complete.
 - [s004.failover](seq.s004.failover.md) -- Jurisdiction picks the compliant region,
   and an isolation fault aborts safely and retries clean.
-- [s005.attribution](seq.s005.attribution.md) -- Creative rides into the sealed
+- [s005.attribution](seq.s005.attribution.md) -- Creative rides into the match
   environment, and closing yields agency and creator credit.
 - [s006.mandate](seq.s006.mandate.md) -- A mandate lets a delegate close
   within its cap, and the principal must approve a closing over it.

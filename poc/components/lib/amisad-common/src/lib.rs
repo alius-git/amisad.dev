@@ -552,7 +552,7 @@ pub fn ledger_write_authorization() -> Option<String> {
 }
 
 /// Whether `authorization` is `Bearer <token>`, the check a holder of the
-/// write token applies to a caller. The token is compared in time that does
+/// ledger write token applies to a caller. The token is compared in time that does
 /// not depend on where the first wrong character is.
 pub fn bearer_matches(token: &str, authorization: Option<&str>) -> bool {
     let Some((scheme, presented)) = authorization.and_then(|value| value.split_once(' ')) else { return false };
@@ -561,7 +561,7 @@ pub fn bearer_matches(token: &str, authorization: Option<&str>) -> bool {
         && presented.bytes().zip(token.bytes()).fold(0u8, |difference, (a, b)| difference | (a ^ b)) == 0
 }
 
-/// POSTs `body` to a ledger-svc append endpoint, carrying the write token's
+/// POSTs `body` to a ledger-svc append endpoint, carrying the ledger write token's
 /// Authorization header when this process has one.
 pub fn post_to_ledger(url: &str, body: &str) -> Result<(u16, String), String> {
     let authorization = ledger_write_authorization();
@@ -648,7 +648,7 @@ fn exchange(method: &str, url: &str, body: Option<&str>, headers: &[(&str, &str)
 /// scenarios), seller the remainder -- sums exactly by construction. Shared so
 /// automatic closing (slice-runtime) and the manual booking
 /// commitment (fabric-coordinator) cannot drift apart.
-pub fn splits_for(value_cents: i64) -> (i64, i64, i64, i64) {
+pub fn four_way_split(value_cents: i64) -> (i64, i64, i64, i64) {
     let carrier_share = value_cents * 5 / 100;
     let platform = value_cents * 5 / 100;
     let ads = 0;
@@ -658,8 +658,8 @@ pub fn splits_for(value_cents: i64) -> (i64, i64, i64, i64) {
 
 /// Ad partner credit (s005.attribution): agency 60%, creator the remainder --
 /// sums to ad_cents exactly. Shared so the ledger money (coordinator) and the
-/// attribution dashboard (ads-svc) cannot drift apart, like splits_for.
-pub fn ad_split(ad_cents: i64) -> (i64, i64) {
+/// attribution dashboard (ads-svc) cannot drift apart, like four_way_split.
+pub fn ad_partner_credit_split(ad_cents: i64) -> (i64, i64) {
     let agency = ad_cents * 60 / 100;
     (agency, ad_cents - agency)
 }

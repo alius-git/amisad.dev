@@ -421,7 +421,7 @@ class Contracts(unittest.TestCase):
                 self.approve_after_a_failed_order(vase, entry, lose_response)
 
     def approve_after_a_failed_order(self, vase, entry, lose_response):
-        # The ledger takes appends only with the write token, so the commit
+        # The ledger takes appends only with the ledger write token, so the commit
         # proves the coordinator's delegated writes carry it.
         with peer(lambda *_: (200, {})) as sink, service('seller-svc', COORDINATOR_URL=sink, CONNECT_URL=sink) as seller, service('ledger-svc', LEDGER_WRITE_TOKEN=WRITE_TOKEN) as ledger:
             self.assertEqual(call(seller, '/v1/offers', vase)[0], 201)
@@ -841,7 +841,7 @@ class Contracts(unittest.TestCase):
             self.assertEqual(call(platform, '/v1/support/cases/support-0001')[0], 404, 'no case was created')
 
     def test_the_disclosure_grant_needs_the_write_token_when_one_is_configured(self):
-        # Only the coordinator delivers a grant, with the per-build write token
+        # Only the coordinator delivers a grant, with the per-build ledger write token
         # both services hold; with none configured the route stays open.
         grant = dict(case_id='support-0001', artifact='carrier photo', expiry_ts=int(time.time()) + 60)
         with peer(identity) as idp, service('platform-svc', IDENTITY_URL=idp, LEDGER_WRITE_TOKEN=WRITE_TOKEN) as platform:
@@ -862,7 +862,7 @@ class Contracts(unittest.TestCase):
     def test_the_coordinator_delivers_a_disclosure_grant_with_the_write_token(self):
         # s008: Sam opens the case and requests a disclosure; Maya's grant goes
         # through the coordinator, which records it and delivers the artifact
-        # to the case carrying the write token platform-svc requires.
+        # to the case carrying the ledger write token platform-svc requires.
         token = dict(LEDGER_WRITE_TOKEN=WRITE_TOKEN)
         with peer(identity) as idp, service('ledger-svc', **token) as ledger, \
                 service('platform-svc', LEDGER_URL=ledger, IDENTITY_URL=idp, **token) as platform, \

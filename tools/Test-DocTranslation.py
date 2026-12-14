@@ -191,7 +191,7 @@ def main():
         if not issues and args.record_machine:
             rows[source] = row
         elif not issues and row.get("origin") == "machine":
-            print(source + ": current machine draft; professional/native review not certified")
+            print(source + ": current machine translation; professional/native review not certified")
     if findings:
         print("\n".join(findings))
         return 1

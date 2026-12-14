@@ -137,7 +137,7 @@ class SliceRuntimeHttp(unittest.TestCase):
         for token in ({}, {'LEDGER_WRITE_TOKEN': ''}):
             stderr = startup_stderr(**token)
             lines = [line for line in stderr.splitlines() if 'LEDGER_WRITE_TOKEN' in line]
-            self.assertEqual(lines, ['slice-runtime: LEDGER_WRITE_TOKEN is not set; ledger appends go without a write token'], stderr)
+            self.assertEqual(lines, ['slice-runtime: LEDGER_WRITE_TOKEN is not set; ledger appends go without a ledger write token'], stderr)
         stderr = startup_stderr(LEDGER_WRITE_TOKEN=WRITE_TOKEN)
         self.assertNotIn('LEDGER_WRITE_TOKEN', stderr)
         self.assertNotIn(WRITE_TOKEN, stderr)

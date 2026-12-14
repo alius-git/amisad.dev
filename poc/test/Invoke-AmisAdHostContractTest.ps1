@@ -18,20 +18,19 @@
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'The doubles stand in for cmdlets and external tools and only record the call.')]
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '', Justification = 'A double accepts the parameters of the command it replaces and ignores them.')]
 [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseApprovedVerbs', '', Justification = 'firewall-cmd is an external tool that the contracts double by name.')]
-[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSingularNouns', '', Justification = 'Read-Functions reads several function definitions from a source file.')]
 [CmdletBinding()]
 param()
 $ErrorActionPreference = 'Stop'
 $root=Split-Path $PSScriptRoot -Parent
-# --- REGION: Read-Functions
-function Read-Functions($Path,$Names) {
+# --- REGION: Read-FunctionDefinition
+function Read-FunctionDefinition($Path,$Names) {
     $ast=[Management.Automation.Language.Parser]::ParseFile($Path,[ref]$null,[ref]$null)
     ($ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in $Names}.GetNewClosure(),$true) | ForEach-Object {$_.Extent.Text}) -join "`n"
 }
 $count=0
 # --- REGION: Assert-Contract
 function Assert-Contract($Condition,$Message) { if (-not $Condition) {throw $Message};$script:count++ }
-. ([scriptblock]::Create((Read-Functions (Join-Path $root 'demo/AmisAd.DemoHost.psm1') @('Invoke-DemoNativeCommand','Add-DemoFirewallRuleLinux','Add-DemoFirewallRuleWindows','Add-DemoFirewallRuleMacOS'))))
+. ([scriptblock]::Create((Read-FunctionDefinition (Join-Path $root 'demo/AmisAd.DemoHost.psm1') @('Invoke-DemoNativeCommand','Add-DemoFirewallRuleLinux','Add-DemoFirewallRuleWindows','Add-DemoFirewallRuleMacOS'))))
 # --- REGION: Test-DemoAdministrator
 function Test-DemoAdministrator { $script:admin }
 # --- REGION: ufw
@@ -81,7 +80,7 @@ foreach ($exitCode in @(0,5)) {
     $script:nativeExit=$exitCode
     Assert-Contract ((Add-DemoFirewallRuleMacOS -Confirm:$false) -eq ($exitCode -eq 0)) 'macOS exit ignored'
 }
-. ([scriptblock]::Create((Read-Functions (Join-Path $root 'build/Test-AmisAdToolchain.ps1') @('Test-Tool'))))
+. ([scriptblock]::Create((Read-FunctionDefinition (Join-Path $root 'build/Test-AmisAdToolchain.ps1') @('Test-Tool'))))
 # --- REGION: fakeBad
 function fakeBad { $global:LASTEXITCODE=8;'tool 99.0.0' }
 # --- REGION: fakeThrow

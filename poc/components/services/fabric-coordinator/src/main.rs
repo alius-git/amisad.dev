@@ -19,7 +19,7 @@
 // it, and a disclosure records its use once delivered, so the auditor can
 // replay the chain and prove each one was allowed at the moment it executed.
 
-use amisad_common::{ad_split, correlation_id, json, ledger_write_authorization, post_to_ledger, request, request_with_headers, serve_app, sha256, splits_for, Request, Response, ServiceInfo};
+use amisad_common::{ad_partner_credit_split, correlation_id, four_way_split, json, ledger_write_authorization, post_to_ledger, request, request_with_headers, serve_app, sha256, Request, Response, ServiceInfo};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 struct Shortlist {
@@ -45,7 +45,7 @@ struct Mandate {
     principal: String, // subject hash
     delegate: String,  // subject hash
     category: String,
-    per_item_cents: i64,
+    per_item_limit_cents: i64,
     expiry_ts: i64,
     revoked: bool,
 }
@@ -53,7 +53,7 @@ struct Mandate {
 /// An over-cap match awaiting the principal's approval (s006 step 5): the
 /// offer is chosen but NOTHING commits until Maya approves.
 #[derive(Clone)]
-struct Held {
+struct PendingApproval {
     handle: String,
     principal: String,
     delegate: String,
@@ -88,8 +88,8 @@ struct State {
     notifications: Vec<(String, String)>, // (handle, kind), in delivery order
     open_needs: Vec<OpenNeed>,
     mandates: Vec<Mandate>,
-    held: Vec<Held>,
-    pending: Vec<PendingCommit>,
+    pending_approvals: Vec<PendingApproval>,
+    pending_commits: Vec<PendingCommit>,
     activity: Vec<(String, json::Json)>, // (principal subject, entry) - Maya's trail
 }
 
@@ -118,7 +118,7 @@ fn handle_for(match_id: &str) -> String {
 
 /// Pseudonymous consent subject: derived from the verified identity, stable
 /// across tokens, and the only buyer key the consent ledger ever sees.
-fn subject_for(actor: &str, class: &str) -> String {
+fn actor_pseudonym(actor: &str, class: &str) -> String {
     sha256::hex_digest(format!("{actor}|{class}|subject").as_bytes())[..16].to_string()
 }
 
@@ -140,8 +140,8 @@ fn request_id() -> String {
     correlation_id().unwrap_or_else(|| String::from("-"))
 }
 
-/// Verify the buyer token with identity and derive the buyer pseudonym.
-fn verify_subject(token: &str) -> Result<String, Response> {
+/// Verify the actor token with identity and derive the actor pseudonym.
+fn verify_actor_token(token: &str) -> Result<String, Response> {
     let verify_body = json::obj(vec![("token", json::s(token))]).dump();
     match request(
         "POST",
@@ -149,7 +149,7 @@ fn verify_subject(token: &str) -> Result<String, Response> {
         Some(&verify_body),
     ) {
         Ok((200, text)) => match json::parse(&text) {
-            Ok(v) => Ok(subject_for(
+            Ok(v) => Ok(actor_pseudonym(
                 v.str_of("actor").unwrap_or(""),
                 v.str_of("class").unwrap_or(""),
             )),
@@ -527,7 +527,7 @@ fn commit_delegated(
         ],
         now_secs(),
     ))?;
-    let (seller, carrier_share, platform, ads) = splits_for(price_cents);
+    let (seller, carrier_share, platform, ads) = four_way_split(price_cents);
     let instruction = json::obj(vec![
         ("match_id", json::s(&match_id)),
         ("value_cents", json::n(price_cents)),
@@ -620,7 +620,7 @@ fn commit_under_cap(state: &mut State, commit: PendingCommit) -> Response {
         ),
         Err(failure) => {
             if !failure.order_refused {
-                state.pending.push(commit);
+                state.pending_commits.push(commit);
             }
             failure.response
         }
@@ -643,8 +643,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
             };
 
             // Verified subscriber only, then the execution-time consent gate:
-            // no sealed environment is ever created for a revoked subject.
-            let subject = match verify_subject(token) {
+            // no match environment is ever created for a revoked subject.
+            let subject = match verify_actor_token(token) {
                 Ok(s) => s,
                 Err(resp) => return resp,
             };
@@ -711,7 +711,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     "grant_type (participation|contribution) and action (grant|revoke) required",
                 );
             }
-            let subject = match verify_subject(token) {
+            let subject = match verify_actor_token(token) {
                 Ok(s) => s,
                 Err(resp) => return resp,
             };
@@ -762,7 +762,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Ok(b) => b,
                 Err(_) => return Response::problem(400, "invalid_request"),
             };
-            let subject = match verify_subject(body.str_of("token").unwrap_or("")) {
+            let subject = match verify_actor_token(body.str_of("token").unwrap_or("")) {
                 Ok(s) => s,
                 Err(resp) => return resp,
             };
@@ -786,18 +786,18 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Ok(b) => b,
                 Err(_) => return Response::problem(400, "invalid_request"),
             };
-            let principal = match verify_subject(body.str_of("token").unwrap_or("")) {
+            let principal = match verify_actor_token(body.str_of("token").unwrap_or("")) {
                 Ok(s) => s,
                 Err(resp) => return resp,
             };
             let delegate_actor = body.str_of("delegate").unwrap_or("");
             let category = body.str_of("category").unwrap_or("");
-            let per_item_cents = body.i64_of("per_item_cents").unwrap_or(0);
+            let per_item_limit_cents = body.i64_of("per_item_cents").unwrap_or(0);
             let expiry_ts = body.i64_of("expiry_ts").unwrap_or(now_secs() + 90 * 86400);
-            if delegate_actor.is_empty() || category.is_empty() || per_item_cents <= 0 {
+            if delegate_actor.is_empty() || category.is_empty() || per_item_limit_cents <= 0 {
                 return Response::problem_detail(400, "invalid_request", "delegate, category, per_item_cents required");
             }
-            let delegate = subject_for(delegate_actor, "person");
+            let delegate = actor_pseudonym(delegate_actor, "person");
             let ts = now_secs();
             let entry = json::obj(vec![
                 ("subject", json::s(&principal)),
@@ -805,7 +805,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 ("action", json::s("grant")),
                 ("delegate", json::s(&delegate)),
                 ("category", json::s(category)),
-                ("per_item_cents", json::n(per_item_cents)),
+                ("per_item_cents", json::n(per_item_limit_cents)),
                 ("expiry_ts", json::n(expiry_ts)),
                 ("ts", json::n(ts)),
             ]);
@@ -818,7 +818,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 principal: principal.clone(),
                 delegate: delegate.clone(),
                 category: category.to_string(),
-                per_item_cents,
+                per_item_limit_cents,
                 expiry_ts,
                 revoked: false,
             });
@@ -828,7 +828,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     ("principal", json::s(&principal)),
                     ("delegate", json::s(&delegate)),
                     ("category", json::s(category)),
-                    ("per_item_cents", json::n(per_item_cents)),
+                    ("per_item_cents", json::n(per_item_limit_cents)),
                     ("hash", json::s(&hash)),
                 ]),
             )
@@ -838,11 +838,11 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Ok(b) => b,
                 Err(_) => return Response::problem(400, "invalid_request"),
             };
-            let principal = match verify_subject(body.str_of("token").unwrap_or("")) {
+            let principal = match verify_actor_token(body.str_of("token").unwrap_or("")) {
                 Ok(s) => s,
                 Err(resp) => return resp,
             };
-            let delegate = subject_for(body.str_of("delegate").unwrap_or(""), "person");
+            let delegate = actor_pseudonym(body.str_of("delegate").unwrap_or(""), "person");
             let entry = json::obj(vec![
                 ("subject", json::s(&principal)),
                 ("grant_type", json::s("mandate")),
@@ -864,10 +864,10 @@ fn handle(state: &mut State, req: &Request) -> Response {
             // under-cap commit that failed part-way is not resumed, even after
             // a re-grant.
             state
-                .held
+                .pending_approvals
                 .retain(|h| !(h.principal == principal && h.delegate == delegate));
             state
-                .pending
+                .pending_commits
                 .retain(|p| !(p.principal == principal && p.delegate == delegate));
             Response::json(
                 201,
@@ -881,7 +881,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Ok(b) => b,
                 Err(_) => return Response::problem(400, "invalid_request"),
             };
-            let delegate = match verify_subject(body.str_of("token").unwrap_or("")) {
+            let delegate = match verify_actor_token(body.str_of("token").unwrap_or("")) {
                 Ok(s) => s,
                 Err(resp) => return resp,
             };
@@ -894,7 +894,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     json::obj(vec![
                         ("principal", json::s(&m.principal)),
                         ("category", json::s(&m.category)),
-                        ("per_item_cents", json::n(m.per_item_cents)),
+                        ("per_item_cents", json::n(m.per_item_limit_cents)),
                         ("expiry_ts", json::n(m.expiry_ts)),
                     ])
                 })
@@ -909,11 +909,11 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Ok(b) => b,
                 Err(_) => return Response::problem(400, "invalid_request"),
             };
-            let delegate = match verify_subject(body.str_of("token").unwrap_or("")) {
+            let delegate = match verify_actor_token(body.str_of("token").unwrap_or("")) {
                 Ok(s) => s,
                 Err(resp) => return resp,
             };
-            let principal = subject_for(body.str_of("principal").unwrap_or(""), "person");
+            let principal = actor_pseudonym(body.str_of("principal").unwrap_or(""), "person");
             let category = body.str_of("category").unwrap_or("").to_string();
             let jurisdiction = body.str_of("jurisdiction").unwrap_or("").to_string();
             let envelope = match body.str_of("envelope") {
@@ -921,7 +921,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 None => return Response::problem_detail(400, "invalid_request", "envelope required"),
             };
             let (per_item, mandate_category) = match valid_mandate(&state.mandates, &principal, &delegate, now_secs()) {
-                Some(m) => (m.per_item_cents, m.category.clone()),
+                Some(m) => (m.per_item_limit_cents, m.category.clone()),
                 // No mandate, revoked, or expired: nothing may happen.
                 None => {
                     return Response::json(
@@ -952,10 +952,10 @@ fn handle(state: &mut State, req: &Request) -> Response {
             // the commit); a pending commit the current mandate's cap or scope
             // no longer covers (a re-grant changed them) is dropped, and the
             // need is dispatched anew.
-            if let Some(index) = state.pending.iter().position(|p| {
+            if let Some(index) = state.pending_commits.iter().position(|p| {
                 p.principal == principal && p.delegate == delegate && p.jurisdiction == jurisdiction && p.envelope == envelope
             }) {
-                let commit = state.pending.remove(index);
+                let commit = state.pending_commits.remove(index);
                 if commit.price_cents <= per_item && commit.category == mandate_category {
                     return commit_under_cap(state, commit);
                 }
@@ -1034,7 +1034,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             } else {
                 // Over cap: match permitted, closing WITHHELD for approval.
                 let handle = handle_for(&format!("{environment_id}|{offer_id}"));
-                state.held.push(Held {
+                state.pending_approvals.push(PendingApproval {
                     handle: handle.clone(),
                     principal: principal.clone(),
                     delegate: delegate.clone(),
@@ -1068,17 +1068,17 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Ok(b) => b,
                 Err(_) => return Response::problem(400, "invalid_request"),
             };
-            let principal = match verify_subject(body.str_of("token").unwrap_or("")) {
+            let principal = match verify_actor_token(body.str_of("token").unwrap_or("")) {
                 Ok(s) => s,
                 Err(resp) => return resp,
             };
             let handle = body.str_of("handle").unwrap_or("").to_string();
             // The hold stays until its commit succeeds: a failed commit keeps
             // it for the principal's retry, which resumes the writes. Only a
-            // committed approval leaves the held list, so its replay finds
+            // committed approval leaves the list of pending approvals, so its replay finds
             // nothing.
-            let held = match state
-                .held
+            let approval = match state
+                .pending_approvals
                 .iter()
                 .find(|h| h.handle == handle && h.principal == principal)
             {
@@ -1088,21 +1088,21 @@ fn handle(state: &mut State, req: &Request) -> Response {
             // The mandate must still cover the held match when it is approved:
             // expiry and category are re-checked, the cap is not.
             // See poc/contracts/service-behavior.md, "Ownership and retries".
-            if valid_mandate(&state.mandates, &held.principal, &held.delegate, now_secs())
-                .filter(|m| m.category == held.category)
+            if valid_mandate(&state.mandates, &approval.principal, &approval.delegate, now_secs())
+                .filter(|m| m.category == approval.category)
                 .is_none()
             {
                 return Response::problem(403, "mandate_not_valid");
             }
             let match_id = match commit_delegated(
-                state, &held.principal, &held.delegate, &held.environment_id,
-                &held.offer_id, &held.tenant, held.price_cents, &held.need_context, &held.category, "approval",
+                state, &approval.principal, &approval.delegate, &approval.environment_id,
+                &approval.offer_id, &approval.tenant, approval.price_cents, &approval.need_context, &approval.category, "approval",
             ) {
                 Ok(m) => m,
                 Err(failure) => return failure.response,
             };
             state
-                .held
+                .pending_approvals
                 .retain(|h| !(h.handle == handle && h.principal == principal));
             Response::json(
                 201,
@@ -1122,7 +1122,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Ok(b) => b,
                 Err(_) => return Response::problem(400, "invalid_request"),
             };
-            let subject = match verify_subject(body.str_of("token").unwrap_or("")) {
+            let subject = match verify_actor_token(body.str_of("token").unwrap_or("")) {
                 Ok(s) => s,
                 Err(resp) => return resp,
             };
@@ -1196,7 +1196,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Ok(b) => b,
                 Err(_) => return Response::problem(400, "invalid_request"),
             };
-            let principal = match verify_subject(body.str_of("token").unwrap_or("")) {
+            let principal = match verify_actor_token(body.str_of("token").unwrap_or("")) {
                 Ok(s) => s,
                 Err(resp) => return resp,
             };
@@ -1316,7 +1316,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             // (fail closed - no instruction, no order), then the seller order
             // with the appointment. Need context only, no identity.
             // seller/carrier/platform always come from the offer price.
-            let (seller, carrier_share, platform, _ads) = splits_for(price_cents);
+            let (seller, carrier_share, platform, _ads) = four_way_split(price_cents);
             // s005.attribution: a boosted offer carries campaign credit. The
             // ad commitment is advertiser money ON TOP of the price (seller
             // revenue unchanged), split agency/creator, and it decrements the
@@ -1325,7 +1325,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             let ad_cents = campaign.and_then(|c| c.i64_of("ad_cents")).unwrap_or(0);
             let value_cents = price_cents + ad_cents;
             let splits = if ad_cents > 0 {
-                let (agency, creator) = ad_split(ad_cents);
+                let (agency, creator) = ad_partner_credit_split(ad_cents);
                 json::obj(vec![
                     ("seller_cents", json::n(seller)),
                     ("network_cents", json::n(carrier_share)),
@@ -1479,8 +1479,8 @@ fn main() -> std::io::Result<()> {
             notifications: Vec::new(),
             open_needs: Vec::new(),
             mandates: Vec::new(),
-            held: Vec::new(),
-            pending: Vec::new(),
+            pending_approvals: Vec::new(),
+            pending_commits: Vec::new(),
             activity: Vec::new(),
         },
         handle,
@@ -1514,9 +1514,9 @@ mod tests {
 
     #[test]
     fn subject_is_pseudonymous_and_stable() {
-        let a = subject_for("maya", "person");
-        let b = subject_for("maya", "person");
-        let c = subject_for("elena", "person");
+        let a = actor_pseudonym("maya", "person");
+        let b = actor_pseudonym("maya", "person");
+        let c = actor_pseudonym("elena", "person");
         assert_eq!(a, b);
         assert_ne!(a, c);
         assert_eq!(a.len(), 16);

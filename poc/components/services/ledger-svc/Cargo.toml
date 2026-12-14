@@ -7,7 +7,7 @@ version = "0.1.0"
 edition = "2021"
 # Lab toolchain pin (build VM + MODULE.bazel); keeps dependency resolution honest.
 rust-version = "1.99"
-description = "Append-only hash-chained consent, settlement, and attestation ledgers (AmisAd POC skeleton)"
+description = "Append-only hash-chained consent and settlement ledgers and attestation log (AmisAd POC skeleton)"
 
 [dependencies]
 amisad-common = { path = "../../lib/amisad-common" }

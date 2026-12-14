@@ -156,7 +156,7 @@ fn deliver_event(
 /// like the offer-published event - the seller never blocks on connect - and
 /// sent by deliver_event, which resends it only after a transport error or a
 /// 5xx, at most 5 attempts in all.
-fn notify_order_event(match_id: String, tenant: String, state: String) {
+fn send_order_webhook(match_id: String, tenant: String, state: String) {
     std::thread::spawn(move || {
         let body = json::obj(vec![
             ("match_id", json::s(&match_id)),
@@ -338,7 +338,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             }
             let tenant = order.tenant.clone();
             state.orders.push(order);
-            notify_order_event(match_id.clone(), tenant, String::from("committed"));
+            send_order_webhook(match_id.clone(), tenant, String::from("committed"));
             Response::json(
                 201,
                 &json::obj(vec![
@@ -419,7 +419,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             }
             state.orders[index].state = final_state.clone();
             let tenant = state.orders[index].tenant.clone();
-            notify_order_event(match_id.clone(), tenant, final_state);
+            send_order_webhook(match_id.clone(), tenant, final_state);
             Response::json(
                 200,
                 &json::obj(vec![

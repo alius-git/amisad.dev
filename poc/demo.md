@@ -11,7 +11,7 @@ With the [one-time setup](test.md#one-time-setup) done, run the automation once
 from `pwsh` (**elevated** on a Hyper-V host -- see [test.md](test.md#run)):
 
 ```powershell
-pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -NoConfigGate
+pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -SkipPreCycleConfigCheck
 ```
 
 A green run leaves the demo environment **live**: `amisad-core` (the ten
@@ -38,8 +38,8 @@ analytics service `30085`, operations and support service `30086`, advertising s
 or LAN at `http://<vm-ip>:<nodeport>`.
 
 **Re-arm (only after a VM restart).** A reboot of `amisad-core` loses the
-in-memory state (coordinator routing, identity tokens, the registered edge) --
-but the ledgers, offers, orders, and jurisdiction policies come back from
+in-memory state (coordinator routing, identity tokens, the edge) --
+but the ledgers, offers, orders, and allocation policies come back from
 PostgreSQL, chains intact.
 Run the command steps below as **`amisad-core-admin`**: the repo and
 `target/release/` binaries live under its home, which the non-admin personas
@@ -186,7 +186,7 @@ curl -sf -X POST http://$NODE_IP:30083/v1/offers -d '{"offer_id":"serving-set-01
 # Marcel: campaign + brief; Kai: asset; Marcel: activate (capture the ids):
 curl -sf -X POST http://$NODE_IP:30087/v1/campaigns -d '{"tenant":"elena-atelier","region":"region-a","category":"housewares","ad_cents_per_match":2000,"budget_cents":10000}'   # capture <campaign_id>
 curl -sf -X POST http://$NODE_IP:30087/v1/briefs -d '{"campaign_id":"<campaign_id>"}'
-curl -sf http://$NODE_IP:30087/v1/briefs                              # Kai's demand queue
+curl -sf http://$NODE_IP:30087/v1/briefs                              # Kai's briefs
 curl -sf -X POST http://$NODE_IP:30087/v1/assets -d '{"campaign_id":"<campaign_id>","creator":"kai","creative":"summer-hero-01"}'   # capture <asset_id>
 curl -sf -X POST http://$NODE_IP:30087/v1/campaigns/activate -d '{"campaign_id":"<campaign_id>","asset_id":"<asset_id>"}'
 # Maya: her need's shortlist carries the creative; she accepts (no slot):

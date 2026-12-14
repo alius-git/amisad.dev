@@ -131,7 +131,7 @@ cd "$POC"
 echo "== stash reachability (fail fast, before the ~20-min build) =="
 # See https://yuruna.link/42010605-00ca
 if [ -z "${STASH_HOST:-}" ]; then
-    echo "STASH_HOST is empty - the sequence supplies it from \${ext:stash-service.ResolveHost(...)} and the cycle's warm-up publishes the address it verified. Nowhere to upload binaries; aborting before build." >&2
+    echo "STASH_HOST is empty - the sequence supplies it from \${ext:stash-service.ResolveStashServiceAddress(...)} and the cycle's warm-up publishes the address it verified. Nowhere to upload binaries; aborting before build." >&2
     exit 3
 fi
 curl -fsS --noproxy '*' --connect-timeout 20 "http://${STASH_HOST}/healthz" >/dev/null || {

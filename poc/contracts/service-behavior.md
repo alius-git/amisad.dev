@@ -97,7 +97,7 @@ one busy with a slow database statement. The charts' liveness probe reads
   200 with the previous outcome and appends nothing. A different case, case reuse
   for another match, or inconsistent prior compensation returns 409. Historical
   duplicate refunds are never silently deleted or repaired.
-- Every ledger append needs the write token when ledger-svc has one: a POST
+- Every ledger append needs the ledger write token when ledger-svc has one: a POST
   without `Authorization: Bearer <LEDGER_WRITE_TOKEN>`, or with another value,
   answers 401 `write_token_required` and appends nothing; reads never need it.
   fabric-coordinator, seller-svc, platform-svc and slice-runtime send it on their
@@ -118,7 +118,7 @@ one busy with a slow database statement. The charts' liveness probe reads
   identity-mock mints a token for any actor named in `POST /v1/tokens` with no
   credential, so a caller who reaches identity-mock can obtain Sam's token.
   The coordinator's delivery of a disclosure grant
-  (`POST /v1/support/cases/disclosure/grant`) needs the write token instead:
+  (`POST /v1/support/cases/disclosure/grant`) needs the ledger write token instead:
   when platform-svc has one, a delivery without
   `Authorization: Bearer <LEDGER_WRITE_TOKEN>`, or with another value, answers
   401 `grant_token_required` and changes nothing; without one it stays open.

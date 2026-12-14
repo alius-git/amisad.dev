@@ -13,12 +13,12 @@
 
 use amisad_common::{json, request, serve_app, sha256, Request, Response, ServiceInfo};
 
-struct Partner {
+struct IntegrationPartner {
     id: String,
     certified: bool,
 }
 
-struct Grant {
+struct IntegrationGrant {
     credential: String,
     tenant: String,
     scopes: Vec<String>,
@@ -26,10 +26,10 @@ struct Grant {
 }
 
 struct State {
-    partners: Vec<Partner>,
-    grants: Vec<Grant>,
+    partners: Vec<IntegrationPartner>,
+    grants: Vec<IntegrationGrant>,
     deltas: Vec<json::Json>,          // inventory deltas (offer_id, stock, delta_ts)
-    erp_orders: Vec<(String, String)>, // ERP order replica: (match_id, latest state)
+    erp_order_replica: Vec<(String, String)>, // ERP order replica: (match_id, latest state)
     deliveries: Vec<(String, String)>, // applied (match_id, state) - idempotency key
     audit: Vec<json::Json>,            // refused/attempted out-of-scope calls
 }
@@ -65,14 +65,14 @@ fn apply_delivery(state: &mut State, match_id: &str, order_state: &str) -> bool 
     if !duplicate {
         state.deliveries.push((match_id.to_string(), order_state.to_string()));
         let current = state
-            .erp_orders
+            .erp_order_replica
             .iter()
             .find(|(m, _)| m == match_id)
             .map(|(_, s)| state_rank(s))
             .unwrap_or(0);
         if state_rank(order_state) >= current {
-            state.erp_orders.retain(|(m, _)| m != match_id);
-            state.erp_orders.push((match_id.to_string(), order_state.to_string()));
+            state.erp_order_replica.retain(|(m, _)| m != match_id);
+            state.erp_order_replica.push((match_id.to_string(), order_state.to_string()));
         }
     }
     duplicate
@@ -115,7 +115,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 None => return Response::error(400, "name required"),
             };
             let id = short("partner", &format!("{name}|{}", state.partners.len()));
-            state.partners.push(Partner {
+            state.partners.push(IntegrationPartner {
                 id: id.clone(),
                 certified: false,
             });
@@ -158,7 +158,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 return Response::error(400, "tenant and scopes (non-empty) required");
             }
             let credential = short("cred", &format!("{tenant}|{partner_id}|{}", state.grants.len()));
-            state.grants.push(Grant {
+            state.grants.push(IntegrationGrant {
                 credential: credential.clone(),
                 tenant,
                 scopes: scopes.clone(),
@@ -315,7 +315,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             if let ("GET", Some(match_id)) =
                 (req.method.as_str(), req.path.strip_prefix("/v1/erp/orders/"))
             {
-                return match state.erp_orders.iter().find(|(m, _)| m == match_id) {
+                return match state.erp_order_replica.iter().find(|(m, _)| m == match_id) {
                     Some((_, s)) => Response::json(200, &json::obj(vec![
                         ("match_id", json::s(match_id)),
                         ("state", json::s(s)),
@@ -338,7 +338,7 @@ fn main() -> std::io::Result<()> {
             partners: Vec::new(),
             grants: Vec::new(),
             deltas: Vec::new(),
-            erp_orders: Vec::new(),
+            erp_order_replica: Vec::new(),
             deliveries: Vec::new(),
             audit: Vec::new(),
         },
@@ -364,7 +364,7 @@ mod tests {
             partners: Vec::new(),
             grants: Vec::new(),
             deltas: Vec::new(),
-            erp_orders: Vec::new(),
+            erp_order_replica: Vec::new(),
             deliveries: Vec::new(),
             audit: Vec::new(),
         }
@@ -373,7 +373,7 @@ mod tests {
     #[test]
     fn scope_ceiling_refuses_and_logs_out_of_scope() {
         let mut s = state();
-        s.grants.push(Grant {
+        s.grants.push(IntegrationGrant {
             credential: "cred-1".to_string(),
             tenant: "elena-atelier".to_string(),
             scopes: vec!["catalog".to_string(), "orders".to_string()],

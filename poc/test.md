@@ -20,7 +20,7 @@ keep the envelope sealed and omit match and shortlist records. The same suite
 checks that a runtime started with `ADVERTISE_URL` registers itself with
 resource-svc under a 30-second lease and registers again to renew it, that the
 lifecycle cases, which set no `ADVERTISE_URL`, see telemetry posts only, and
-that ledger appends carry the write token while telemetry does not.
+that ledger appends carry the ledger write token while telemetry does not.
 
 Run `python3 test/http_shutdown_contracts.py -v` for the
 [shared HTTP lifecycle checks](test/http_shutdown_contracts.py). They compile a
@@ -50,7 +50,7 @@ rustup run stable-x86_64-pc-windows-gnu python test/http_shutdown_contracts.py -
 To check durable recovery, initialize an **empty disposable PostgreSQL database**
 with `db/schema.sql`, set `AMISAD_TEST_DATABASE_URL` to its connection URL, and run
 `python3 test/service_contracts.py DurableContracts -v`. This explicit suite writes
-fixture offers, instructions, orders, refunds, and a jurisdiction policy, then
+fixture offers, instructions, orders, refunds, and an allocation policy, then
 restarts the services.
 Its case for a stored policy whose regions cannot be read writes that row with
 `psql`, because the API refuses it; without `psql` on PATH that case is skipped,
@@ -71,7 +71,7 @@ Bazel runfiles, or the pinned container image toolchain.
 2. **Point Yuruna at AmisAd.** From the `yuruna` folder:
 
    ```powershell
-   pwsh test/Test-Config.ps1
+   pwsh test/Test-RunnerConfig.ps1
    ```
 
    This creates `config/current/test.config.yml` from its template with
@@ -123,20 +123,20 @@ Bazel runfiles, or the pinned container image toolchain.
    lab's, and a literal here would go stale the first time the service moved.
    Any one of these is enough:
 
-   - run one on this host: `test/service/Start-StashServiceVM.ps1` from the `yuruna`
+   - run one on this host: `test/service/Start-StashVM.ps1` from the `yuruna`
      folder;
    - join a pool that runs one -- the service announces itself to the
      pool aggregator and this host reads the address back (nothing to
      configure beyond the caching proxy this host already uses);
    - state it: `$env:YURUNA_STASH_SERVICE_HOST = '<address>'`, or
-     `pwsh test/Initialize-Lab.ps1 -StashServiceHost '<address>'` from this
+     `pwsh test/Initialize-AmisAdLab.ps1 -StashServiceHost '<address>'` from this
      repository.
 
    The preflight probes `/healthz` on each candidate before anything long
    starts, publishes the one that answered for the rest of the cycle, and
    **stops the run immediately** when none does -- it never guesses an address.
 
-5. **Validate.** `test/Test-Config.ps1` from the `yuruna` folder.
+5. **Validate.** `test/Test-RunnerConfig.ps1` from the `yuruna` folder.
 
 ## The automation model
 
@@ -194,7 +194,7 @@ hypervisor as the invoking user, so they need no elevation; the driver asserts
 whichever applies to the detected host before it touches a VM):
 
 ```powershell
-pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -NoConfigGate
+pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -SkipPreCycleConfigCheck
 ```
 
 `Invoke-AmisAdScenarioSuite.ps1` removes every amisad lab VM and leftover `test-*` VM
@@ -385,7 +385,7 @@ whichever later sequence first needs the lost write: a dropped tool is a bare
 VM whose dependents start against a service that is not there, and a dropped
 `/etc/shadow` rewrite leaves users whose logins accept only their old
 passwords. Large, recently written files are lost first: an 8 MB binary
-installed as a script's last action has not aged past the filesystem's
+installed as a script's last action has not aged past the file system's
 writeback interval, while the small files written seconds earlier have. The
 guest scripts flush at the end of their own runs; a sequence whose last write
 rides an inline `sshExec` (which has no such tail) adds an explicit `sync`
@@ -440,7 +440,7 @@ apply `db/schema.sql` to a disposable PostgreSQL database, set
 These tests create records and restart their own local service processes.
 
 `python3 test/build_contracts.py`, `python3 test/nats_installer_contracts.py`, and
-`pwsh test/Test-AmisAdHostContract.ps1` use disposable paths and native command fixtures;
+`pwsh test/Invoke-AmisAdHostContractTest.ps1` use disposable paths and native command fixtures;
 they do not modify the host firewall, install system services, or deploy VMs.
 Run `python3 test/bash_contracts.py -v`, `python3 test/cluster_ready_contracts.py -v`,
 `python3 test/database_secret_contracts.py -v`, `python3 test/image_import_contracts.py -v`,
@@ -455,7 +455,7 @@ Helm can deploy an image that was not imported. Readiness still requires every
 deployment rollout and all ten NodePorts; each startup or HTTP gate keeps its
 300-second allowance. The repository's `test/AmisAd.Regression.Tests.ps1` gate also
 runs all five suites. They require Python 3 and usable Bash; a bounded private
-filesystem probe skips absent or incompatible shell launchers. The probe checks
+file system probe skips absent or incompatible shell launchers. The probe checks
 paths with spaces, extensionless command fixtures, and the required POSIX tools.
 Real HTTP cases also require
 curl and isolated loopback sockets. Real API-client cases use kubectl, and their
@@ -476,7 +476,7 @@ database selected by `DATABASE_POLICY_URL` (never use an existing lab database).
 Run it with an administrative connection to a disposable PostgreSQL cluster and
 `PSQL` pointing to `psql` if it is outside PATH. Its provisioning regression applies
 `db/schema.sql` and the actual grant block from the guest db script in a rolled-back
-transaction, then exercises inventory reads and writes and a jurisdiction policy
+transaction, then exercises inventory reads and writes and an allocation policy
 upsert as the non-superuser `amisad` role and verifies that ledger UPDATE/DELETE remain forbidden. Run that
 check alone with:
 
@@ -485,7 +485,7 @@ python3 test/database_policy_contracts.py DatabasePolicy.test_provisioned_invent
 ```
 
 The SPA provides unknown-route recovery in English, Portuguese, Chinese, and
-Hebrew. Translations are machine drafts with source hashes in
+Hebrew. The machine translations are pending review and come with source hashes in
 `messages.provenance.json`; `python3 test/check_messages.py` checks completeness,
 unused keys, and staleness. `node test/low_browser_contracts.cjs` tests the built SPA
 in Chrome through the DevTools protocol, with Node built-ins only; `CHROME_PATH` selects the browser.

@@ -2,7 +2,7 @@
 
 **Companion documents:** [applications.md](applications.md) -- the application ecosystem these personas inhabit - [scenarios.md](scenarios.md) -- the end-to-end verification sequences that exercise them.
 
-AmisAd matches what a buyer needs with sellers who have it -- in complete privacy. A buyer states a need once, in their own words; matching happens on their device or in a sealed slice of the network nearby; only offers that fit come back. Nothing about the buyer leaves. The value loop closes with everyone compensated: **buyer served, seller found, network rewarded, platform credited** -- and not one secret spent.
+AmisAd matches what a buyer needs with sellers who have it -- in complete privacy. A buyer states a need once, in their own words; matching happens on their device or in a match environment on the nearby network; only offers that fit come back. Nothing about the buyer leaves. The value loop closes with everyone compensated: **buyer served, seller found, network rewarded, platform credited** -- and not one secret spent.
 
 This document defines the people in that loop. Every workflow named here maps to a capability in [applications.md](applications.md); the mapping table at the end makes the alignment explicit.
 
@@ -121,7 +121,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 
 **Primary interaction points**
 
-- The resource control plane: live view of slices, capacity, and match-hosting health across the network.
+- The carrier control plane: live view of slices, capacity, and match-hosting health across the network.
 - Allocation policies: where slices may run, how much capacity each region commits, what gets priority.
 - The incident queue: detection, diagnosis, resolution, and escalation of systemic faults.
 - Settlement reporting: the carrier share per match, reconciled and auditable.
@@ -236,13 +236,13 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 
 **Core motivations**
 
-- Verify, independently and repeatably, that sealed matching environments leak nothing -- not even to AmisAd.
+- Verify, independently and repeatably, that match environments leak nothing -- not even to AmisAd.
 - Give regulators evidence, not assurances: residency honored, consent respected, isolation intact.
 - Protect the ecosystem's license to operate; privacy-first ventures die on the first broken promise.
 
 **Responsibilities within the ecosystem**
 
-- Examine attestation evidence that matching environments were isolated, ephemeral, and destroyed on completion.
+- Examine attestation evidence that match environments were isolated, ephemeral, and destroyed on completion.
 - Verify that data residency and processing boundaries were honored for every jurisdiction in scope.
 - Audit consent records: participation was informed, current, and revocable -- and revocation was honored. This covers delegation mandates and mediation disclosure grants as well.
 - Certify compliance on a recurring cycle and produce reports for regulators and the public.
@@ -392,7 +392,7 @@ The five founding personas cover demand (Maya), supply (Elena, Kai), infrastruct
 
 1. **Nobody operated the marketplace itself.** Every match settles value across four parties, and disputes, fraud, and participant verification belong to no founding persona. **Priya (Platform Operator)** owns marketplace stewardship: onboarding, settlement oversight, trust and safety, cross-party incident coordination.
 2. **Nobody verified the promise.** The entire ecosystem rests on a claim -- nothing about the buyer leaves -- that must be provable to regulators and the public, by someone independent of the platform. **Ingrid (Trust Auditor)** owns verification: attestation review, residency and consent audit, certification.
-3. **Nobody turned aggregates into decisions.** The system's only legitimate analytical window -- privacy-thresholded aggregate demand -- had producers and consumers but no analyst. **Dana (Demand Analyst)** owns it: demand outlooks for sellers and agencies, health metrics for the platform, unmet demand as the growth signal.
+3. **Nobody turned aggregates into decisions.** The system's only legitimate analytical window -- aggregate demand above the anonymity threshold -- had producers and consumers but no analyst. **Dana (Demand Analyst)** owns it: demand outlooks for sellers and agencies, health metrics for the platform, unmet demand as the growth signal.
 
 **Pass two -- trust boundaries.** Three initially deferred roles belong in day-one scope (personas 9-11), because each one changes a **shared foundation contract**, and foundation contracts are cheap to design in and expensive to retrofit:
 

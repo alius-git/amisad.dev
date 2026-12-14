@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "hostType": "host.windows.hyper-v",
+  "hostPlatform": "host.windows.hyper-v",
   "reserveBytes": 2147483648,
   "provisioningMemoryBytes": 12884901888,
   "virtualMachines": [

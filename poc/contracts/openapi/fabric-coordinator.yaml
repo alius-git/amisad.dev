@@ -4,7 +4,7 @@
 openapi: 3.0.3
 info:
   title: fabric-coordinator
-  description: "Routes opaque need envelopes to sealed slice environments; never parses the envelope. Consent-gated execution, open needs, matching cycles, and automatic abort retry (s001-s004 surface). Every error is a catalog problem: code (stable, for clients to branch on), error (localized by Accept-Language), detail when present (an untranslated diagnostic, such as the upstream answer), and correlation_id (the X-Request-Id this response carries). Consent and mandate refusals keep status and reason."
+  description: "Routes opaque need envelopes to match environments; never parses the envelope. Consent-gated execution, open needs, matching cycles, and automatic abort retry (s001-s004 surface). Every error is a catalog problem: code (stable, for clients to branch on), error (localized by Accept-Language), detail when present (an untranslated diagnostic, such as the upstream answer), and correlation_id (the X-Request-Id this response carries). Consent and mandate refusals keep status and reason."
   version: 0.2.0
 paths:
   /health:
@@ -19,7 +19,7 @@ paths:
         "200": { description: "Service name and version" }
   /v1/needs:
     post:
-      summary: "Submit a need (body: token, jurisdiction, envelope). The envelope is an opaque string opened only inside the sealed environment. Auto-close needs return a committed match; manual-policy needs return a shortlist and commit nothing."
+      summary: "Submit a need (body: token, jurisdiction, envelope). The envelope is an opaque string opened only inside the match environment. Auto-close needs return a committed match; manual-policy needs return a shortlist and commit nothing."
       requestBody:
         required: true
         content:
@@ -160,7 +160,7 @@ paths:
       responses:
         "200": { description: "activity: [...]" }
   # s005: GET /v1/campaigns/region/{region} is served by ads-svc; the coordinator fetches it and
-  # passes campaigns into the sealed environment. A boosted /v1/bookings settles agency+creator credit.
+  # passes campaigns into the match environment. A boosted /v1/bookings settles agency+creator credit.
   /v1/disclosures:
     post:
       summary: "s008: the principal grants a scoped, time-boxed disclosure for a support case; recorded on the consent ledger, artifact delivered to the platform (body: token, case_id, artifact, ttl_secs)"

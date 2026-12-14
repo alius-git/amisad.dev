@@ -24,7 +24,7 @@ var AmisAdScript = (function () {
     elena:  { name: "Elena",  role: "The Seller",                  app: "AmisAd/seller",
               blurb: "A dress atelier meeting real intent, not audiences. She never touches anyone's data." },
     tom:    { name: "Tom",    role: "Carrier administrator",       app: "AmisAd/resource",
-              blurb: "Runs the sealed slices close to the buyer, inside the law -- and records the carrier share." },
+              blurb: "Runs the match environments close to the buyer, inside the law -- and records the carrier share." },
     marcel: { name: "Marcel", role: "Ad agency administrator",     app: "AmisAd/ads",
               blurb: "Campaigns that reach real needs, measured on the only number that matters: did it fit?" },
     kai:    { name: "Kai",    role: "Creator",                     app: "AmisAd/ads (creative studio)",
@@ -604,7 +604,7 @@ var AmisAdScript = (function () {
             { jurisdiction: "anywhere" }))];
         } },
       { scenario: "s004", persona: "tom", label: "Pin sovereignty -> region-a",
-        explain: "The jurisdiction policy is the ONLY thing excluding region-b -- and now placement answers region-a.",
+        explain: "The allocation policy is the ONLY thing excluding region-b -- and now placement answers region-a.",
         touches: [],
         run: async function () {
           return [

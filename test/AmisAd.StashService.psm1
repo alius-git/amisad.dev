@@ -19,7 +19,7 @@
 <#
 .SYNOPSIS
     Stash service preflight shared by the AmisAd entry points that build the
-    topology (test/Initialize-Lab.ps1, poc/build/Invoke-AmisAdScenarioSuite.ps1).
+    topology (test/Initialize-AmisAdLab.ps1, poc/build/Invoke-AmisAdScenarioSuite.ps1).
 .DESCRIPTION
     See https://yuruna.link/42010605-00ae.
 #>
@@ -37,7 +37,7 @@ function Resolve-StashService {
     .PARAMETER YurunaRoot
         Yuruna framework checkout supplying the stash extension and the
         extension-host lookup.
-    .PARAMETER Pin
+    .PARAMETER StashServiceHost
         Address to use INSTEAD of discovery, or '' to discover.
     .OUTPUTS
         [hashtable] @{ Address [string] ('' when nothing answered);
@@ -48,7 +48,7 @@ function Resolve-StashService {
     [OutputType([hashtable])]
     param(
         [Parameter(Mandatory)][string]$YurunaRoot,
-        [AllowEmptyString()][string]$Pin = ''
+        [AllowEmptyString()][string]$StashServiceHost = ''
     )
 
     $lines = [System.Collections.Generic.List[string]]::new()
@@ -80,7 +80,7 @@ function Resolve-StashService {
     $retryDelaySeconds = @(2, 5, 10)
     $attemptCount = $retryDelaySeconds.Count + 1
     $canDiscover = [bool](Get-Command Get-ExtensionHostAddress -ErrorAction SilentlyContinue)
-    $hasPin = (-not [string]::IsNullOrWhiteSpace($Pin)) -or
+    $hasPin = (-not [string]::IsNullOrWhiteSpace($StashServiceHost)) -or
               (-not [string]::IsNullOrWhiteSpace($env:YURUNA_STASH_SERVICE_HOST))
     if (-not $hasPin -and -not $canDiscover) {
         # Nothing to retry: a missing framework verb is not a transient state,
@@ -92,15 +92,15 @@ function Resolve-StashService {
     for ($attempt = 1; $attempt -le $attemptCount; $attempt++) {
         $candidates = [System.Collections.Generic.List[hashtable]]::new()
         $discoveryError = ''
-        if (-not [string]::IsNullOrWhiteSpace($Pin)) {
-            $candidates.Add(@{ Address = $Pin.Trim(); Source = 'pinned' })
+        if (-not [string]::IsNullOrWhiteSpace($StashServiceHost)) {
+            $candidates.Add(@{ Address = $StashServiceHost.Trim(); Source = 'pinned' })
         } elseif (-not [string]::IsNullOrWhiteSpace($env:YURUNA_STASH_SERVICE_HOST)) {
             $candidates.Add(@{ Address = $env:YURUNA_STASH_SERVICE_HOST.Trim(); Source = '$env:YURUNA_STASH_SERVICE_HOST' })
         } elseif ($canDiscover) {
             # @(): a single discovered address unrolls to a scalar string, and
             # iterating THAT walks its characters.
             $discovered = @()
-            try { $discovered = @(Get-ExtensionHostAddress -HostType 'stash-service') } catch {
+            try { $discovered = @(Get-ExtensionHostAddress -ExtensionArea 'stash-service') } catch {
                 $discoveryError = $_.Exception.Message
                 Write-Verbose "Get-ExtensionHostAddress stash-service: $discoveryError"
             }
@@ -179,8 +179,8 @@ function Write-AmisAdStashFailure {
         Framework checkout providing the shared failure record writer.
     .PARAMETER Result
         Failed Resolve-StashService result, including discovery and health evidence.
-    .PARAMETER HostType
-        Detected host type for the failure record.
+    .PARAMETER HostPlatform
+        Detected host platform for the failure record.
     #>
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
@@ -188,13 +188,13 @@ function Write-AmisAdStashFailure {
     param(
         [Parameter(Mandatory)][string]$YurunaRoot,
         [Parameter(Mandatory)][hashtable]$Result,
-        [Parameter(Mandatory)][string]$HostType
+        [Parameter(Mandatory)][string]$HostPlatform
     )
     if ($Result.Address -or [string]::IsNullOrWhiteSpace($env:YURUNA_LOG_DIR)) { return }
     try {
         # Host actions run in a child process, so the parent's loaded builders
         # are not inherited even though its log directory is.
-        foreach ($moduleName in 'Test.SequenceFailureState.psm1', 'Test.StateFile.psm1', 'Test.RunnerInnerLoop.psm1') {
+        foreach ($moduleName in 'Test.SequenceFailureState.psm1', 'Test.StateFile.psm1', 'Test.InnerRunner.psm1') {
             Import-Module (Join-Path $YurunaRoot "test/modules/$moduleName") -Global -DisableNameChecking -ErrorAction Stop
         }
         $message = if ($Result.Failures.Count -gt 0) {
@@ -202,7 +202,7 @@ function Write-AmisAdStashFailure {
             "$($last.area): $($last.outcome) -- $($last.detail)"
         } else { $Result.Lines -join [Environment]::NewLine }
         Write-CycleInfraFailure -Stage 'Resolve-StashService' -FailureClass 'lab_dependency_down' -Severity 'hard' `
-            -GuestKey '(orchestration)' -ErrorMessage $message -HostType $HostType -DependencyFailures @($Result.Failures)
+            -GuestKey '(orchestration)' -ErrorMessage $message -HostPlatform $HostPlatform -DependencyFailures @($Result.Failures)
     } catch {
         Write-Verbose "Write-AmisAdStashFailure: $($_.Exception.Message)"
     }

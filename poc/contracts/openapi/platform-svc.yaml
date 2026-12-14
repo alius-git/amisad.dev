@@ -11,7 +11,7 @@ components:
     ledgerWrite:
       type: http
       scheme: bearer
-      description: "LEDGER_WRITE_TOKEN, the per-build write token fabric-coordinator also holds. With none configured, the disclosure grant route is open."
+      description: "LEDGER_WRITE_TOKEN, the per-build ledger write token fabric-coordinator also holds. With none configured, the disclosure grant route is open."
 paths:
   /health:
     get:
@@ -95,7 +95,7 @@ paths:
         "503": { description: "upstream_unavailable: identity-mock could not be reached; nothing changed" }
   /v1/support/cases/disclosure/grant:
     post:
-      summary: "fabric-coordinator delivers the buyer's granted artifact to the case, time-boxed (body: case_id, artifact, expiry_ts); it acts for the buyer, so it carries the per-build write token as a bearer instead of Sam's token"
+      summary: "fabric-coordinator delivers the buyer's granted artifact to the case, time-boxed (body: case_id, artifact, expiry_ts); it acts for the buyer, so it carries the per-build ledger write token as a bearer instead of Sam's token"
       security: [{ ledgerWrite: [] }]
       requestBody:
         required: true
@@ -119,7 +119,7 @@ paths:
         "200": { description: "Ledger answer to an identical replay: the prior outcome, no new entries" }
         "400": { description: "Body is not JSON" }
         "404": { description: "Unknown case, or the ledger's answer for a match with no settlement" }
-        "401": { description: "unverified_actor: identity-mock did not accept the token; or the ledger's answer write_token_required: this service holds no valid write token" }
+        "401": { description: "unverified_actor: identity-mock did not accept the token; or the ledger's answer write_token_required: this service holds no valid ledger write token" }
         "403": { description: "support_agent_required: the token's actor is not the support agent (Sam)" }
         "409": { description: "Ledger answer: unconfirmed settlement, conflicting case, or inconsistent prior adjustment" }
         "502": { description: "upstream_failed: identity-mock's answer could not be read; nothing was posted" }

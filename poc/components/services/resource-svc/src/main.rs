@@ -29,7 +29,7 @@ struct Edge {
 
 struct State {
     edges: Vec<Edge>,
-    policies: Vec<(String, Vec<String>)>, // (jurisdiction, allowed regions)
+    allocation_policies: Vec<(String, Vec<String>)>, // (jurisdiction, allowed regions)
     telemetry: Vec<json::Json>,
     incidents: Vec<json::Json>,
     db: Option<Client>,
@@ -42,7 +42,7 @@ fn store_error(db: &Client, what: &str, e: postgres::Error) -> Response {
 
 /// A policy whose regions cannot be read keeps no region, so its jurisdiction
 /// gets no placement until the policy is set again, rather than any region.
-fn load_policies(db: &mut Client) -> Vec<(String, Vec<String>)> {
+fn load_allocation_policies(db: &mut Client) -> Vec<(String, Vec<String>)> {
     db.query("SELECT jurisdiction, regions FROM resource.allocation_policies ORDER BY jurisdiction", &[])
         .unwrap_or_else(|e| {
             eprintln!("resource-svc: loading allocation policies failed: {e}");
@@ -70,14 +70,14 @@ fn region_list(value: Option<&json::Json>) -> Vec<String> {
 }
 
 /// Allocation: the roomiest edge whose lease holds at `now` wins - unless a
-/// jurisdiction policy restricts placement to its compliant regions.
+/// allocation policy restricts placement to its compliant regions.
 fn place<'a>(
     edges: &'a [Edge],
-    policies: &[(String, Vec<String>)],
+    allocation_policies: &[(String, Vec<String>)],
     jurisdiction: &str,
     now: Instant,
 ) -> Option<&'a Edge> {
-    let allowed = policies
+    let allowed = allocation_policies
         .iter()
         .find(|(j, _)| j == jurisdiction)
         .map(|(_, regions)| regions);
@@ -93,7 +93,7 @@ fn place<'a>(
 }
 
 /// Whole seconds left on a lease, rounded up, so 0 means lapsed.
-fn lease_remaining_secs(expires_at: Instant, now: Instant) -> i64 {
+fn remaining_lease_seconds(expires_at: Instant, now: Instant) -> i64 {
     let left = expires_at.saturating_duration_since(now);
     (left.as_secs() + u64::from(left.subsec_nanos() > 0)) as i64
 }
@@ -151,7 +151,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                         ("capacity", json::n(e.capacity)),
                     ];
                     if let Some(at) = e.expires_at {
-                        edge.push(("lease_remaining_secs", json::n(lease_remaining_secs(at, now))));
+                        edge.push(("lease_remaining_secs", json::n(remaining_lease_seconds(at, now))));
                     }
                     json::obj(edge)
                 })
@@ -181,8 +181,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     return store_error(db, "policy store", e);
                 }
             }
-            state.policies.retain(|(j, _)| *j != jurisdiction);
-            state.policies.push((jurisdiction.clone(), regions));
+            state.allocation_policies.retain(|(j, _)| *j != jurisdiction);
+            state.allocation_policies.push((jurisdiction.clone(), regions));
             Response::json(
                 201,
                 &json::obj(vec![
@@ -200,7 +200,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             if jurisdiction.is_empty() {
                 return Response::problem_detail(400, "invalid_request", "jurisdiction required");
             }
-            match place(&state.edges, &state.policies, jurisdiction, Instant::now()) {
+            match place(&state.edges, &state.allocation_policies, jurisdiction, Instant::now()) {
                 Some(edge) => Response::json(
                     200,
                     &json::obj(vec![
@@ -237,7 +237,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
 
 fn main() -> std::io::Result<()> {
     let mut db = open_db();
-    let policies = db.as_mut().map(load_policies).unwrap_or_default();
+    let allocation_policies = db.as_mut().map(load_allocation_policies).unwrap_or_default();
     serve_app(
         ServiceInfo {
             name: "resource-svc",
@@ -245,7 +245,7 @@ fn main() -> std::io::Result<()> {
         },
         State {
             edges: Vec::new(),
-            policies,
+            allocation_policies,
             telemetry: Vec::new(),
             incidents: Vec::new(),
             db,
@@ -285,19 +285,19 @@ mod tests {
     #[test]
     fn jurisdiction_policy_excludes_the_roomier_region() {
         let edges = edges();
-        let policies = vec![("region-a".to_string(), vec!["region-a".to_string()])];
-        let hit = place(&edges, &policies, "region-a", Instant::now()).expect("placement");
+        let allocation_policies = vec![("region-a".to_string(), vec!["region-a".to_string()])];
+        let hit = place(&edges, &allocation_policies, "region-a", Instant::now()).expect("placement");
         assert_eq!(hit.endpoint, "http://edge-a:8080"); // compliant only
         // Other jurisdictions stay unrestricted.
-        let free = place(&edges, &policies, "region-b", Instant::now()).expect("placement");
+        let free = place(&edges, &allocation_policies, "region-b", Instant::now()).expect("placement");
         assert_eq!(free.endpoint, "http://edge-b:8080");
     }
 
     #[test]
     fn empty_policy_match_means_no_placement() {
         let edges = edges();
-        let policies = vec![("region-x".to_string(), vec!["region-z".to_string()])];
-        assert!(place(&edges, &policies, "region-x", Instant::now()).is_none());
+        let allocation_policies = vec![("region-x".to_string(), vec!["region-z".to_string()])];
+        assert!(place(&edges, &allocation_policies, "region-x", Instant::now()).is_none());
     }
 
     #[test]
@@ -306,9 +306,9 @@ mod tests {
         for text in ["not json", "", "{\"regions\":[\"region-b\"]}", "\"region-b\"", "[]", "[1,2]"] {
             let regions = region_list(json::parse(text).ok().as_ref());
             assert!(regions.is_empty(), "{text}");
-            let policies = vec![("region-x".to_string(), regions)];
-            assert!(place(&edges, &policies, "region-x", Instant::now()).is_none(), "{text}");
-            assert!(place(&edges, &policies, "region-y", Instant::now()).is_some(), "{text}");
+            let allocation_policies = vec![("region-x".to_string(), regions)];
+            assert!(place(&edges, &allocation_policies, "region-x", Instant::now()).is_none(), "{text}");
+            assert!(place(&edges, &allocation_policies, "region-y", Instant::now()).is_some(), "{text}");
         }
     }
 
@@ -323,12 +323,12 @@ mod tests {
         assert_eq!(left.endpoint, "http://edge-a:8080", "a lapsed lease does not");
         edges[0].expires_at = Some(start);
         assert!(place(&edges, &[], "region-a", start + Duration::from_secs(30)).is_none());
-        assert_eq!(lease_remaining_secs(start + Duration::from_millis(29_001), start), 30);
-        assert_eq!(lease_remaining_secs(start, start + Duration::from_secs(1)), 0);
+        assert_eq!(remaining_lease_seconds(start + Duration::from_millis(29_001), start), 30);
+        assert_eq!(remaining_lease_seconds(start, start + Duration::from_secs(1)), 0);
     }
 
     fn state() -> State {
-        State { edges: Vec::new(), policies: Vec::new(), telemetry: Vec::new(), incidents: Vec::new(), db: None }
+        State { edges: Vec::new(), allocation_policies: Vec::new(), telemetry: Vec::new(), incidents: Vec::new(), db: None }
     }
 
     fn post(state: &mut State, path: &str, body: &str) -> Response {

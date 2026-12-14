@@ -11,7 +11,7 @@ globalVariables:
 
 # --- REGION: workloads
 workloads:
-- context: "${env:runTag}-${env:project}-${env:runId}"
+- context: "${env:runTag}-${env:project}-${env:runID}"
   deployments:
     # Uninstall previous workloads: idempotent
     - kubectl: "delete namespace ${env:namespace} --ignore-not-found=true --timeout=300s --v=1"

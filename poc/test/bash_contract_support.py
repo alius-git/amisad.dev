@@ -2,7 +2,7 @@
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2026 by Alisson Sol et al.
 # GUID: 423a7477-2f5e-4b25-b30a-5adfef52b264
-"""Find a bounded Bash that can execute fixtures on the native filesystem."""
+"""Find a bounded Bash that can execute fixtures on the native file system."""
 import os
 from pathlib import Path
 import shutil
@@ -20,7 +20,7 @@ def bash_candidates():
         if candidate is None:
             continue
         normalized = candidate.replace('\\', '/').lower()
-        # Store aliases can open UI, and WSL launchers use a different filesystem.
+        # Store aliases can open UI, and WSL launchers use a different file system.
         if '/windowsapps/' in normalized or (sys.platform == 'win32' and
                 normalized.endswith(('/system32/bash.exe', '/sysnative/bash.exe'))):
             continue

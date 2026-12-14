@@ -2,8 +2,8 @@
 # Copyright (c) 2019-2026 by Alisson Sol et al.
 # GUID: 421ce544-3d70-41d9-98df-fde6f5c363c8
 # initialize-lab.yml - host sequence.
-#   1. Clear-Lab.ps1 - remove every lab VM + storage, sweep orphaned files.
-#   2. Initialize-Lab.ps1 - build the binaries into the stash, both edges, and amisad-core.
+#   1. Clear-AmisAdLab.ps1 - remove every lab VM + storage, sweep orphaned files.
+#   2. Initialize-AmisAdLab.ps1 - build the binaries into the stash, both edges, and amisad-core.
 # HOST action, not a guest interaction sequence.
 
 name: initialize-lab
@@ -13,5 +13,5 @@ host:
   # See https://yuruna.link/42010605-00b4
   elevated: true
   scripts:
-    - Clear-Lab.ps1
-    - Initialize-Lab.ps1
+    - Clear-AmisAdLab.ps1
+    - Initialize-AmisAdLab.ps1

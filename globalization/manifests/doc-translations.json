@@ -6,7 +6,7 @@
       "source": "poc/test.md",
       "locale": "pt-BR",
       "translated": "docs/pt-BR/poc/test.md",
-      "sourceHash": "db47db2f6923e2931671aec840f98f02d9793abd838d165b0671b2910ad6f551",
+      "sourceHash": "d573e6d176298e3003c28bb03ecead3432feea78ac70ce7e34e96becc4eb2761",
       "origin": "machine"
     },
     {
@@ -14,7 +14,7 @@
       "source": "poc/usernames.md",
       "locale": "pt-BR",
       "translated": "docs/pt-BR/poc/usernames.md",
-      "sourceHash": "56e7bac8b82c881086077cd8a661bf41e8a65be424d62911718bf1f476c8ac51",
+      "sourceHash": "ce22b03e93521d49388c5c381e895bfb91b9837a3515ca2c57d7f925438f138b",
       "origin": "machine"
     }
   ]

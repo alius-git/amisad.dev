@@ -290,7 +290,7 @@ cd "$POC"
 echo "== download prebuilt binaries from the stash service =="
 # See https://yuruna.link/42010605-00d1
 if [ -z "${STASH_HOST:-}" ]; then
-    echo "STASH_HOST is empty - the sequence supplies it from \${ext:stash-service.ResolveHost(...)} and the cycle's warm-up publishes the address it verified. Nowhere to fetch the binaries from; aborting." >&2
+    echo "STASH_HOST is empty - the sequence supplies it from \${ext:stash-service.ResolveStashServiceAddress(...)} and the cycle's warm-up publishes the address it verified. Nowhere to fetch the binaries from; aborting." >&2
     exit 3
 fi
 STASH="http://${STASH_HOST}"
@@ -368,7 +368,7 @@ for svc in $SERVICES; do
     case "$svc" in
         ledger-svc|seller-svc|resource-svc) EXTRA+=(--set-string "databaseUrl=${DATABASE_URL}" --set-string databasePasswordSecret=amisad-database) ;;
     esac
-    # The ledger and the services that append to it read the write token.
+    # The ledger and the services that append to it read the ledger write token.
     case "$svc" in
         ledger-svc|seller-svc|fabric-coordinator|platform-svc) EXTRA+=(--set-string ledgerWriteSecret=amisad-ledger-write) ;;
     esac

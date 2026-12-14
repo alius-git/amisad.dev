@@ -37,7 +37,7 @@ CAMP=$(amisad_curl -X POST "${ADS}/v1/campaigns" \
     -d '{"tenant":"elena-atelier","region":"region-a","category":"housewares","ad_cents_per_match":2000,"budget_cents":10000}')
 CAMPAIGN_ID=$(echo "$CAMP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["campaign_id"])')
 amisad_curl -X POST "${ADS}/v1/briefs" -d "{\"campaign_id\":\"${CAMPAIGN_ID}\"}"
-# Kai sees the brief in the demand queue, then produces the asset.
+# Kai sees the new entry in the list of briefs, then produces the asset.
 RESP=$(amisad_curl "${ADS}/v1/briefs")
 echo "$RESP" | python3 -c "
 import sys, json

@@ -19,7 +19,7 @@ SERVICES = ['seller-svc', 'resource-svc', 'ads-svc', 'insights-svc', 'platform-s
 TAGS = [f'amisad/{service}:poc' for service in SERVICES]
 
 
-@unittest.skipUnless(BASH, 'A usable native-filesystem Bash is required for guest shell contracts')
+@unittest.skipUnless(BASH, 'A Bash interpreter on the native file system is required for guest shell contracts')
 class ImageImport(unittest.TestCase):
     def fixture(self, directory):
         root = Path(directory)
@@ -108,7 +108,7 @@ if [ "$3" = wait ] && [[ "$*" == *"deployment/${FAIL_WAIT:-none}"* ]]; then exit
                 self.assertEqual('databasePasswordSecret=' in helm, durable, helm)
                 # That URL is the release's only one, so no other carries a password.
                 self.assertEqual(helm.count('postgres://'), 1 if durable else 0, helm)
-                # The ledger and the services that append to it read the per-build write token.
+                # The ledger and the services that append to it read the per-build ledger write token.
                 writer = service in ('ledger-svc', 'seller-svc', 'fabric-coordinator', 'platform-svc')
                 self.assertEqual(helm.endswith(' --set-string ledgerWriteSecret=amisad-ledger-write'), writer, helm)
                 self.assertEqual('ledgerWriteSecret=' in helm, writer, helm)

@@ -9,7 +9,7 @@ Design: [../plan/design.md](../plan/design.md) - scenarios:
 [../plan/scenarios.md](../plan/scenarios.md).
 
 Repository and deployment software declarations are recorded in the
-[software bill of materials](../docs/sbom/README.md).
+[SBOM](../docs/sbom/README.md).
 
 ## Layout
 
@@ -103,16 +103,16 @@ Deviations from the target design, deliberate and to be retired in later
 scenarios -- the wire contracts (`contracts/openapi/`) are unchanged by all of
 them:
 
-- **PostgreSQL for the ledgers, the seller and the jurisdiction policies;
+- **PostgreSQL for the ledgers, the seller and the allocation policies;
   in-memory for the rest.** ledger-svc, seller-svc and resource-svc write
   through to PostgreSQL on the cluster VM (`DATABASE_URL` from the helm values;
   `db/schema.sql`) and reload on start -- chains, orders, offers, and
-  jurisdiction policies survive pod restarts, and the application database role has no
+  allocation policies survive pod restarts, and the application database role has no
   UPDATE/DELETE on ledger tables, so append-only is database-enforced.
   Without `DATABASE_URL` the same binaries run in-memory (that is how
   `cargo test` stays hermetic). resource-svc's edge registry, telemetry and
   incidents, and identity-mock's tokens, stay in process behind the real APIs.
-- **One per-build write token on the ledger, not per-caller identity.**
+- **One per-build ledger write token on the ledger, not per-caller identity.**
   ledger-svc refuses any POST without `Authorization: Bearer <LEDGER_WRITE_TOKEN>`
   (401 `write_token_required`); reads stay open. The deploy step makes the
   token for each build and keeps it only in Secret `amisad/amisad-ledger-write`,
@@ -132,7 +132,7 @@ them:
   `POST /v1/tokens` names, with no credential, on NodePort `30084`, so anyone
   who can reach the node can still mint Sam's token, open a case for any
   match and refund it once. Case reads stay open. The coordinator's delivery of a buyer's
-  disclosure grant carries the write token instead, which platform-svc then
+  disclosure grant carries the ledger write token instead, which platform-svc then
   requires (401 `grant_token_required`); without one it stays open, like the
   ledger.
 - **Envelope opacity instead of encryption.** Upstream services carry the
@@ -198,7 +198,7 @@ history -- pseudonymous, not anonymous.
 
 s004.failover proves the fabric fails *safe*. Both edges now run
 `slice-runtime` with an attested **region identity**; resource-svc's default
-placement is capacity-greedy across regions, and Tom's jurisdiction policy is
+placement is capacity-greedy across regions, and Tom's allocation policy is
 what pins the restricted jurisdiction to its compliant region -- the roomier
 region-b is excluded at allocation time (both facts positively asserted). The
 harness arms two consecutive **isolation faults**: each armed environment

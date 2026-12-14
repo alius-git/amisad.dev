@@ -2,7 +2,7 @@
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2026 by Alisson Sol et al.
 # GUID: 4222c157-36fc-4161-b26c-a4755177c63b
-"""Bash prerequisites must be usable against the native fixture filesystem."""
+"""Bash prerequisites must be usable against the native fixture file system."""
 import importlib.util
 import io
 import os
@@ -129,7 +129,7 @@ class BashPrerequisites(unittest.TestCase):
     def test_bad_candidate_does_not_hide_a_later_usable_bash(self):
         bash = support.find_usable_bash()
         if bash is None:
-            self.skipTest('No usable native-filesystem Bash is available')
+            self.skipTest('No usable Bash on the native file system is available')
         native_probe = support.run_probe
 
         def launch(command, **options):
@@ -149,13 +149,13 @@ class BashPrerequisites(unittest.TestCase):
     def test_native_bash_proves_paths_shims_and_posix_tools(self):
         bash = support.find_usable_bash()
         if bash is None:
-            self.skipTest('No usable native-filesystem Bash is available')
+            self.skipTest('No usable Bash on the native file system is available')
         self.assertTrue(Path(bash).is_absolute())
 
     def test_suites_keep_selected_bash_when_path_has_an_unusable_launcher(self):
         bash = support.find_usable_bash()
         if bash is None:
-            self.skipTest('No usable native-filesystem Bash is available')
+            self.skipTest('No usable Bash on the native file system is available')
         with tempfile.TemporaryDirectory(prefix='amisad launcher ') as directory:
             root = Path(directory)
             launcher = root / 'bash'

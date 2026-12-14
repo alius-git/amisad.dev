@@ -14,7 +14,7 @@
 // Its ledger appends carry LEDGER_WRITE_TOKEN, which the scenario start hands
 // over on standard input. Deviations: poc/README.md.
 
-use amisad_common::{json, ledger_write_authorization, request, request_with_headers, serve_app, sha256, splits_for, Request, Response, ServiceInfo};
+use amisad_common::{four_way_split, json, ledger_write_authorization, request, request_with_headers, serve_app, sha256, Request, Response, ServiceInfo};
 use std::io::Read;
 use std::sync::OnceLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -45,14 +45,14 @@ fn region() -> String {
 
 /// The lease a self-registration asks for, and how often it is renewed: the
 /// lease spans three renewals, so one lost POST keeps the edge placed.
-const LEASE_SECS: i64 = 30;
+const LEASE_SECONDS: i64 = 30;
 const LEASE_RENEWAL: Duration = Duration::from_secs(10);
 
 /// The edge's own registration when ADVERTISE_URL, REGION and RESOURCE_URL are
 /// all set: the resource-svc URL and the POST /v1/edges body, with CAPACITY or
 /// 1. Without them the runtime registers nothing and is registered from
 /// outside, as the scenario scripts do.
-fn advertisement() -> Option<(String, String)> {
+fn edge_registration() -> Option<(String, String)> {
     let setting = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
     let (endpoint, region, resource) = (setting("ADVERTISE_URL")?, setting("REGION")?, setting("RESOURCE_URL")?);
     let capacity = setting("CAPACITY").map_or(Ok(1), |text| text.parse::<i64>()).unwrap_or_else(|_| {
@@ -63,7 +63,7 @@ fn advertisement() -> Option<(String, String)> {
         ("region", json::s(&region)),
         ("endpoint", json::s(&endpoint)),
         ("capacity", json::n(capacity)),
-        ("lease_secs", json::n(LEASE_SECS)),
+        ("lease_secs", json::n(LEASE_SECONDS)),
     ]);
     Some((resource, registration.dump()))
 }
@@ -422,7 +422,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             let value_cents = offer.i64_of("price_cents").unwrap_or(0);
             let match_id =
                 sha256::hex_digest(format!("{environment_id}|{offer_id}").as_bytes());
-            let (seller, carrier_share, platform, ads) = splits_for(value_cents);
+            let (seller, carrier_share, platform, ads) = four_way_split(value_cents);
             let instruction = json::obj(vec![
                 ("match_id", json::s(&match_id)),
                 ("value_cents", json::n(value_cents)),
@@ -510,9 +510,9 @@ fn main() -> std::io::Result<()> {
     // ledger that has a token refuses these appends with 401, which shows
     // only in each append's egress line, so the start names the cause once.
     if ledger_write_authorization().is_none() {
-        eprintln!("slice-runtime: LEDGER_WRITE_TOKEN is not set; ledger appends go without a write token");
+        eprintln!("slice-runtime: LEDGER_WRITE_TOKEN is not set; ledger appends go without a ledger write token");
     }
-    if let Some((resource, registration)) = advertisement() {
+    if let Some((resource, registration)) = edge_registration() {
         std::thread::spawn(move || renew_lease(&resource, &registration));
     }
     serve_app(
@@ -575,7 +575,7 @@ mod tests {
     #[test]
     fn splits_sum_exactly() {
         for value in [1i64, 99, 100, 101, 11999, 12000] {
-            let (seller, carrier_share, platform, ads) = splits_for(value);
+            let (seller, carrier_share, platform, ads) = four_way_split(value);
             assert_eq!(seller + carrier_share + platform + ads, value);
             assert!(seller >= 0 && carrier_share >= 0 && platform >= 0 && ads >= 0);
         }

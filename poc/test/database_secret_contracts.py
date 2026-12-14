@@ -133,7 +133,7 @@ class DeployFunctionRun:
         return result, calls
 
 
-@unittest.skipUnless(BASH, 'A usable native-filesystem Bash is required for guest shell contracts')
+@unittest.skipUnless(BASH, 'A Bash interpreter on the native file system is required for guest shell contracts')
 class PublishDatabasePassword(DeployFunctionRun, unittest.TestCase):
 
     def sent_password(self, directory):
@@ -293,7 +293,7 @@ class PublishDatabasePassword(DeployFunctionRun, unittest.TestCase):
                                  ['kubectl -n amisad delete secret amisad-database --ignore-not-found', 'kubectl create -f -'])
 
 
-@unittest.skipUnless(BASH, 'A usable native-filesystem Bash is required for guest shell contracts')
+@unittest.skipUnless(BASH, 'A Bash interpreter on the native file system is required for guest shell contracts')
 class PublishLedgerWriteToken(DeployFunctionRun, unittest.TestCase):
     function = TOKEN_FUNCTION
 

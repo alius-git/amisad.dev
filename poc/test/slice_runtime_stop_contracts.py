@@ -62,7 +62,7 @@ def alive(pid):
     return True
 
 
-@unittest.skipUnless(BASH, 'A usable native-filesystem Bash is required for guest shell contracts')
+@unittest.skipUnless(BASH, 'A Bash interpreter on the native file system is required for guest shell contracts')
 @unittest.skipUnless(shutil.which('pgrep') and shutil.which('pkill'), 'procps pgrep/pkill are required')
 class StopSliceRuntime(unittest.TestCase):
     def setUp(self):
@@ -246,7 +246,7 @@ RUNTIME = ('#!/bin/bash\nprintf \'%s\\0\' slice-runtime "PORT=${PORT-<unset>}" "
 STOP_MARK = 'pgrep -x slice-runtime'
 
 
-@unittest.skipUnless(BASH, 'A usable native-filesystem Bash is required for guest shell contracts')
+@unittest.skipUnless(BASH, 'A Bash interpreter on the native file system is required for guest shell contracts')
 class StartSliceRuntime(unittest.TestCase):
     """The helper the scenarios start slice-runtime with, against PATH stubs in a
     private directory; nothing here reaches a network, an edge or a process

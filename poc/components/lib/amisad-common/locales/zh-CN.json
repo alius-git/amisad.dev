@@ -131,7 +131,7 @@
       "text": "合规区域中没有可为此司法管辖区提供容量的边缘节点。",
       "sourceHash": "f745532fea7757512a4c3b4d0509bce4145beb51c190ec73e60ac4cbdfdc154e",
       "origin": "machine",
-      "description": "Placement found no registered edge with capacity and an unexpired lease in a region the jurisdiction's policy allows."
+      "description": "Placement found no edge with capacity and an unexpired lease in a region the jurisdiction's policy allows."
     },
     "environment_aborted": {
       "text": "匹配环境在每次尝试中均已中止。",
@@ -140,8 +140,8 @@
       "description": "All three attempts in the compliant placement ended with the environment aborting; nothing was matched."
     },
     "manual_dispatch_ignored": {
-      "text": "匹配环境忽略了手动成交策略。",
-      "sourceHash": "33c1bb484e9cfc3e9a6986159b26333730bfe3c458c86615549f3481caa3a518",
+      "text": "匹配环境忽略了手动审批策略。",
+      "sourceHash": "daf63321c32026fa8bbd2f1eca6e85edfb78205d868b843d8781c8008ab384e9",
       "origin": "machine",
       "description": "A delegated need was dispatched for a shortlist and a match record came back; no consent use or order was recorded for it."
     },
@@ -152,16 +152,16 @@
       "description": "A PostgreSQL statement failed while the connection stayed open, so the request was not applied; detail names the store and the error."
     },
     "write_token_required": {
-      "text": "向账本追加记录需要其写入令牌。",
-      "sourceHash": "4ce9ea791fd8e0f6e55c1f54523c0942aab041f013a7e982b96629911234f5f9",
+      "text": "追加记录需要账本写入令牌。",
+      "sourceHash": "46686569fa6a08b9b134a29bc45dd4da3e05d7c8473f0c46f7cc0e3ea299be70",
       "origin": "machine",
-      "description": "A POST to ledger-svc carried no Authorization bearer, or one other than the write token the deploy step made for this build."
+      "description": "A POST to ledger-svc carried no Authorization bearer, or one other than the ledger write token the deploy step made for this build."
     },
     "grant_token_required": {
-      "text": "交付披露授权需要本次构建的写入令牌。",
-      "sourceHash": "2bf48af65f14fd10d23ab8e323edaf3d9c826d0808d792ab2259184d5995114a",
+      "text": "交付披露授权需要本次构建的账本写入令牌。",
+      "sourceHash": "181933c4475556770ba4ace2fd351fd331be3035145cb71b65d2cb2f44c41946",
       "origin": "machine",
-      "description": "A POST to platform-svc's disclosure grant route carried no Authorization bearer, or one other than the per-build write token that fabric-coordinator sends when it delivers a buyer's grant."
+      "description": "A POST to platform-svc's disclosure grant route carried no Authorization bearer, or one other than the per-build ledger write token that fabric-coordinator sends when it delivers a buyer's grant."
     }
   }
 }

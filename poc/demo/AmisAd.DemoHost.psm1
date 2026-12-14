@@ -32,8 +32,8 @@ Imported with -Force by each serve script; nothing here touches the lab.
 $script:personaCache = $null
 $script:personaCacheKey = ''
 
-# --- REGION: Get-DemoHostIP
-function Get-DemoHostIP {
+# --- REGION: Get-DemoHostAddress
+function Get-DemoHostAddress {
     <#
     .SYNOPSIS
     The routable address to advertise for this host, or localhost when it has none.
@@ -65,8 +65,8 @@ function Get-DemoHostIP {
     return $candidates[0]
 }
 
-# --- REGION: Get-DemoHostIPList
-function Get-DemoHostIPList {
+# --- REGION: Get-DemoHostIPv4Address
+function Get-DemoHostIPv4Address {
     <#
     .SYNOPSIS
     Every non-loopback IPv4 address of this host.
@@ -346,13 +346,13 @@ function Test-DemoStopKey {
 
 
 # --- REGION: HTTP request/response helpers shared by the demo servers
-# Shared by Start-AmisAdByActDemo.ps1 and Start-AmisAdDataViewDemo.ps1. Write-Json's -Depth
-# default of 8 is the depth both servers rely on. Send-StaticFile and
-# Invoke-Proxy deliberately stay per-server -- their differences are each
+# Shared by Start-AmisAdByActDemo.ps1 and Start-AmisAdDataViewDemo.ps1. Write-DemoJsonResponse's -Depth
+# default of 8 is the depth both servers rely on. Send-DemoStaticFile and
+# Invoke-DemoProxyRequest deliberately stay per-server -- their differences are each
 # app's own routing and proxy policy, not drift.
 
-# --- REGION: Resolve-VMIP
-function Resolve-VMIP([string]$Name, [string]$YurunaRoot) {
+# --- REGION: Resolve-DemoVMIP
+function Resolve-DemoVMIP([string]$Name, [string]$YurunaRoot) {
     <#
     .SYNOPSIS
     Resolve the demo VM's reachable IP, then try the explicitly supplied root's IP address file.
@@ -374,8 +374,8 @@ function Resolve-VMIP([string]$Name, [string]$YurunaRoot) {
     return ''
 }
 
-# --- REGION: Get-PersonaSecret
-function Get-PersonaSecret {
+# --- REGION: Get-DemoPersonaSecret
+function Get-DemoPersonaSecret {
     <#
     .SYNOPSIS
     The demo personas and their shared secrets, read once from the Yuruna
@@ -411,8 +411,8 @@ function Get-PersonaSecret {
     return ,$script:personaCache
 }
 
-# --- REGION: Test-LoopbackClient
-function Test-LoopbackClient($Request) {
+# --- REGION: Test-DemoLoopbackClient
+function Test-DemoLoopbackClient($Request) {
     <#
     .SYNOPSIS
     Whether a request arrived from this machine, addressed to it by a loopback
@@ -452,7 +452,7 @@ function Test-DemoRequestHost {
     $literal = $null
     if ([System.Net.IPAddress]::TryParse($name, [ref]$literal)) {
         if ([System.Net.IPAddress]::IsLoopback($literal)) { return $true }
-        return ($name -in @(Get-DemoHostIPList))
+        return ($name -in @(Get-DemoHostIPv4Address))
     }
     return $false
 }
@@ -477,8 +477,8 @@ function Test-DemoSameOrigin {
     return [string]::Equals($origin.TrimEnd('/'), $own, [StringComparison]::OrdinalIgnoreCase)
 }
 
-# --- REGION: Write-Body
-function Write-Body($Response, [int]$Status, [byte[]]$Bytes, [string]$ContentType) {
+# --- REGION: Write-DemoResponse
+function Write-DemoResponse($Response, [int]$Status, [byte[]]$Bytes, [string]$ContentType) {
     <#
     .SYNOPSIS
     Write a byte payload to an HttpListener response and close it.
@@ -490,17 +490,17 @@ function Write-Body($Response, [int]$Status, [byte[]]$Bytes, [string]$ContentTyp
     $Response.OutputStream.Close()
 }
 
-# --- REGION: Write-Json
-function Write-Json($Response, [int]$Status, $Object, [int]$Depth = 8) {
+# --- REGION: Write-DemoJsonResponse
+function Write-DemoJsonResponse($Response, [int]$Status, $Object, [int]$Depth = 8) {
     <#
     .SYNOPSIS
     Write an object as a JSON response body. -Depth defaults to 8, the depth both demo servers rely on.
     #>
     $Response.Headers['Cache-Control'] = 'no-store'
     $bytes = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $Object -Depth $Depth))
-    Write-Body -Response $Response -Status $Status -Bytes $bytes -ContentType 'application/json'
+    Write-DemoResponse -Response $Response -Status $Status -Bytes $bytes -ContentType 'application/json'
 }
 
-Export-ModuleMember -Function Get-DemoHostIP, Get-DemoHostIPList, Test-DemoAdministrator,
+Export-ModuleMember -Function Get-DemoHostAddress, Get-DemoHostIPv4Address, Test-DemoAdministrator,
     Add-DemoFirewallRule, New-DemoListener, Enable-DemoStopKey, Disable-DemoStopKey, Test-DemoStopKey, `
-    Resolve-VMIP, Get-PersonaSecret, Test-LoopbackClient, Test-DemoRequestHost, Test-DemoSameOrigin, Write-Body, Write-Json
+    Resolve-DemoVMIP, Get-DemoPersonaSecret, Test-DemoLoopbackClient, Test-DemoRequestHost, Test-DemoSameOrigin, Write-DemoResponse, Write-DemoJsonResponse

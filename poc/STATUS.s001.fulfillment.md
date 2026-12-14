@@ -38,7 +38,7 @@ slice-runtime -> happy path -> **full TVP**) marked OK and the cycle ending
 
 After the pkill fix (below), cold cycles still failed at `start.guest` step
 6/9 with `credential_expired`. OCR of the guest console showed **`Login
-incorrect`** for user `yamisad`. Root cause: New-VM sets the guest password
+incorrect`** for user `yamisad`. Root cause: New-YurunaVM sets the guest password
 via an **exact SHA-512 hash**, but `start.guest` **types** it via Hyper-V GUI
 keystroke injection. The rotated `yamisad` vault password contained **`@`** (a
 shifted symbol whose PS/2 scancode differs by keyboard layout), so the typed
@@ -117,15 +117,15 @@ failure that is NOT in the AmisAd code:
   first-login password rotation; the first cold cycle (2393) passed it. The
   framework's own recovery handler (`Test.Remediation.psm1`) classifies this
   as "a vault-managed password no longer matches what the guest expects -- the
-  vault needs to be refreshed before the next cycle can pass." Both `New-VM`
-  (`Get-LocalOsPassword`) and the login sequence (`Get-Password`) key on
+  vault needs to be refreshed before the next cycle can pass." Both `New-YurunaVM`
+  (`Get-LocalOSPassword`) and the login sequence (`Get-Password`) key on
   `vault[yuuser24]`; the fresh VMs and the vault have diverged. **Remediation
   (operator):** refresh/clear the `yuuser24` entry in
   `test/status/extension/authentication/vault.yml`, or force a base-image
   rebuild (`vmImage.alwaysRedownload: true` for one cycle), then re-run.
 
 - **The runner cannot be stopped from the automation session** (it is elevated;
-  this UAC-filtered session can neither `Stop-Process` it nor `Remove-VM` its
+  this UAC-filtered session can neither `Stop-Process` it nor `Remove-YurunaVM` its
   guests -- both are denied). So it keeps attempting one futile cold cycle per
   ~60 min, each leaving a failed 12 GB VM up (host was down to ~8 GB free).
   **Operator action needed:** stop the runner (Ctrl-C in its elevated window,
@@ -154,7 +154,7 @@ log. That is independent of the AmisAd project code.
     `test.config.yml` `repositories.GH_TOKEN`.
   - **Config-gate fix:** bootstrapping `test/status/extension/notification/
     transports.yml` from the template creates an empty `resend` block, which
-    Test-Config Section 10 turns from a benign "missing file" WARNING into a
+    Test-RunnerConfig Section 10 turns from a benign "missing file" WARNING into a
     hard FAIL. Rewrote it as `transports: {}` + empty subscriber lists ->
     schema-valid, gate downgrades to a warning. (Runtime file under
     `test/status/`, not framework code.)
@@ -170,11 +170,11 @@ log. That is independent of the AmisAd project code.
     (expected 1h+). Watch `http://localhost:8080/status/`.
 
 - **Operator policy updates applied**: everything committed AND pushed from
-  now on; framework stays pristine (my `New-VM.ps1` memory edit reverted --
+  now on; framework stays pristine (my `New-GuestVM.ps1` memory edit reverted --
   and note: the as-is framework has NO memory parameter in
-  `guest.ubuntu.server.24/New-VM.ps1` (only VMName/CachingProxyUrl/
+  `guest.ubuntu.server.24/New-GuestVM.ps1` (only VMName/CachingProxyUrl/
   Username), so VMs are fixed at 12GB until a parameter lands upstream).
-- **Fresh-runner cycles 2-3**: Start-VM OOM caused by a ZOMBIE
+- **Fresh-runner cycles 2-3**: Start-YurunaVM OOM caused by a ZOMBIE
   `test-ubuntu-server-24-01` (12GB, VHDX locked) at 192.168.7.148 from an
   interrupted cycle. Automation classifier blocks both UAC elevation and
   SSH shutdown from the agent; operator eviction needed (one command:
@@ -182,7 +182,7 @@ log. That is independent of the AmisAd project code.
   ssh + `sudo poweroff` with the yuruna key). A memory watcher resumes
   the loop automatically once freed.
 
-- **Fresh-runner cycle 2**: `Start-VM` memory failure again -- this 32GB host
+- **Fresh-runner cycle 2**: `Start-YurunaVM` memory failure again -- this 32GB host
   is at the edge even at 10GB/8GB VM sizing. Transfer kit for a bigger
   machine staged at `C:\git\amisad-transfer\` (see TRANSFER.md there).
 - **Fresh-runner cycle 1 (folder 000252)**: clean-slate chain green through
@@ -194,11 +194,11 @@ log. That is independent of the AmisAd project code.
   `sequenceGuid:` YAML (missing space); fixed in `36c4057`; lab reset
   (operator-authorized) deleted all VMs and restarted the runner clean.
 
-- **Cycle 245**: `Start-VM` failed -- host memory exhaustion (operator
+- **Cycle 245**: `Start-YurunaVM` failed -- host memory exhaustion (operator
   diagnosis): the persisted `build.amisad` VM was left running at 12GB while
   a fresh 12GB test VM started on the 32GB host. Fixed per operator
   instruction: fresh ubuntu VMs now provision at 10GB (framework
-  `New-VM.ps1`, operator-authorized edit), persisted `build.amisad` set to
+  `New-GuestVM.ps1`, operator-authorized edit), persisted `build.amisad` set to
   8GB static, stale VMs stopped. 8GB judged sufficient for the build VM
   (control plane ~2GB + PG/NATS ~1GB + sequential cargo/bazel peaks
   ~2-3GB); verify headroom from the next run's guest diagnostics.

@@ -4,7 +4,7 @@
 openapi: 3.0.3
 info:
   title: ledger-svc
-  description: "Append-only hash-chained attestation and settlement ledgers with chain verification (s001.fulfillment surface). Every POST is an append and needs the per-build write token as a bearer when the service was started with LEDGER_WRITE_TOKEN; reads are open, and the chains are plain SHA-256 so an auditor recomputes them without a secret."
+  description: "Append-only hash-chained attestation log and settlement ledger with chain verification (s001.fulfillment surface). Every POST is an append and needs the per-build ledger write token as a bearer when the service was started with LEDGER_WRITE_TOKEN; reads are open, and the chains are plain SHA-256 so an auditor recomputes them without a secret."
   version: 0.1.0
 components:
   securitySchemes:
@@ -14,7 +14,7 @@ components:
       description: "LEDGER_WRITE_TOKEN, made by the deploy step for each build. With none configured, appends are open."
   responses:
     WriteTokenRequired:
-      description: "write_token_required: no Authorization bearer, or one other than the write token"
+      description: "write_token_required: no Authorization bearer, or one other than the ledger write token"
 paths:
   /health:
     get:

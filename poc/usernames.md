@@ -65,7 +65,7 @@ keypair** (`~/.ssh/amisad-demo-key` in the `amisad-core-admin` home). The pair i
 generated **inside the cluster VM**, by the users step of the deploy chain (ed25519,
 empty passphrase; a key that already parses is kept), and **the private key never
 leaves that VM**. Once both edges are live, the lab driver
-(the Authorize demo public key step of `test/Initialize-Lab.ps1` and
+(the Authorize demo public key step of `test/Initialize-AmisAdLab.ps1` and
 `poc/build/Invoke-AmisAdScenarioSuite.ps1`) reads the
 *public* half out of the cluster VM and writes it into each edge's `authorized_keys`,
 both over the harness SSH channel -- the one every other host-to-guest action
@@ -89,7 +89,7 @@ that route.
 **Rotation (operator).** A host that ran an older version of this lab generated
 the pair under `test/status/handoff/` and had the guests download both halves
 from the host service, so it may have served the private key to the LAN: treat
-it as exposed. `Initialize-Lab.ps1` and
+it as exposed. `Initialize-AmisAdLab.ps1` and
 `Invoke-AmisAdScenarioSuite.ps1` delete `test/status/handoff/amisad-demo-key` and its `.pub` when they
 find them and say so, and every VM built from then on trusts a new key. A
 long-lived VM built earlier still trusts the old one: rebuild it, or remove the

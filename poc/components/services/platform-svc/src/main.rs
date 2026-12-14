@@ -10,7 +10,7 @@
 // through this desk to ledger-svc, which takes appends only with the write
 // token this service holds. Opening, advancing, refunding and resolving a
 // support case need Sam's identity-mock token; the coordinator's delivery of
-// a disclosure grant needs that same write token as a bearer; reads stay open.
+// a disclosure grant needs that same ledger write token as a bearer; reads stay open.
 
 use amisad_common::{bearer_matches, json, post_to_ledger, request, serve_app, Request, Response, ServiceInfo};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -26,10 +26,10 @@ struct SupportCase {
 }
 
 struct State {
-    cases: Vec<json::Json>,
-    support: Vec<SupportCase>,
+    operations_cases: Vec<json::Json>,
+    support_cases: Vec<SupportCase>,
     /// LEDGER_WRITE_TOKEN; None leaves the disclosure grant route open.
-    write_token: Option<String>,
+    ledger_write_token: Option<String>,
 }
 
 fn ledger_url() -> String {
@@ -111,7 +111,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     "summary, from, and environment_ids (non-empty array of strings) required",
                 );
             }
-            let case_id = format!("case-{:04}", state.cases.len() + 1);
+            let case_id = format!("case-{:04}", state.operations_cases.len() + 1);
             let case = json::obj(vec![
                 ("case_id", json::s(&case_id)),
                 ("summary", json::s(&summary)),
@@ -119,12 +119,12 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 ("environment_ids", json::arr(environment_ids)),
                 ("status", json::s("open")),
             ]);
-            state.cases.push(case);
+            state.operations_cases.push(case);
             Response::json(201, &json::obj(vec![("case_id", json::s(&case_id))]))
         }
         ("GET", "/v1/incidents") => Response::json(
             200,
-            &json::obj(vec![("cases", json::arr(state.cases.clone()))]),
+            &json::obj(vec![("cases", json::arr(state.operations_cases.clone()))]),
         ),
         // s008: a support case opens carrying operational metadata only.
         ("POST", "/v1/support/cases") => {
@@ -140,8 +140,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 return resp;
             }
             let metadata = body.get("metadata").cloned().unwrap_or(json::Json::Null);
-            let id = format!("support-{:04}", state.support.len() + 1);
-            state.support.push(SupportCase {
+            let id = format!("support-{:04}", state.support_cases.len() + 1);
+            state.support_cases.push(SupportCase {
                 id: id.clone(),
                 match_id,
                 metadata,
@@ -159,7 +159,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Err(_) => return Response::problem(400, "invalid_request"),
             };
             let case_id = body.str_of("case_id").unwrap_or("").to_string();
-            let case = match state.support.iter_mut().find(|c| c.id == case_id) {
+            let case = match state.support_cases.iter_mut().find(|c| c.id == case_id) {
                 Some(c) => c,
                 None => return Response::error(404, "unknown case"),
             };
@@ -176,11 +176,11 @@ fn handle(state: &mut State, req: &Request) -> Response {
         // Maya's grant delivers the artifact, scoped to this case and
         // time-boxed. The coordinator posts it after recording the consent;
         // that delivery acts for the buyer, not the support agent, so this
-        // route takes the per-build write token both services hold, as a
+        // route takes the per-build ledger write token both services hold, as a
         // bearer, instead of Sam's token. Without a configured token (unit
         // tests, hand runs) it stays open, like the ledger.
         ("POST", "/v1/support/cases/disclosure/grant") => {
-            if let Some(token) = state.write_token.as_deref() {
+            if let Some(token) = state.ledger_write_token.as_deref() {
                 if !bearer_matches(token, req.header("authorization")) {
                     return Response::problem(401, "grant_token_required");
                 }
@@ -192,7 +192,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             let case_id = body.str_of("case_id").unwrap_or("").to_string();
             let artifact = body.str_of("artifact").unwrap_or("").to_string();
             let expiry_ts = body.i64_of("expiry_ts").unwrap_or(0);
-            let case = match state.support.iter_mut().find(|c| c.id == case_id) {
+            let case = match state.support_cases.iter_mut().find(|c| c.id == case_id) {
                 Some(c) => c,
                 None => return Response::error(404, "unknown case"),
             };
@@ -214,7 +214,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Err(_) => return Response::problem(400, "invalid_request"),
             };
             let case_id = body.str_of("case_id").unwrap_or("").to_string();
-            let case = match state.support.iter().find(|c| c.id == case_id) {
+            let case = match state.support_cases.iter().find(|c| c.id == case_id) {
                 Some(c) => c,
                 None => return Response::error(404, "unknown case"),
             };
@@ -236,7 +236,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Err(_) => return Response::problem(400, "invalid_request"),
             };
             let case_id = body.str_of("case_id").unwrap_or("").to_string();
-            let case = match state.support.iter_mut().find(|c| c.id == case_id) {
+            let case = match state.support_cases.iter_mut().find(|c| c.id == case_id) {
                 Some(c) => c,
                 None => return Response::error(404, "unknown case"),
             };
@@ -251,7 +251,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 (req.method.as_str(), req.path.strip_prefix("/v1/incidents/"))
             {
                 return match state
-                    .cases
+                    .operations_cases
                     .iter()
                     .find(|c| c.str_of("case_id") == Some(case_id))
                 {
@@ -265,7 +265,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 (req.method.as_str(), req.path.strip_prefix("/v1/support/cases/"))
             {
                 if let Some(case_id) = rest.strip_suffix("/disclosure") {
-                    let case = match state.support.iter().find(|c| c.id == case_id) {
+                    let case = match state.support_cases.iter().find(|c| c.id == case_id) {
                         Some(c) => c,
                         None => return Response::error(404, "unknown case"),
                     };
@@ -277,7 +277,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                         None => Response::error(404, "no disclosure for case"),
                     };
                 }
-                if let Some(case) = state.support.iter().find(|c| c.id == rest) {
+                if let Some(case) = state.support_cases.iter().find(|c| c.id == rest) {
                     return Response::json(200, &support_json(case));
                 }
                 return Response::error(404, "unknown case");
@@ -288,13 +288,13 @@ fn handle(state: &mut State, req: &Request) -> Response {
 }
 
 fn main() -> std::io::Result<()> {
-    let write_token = std::env::var("LEDGER_WRITE_TOKEN").ok().filter(|token| !token.is_empty());
+    let ledger_write_token = std::env::var("LEDGER_WRITE_TOKEN").ok().filter(|token| !token.is_empty());
     serve_app(
         ServiceInfo {
             name: "platform-svc",
             version: env!("CARGO_PKG_VERSION"),
         },
-        State { cases: Vec::new(), support: Vec::new(), write_token },
+        State { operations_cases: Vec::new(), support_cases: Vec::new(), ledger_write_token },
         handle,
     )
 }
@@ -314,7 +314,7 @@ mod tests {
 
     #[test]
     fn case_links_environment_lifecycles_and_rejects_empty() {
-        let mut state = State { cases: Vec::new(), support: Vec::new(), write_token: None };
+        let mut state = State { operations_cases: Vec::new(), support_cases: Vec::new(), ledger_write_token: None };
         let missing = handle(
             &mut state,
             &req("POST", "/v1/incidents", "{\"summary\":\"x\",\"from\":\"resource-ops\"}"),
@@ -352,7 +352,7 @@ mod tests {
 
     #[test]
     fn refund_needs_a_known_case() {
-        let mut state = State { cases: Vec::new(), support: Vec::new(), write_token: None };
+        let mut state = State { operations_cases: Vec::new(), support_cases: Vec::new(), ledger_write_token: None };
         // Answered before any ledger call: nothing listens on the default ledger host here.
         for body in ["{\"case_id\":\"support-0001\"}", "{}"] {
             assert_eq!(handle(&mut state, &req("POST", "/v1/support/cases/refund", body)).status, 404, "{body}");

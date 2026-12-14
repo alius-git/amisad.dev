@@ -79,7 +79,7 @@ def peer(responses=None, stall=0, observed_auth=None, tls_context=None):
         server.server_close()
 
 
-@unittest.skipUnless(BASH, 'A usable native-filesystem Bash is required for guest shell contracts')
+@unittest.skipUnless(BASH, 'A Bash interpreter on the native file system is required for guest shell contracts')
 class ClusterGates(unittest.TestCase):
     def fixture(self, directory, subnet=True, short_budget=False):
         root = Path(directory)
@@ -179,7 +179,7 @@ class ClusterGates(unittest.TestCase):
             self.assertNotIn('is in position:', result.stdout)
 
 
-@unittest.skipUnless(BASH, 'A usable native-filesystem Bash is required for guest shell contracts')
+@unittest.skipUnless(BASH, 'A Bash interpreter on the native file system is required for guest shell contracts')
 class RestoredGateInputs(unittest.TestCase):
     def run_gate(self, name, budget, ready_after=None, file_after=None, api_error='', api_delay=0):
         source = SCRIPT.read_text()

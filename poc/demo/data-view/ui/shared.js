@@ -239,7 +239,7 @@ var AD = (function () {
 
     { id: "resource.telemetry", vm: "core", svc: "resource-svc", port: 30082,
       title: "Slice lifecycle telemetry", tier: "fast", url: "core/30082/v1/telemetry",
-      note: "Mirrored from the sealed slices: created, attested, executed, destroyed -- and aborted.",
+      note: "Mirrored from the match environments: created, attested, executed, destroyed -- and aborted.",
       pick: function (d) {
         var list = d.entries || [];
         var rows = [["events", list.length]];

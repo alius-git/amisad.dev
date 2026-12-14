@@ -30,11 +30,11 @@ one PowerShell server:
 2. **The data window** (`/data`) -- live boxes showing the processes and data
    structures of the three VMs (`amisad-core`, `amisad-edge-a`,
    `amisad-edge-b`): chain lengths, order boards, consent state, campaign
-   budgets, incident queues, sealed-environment ingress/egress. Boxes flash
+   budgets, incident queues, traffic into and out of match environments. Boxes flash
    as steps change them, each flash attributed to the persona and step that
    caused it. A permanent **privacy strip** answers the audience's real
    question -- *how much data about the buyer is navigating?* -- with a live,
-   machine-checked answer: **outside the sealed environments, zero**.
+   machine-checked answer: **outside the match environments, zero**.
 3. **The deck** (`/slides.html`) -- at most **3 bullets** of at most **5
    words** per slide; the presenter voices everything else from the notes.
 
@@ -115,23 +115,23 @@ existing deck.
 Copy-adapt from `poc/demo/by-act/Start-AmisAdByActDemo.ps1` (do not dot-source it). Carry over
 verbatim-in-behavior:
 
-- `param` block: `-Port` (default **8092**), `-YurunaRoot`, `-CoreIp`,
-  `-EdgeAIp`, `-EdgeBIp`, `-BindAddress` (default `localhost`; `any`/`*`/`+`
+- `param` block: `-Port` (default **8092**), `-YurunaRoot`, `-CoreIP`,
+  `-EdgeAIP`, `-EdgeBIP`, `-BindAddress` (default `localhost`; `any`/`*`/`+`
   = wildcard; a single hostname/IP binds that NIC **plus** localhost),
   `-SharePersonaPasswords`.
 - Framework bootstrap: dot-source `../../../test/Import-AmisAdHostHelper.ps1`,
   `Resolve-YurunaRoot` (warn-and-degrade), `Initialize-AmisAdHost`
   (warn-and-degrade), forward-slash relative paths.
-- `Resolve-VmIp` (driver `Get-VMIp` -> handoff `<name>.ip.txt` fallback).
-- `Get-PersonaSecret` with the 11-user list and per-process cache.
-- `Test-LoopbackClient` and the per-request vault-password gate on
+- `Resolve-DemoVMIP` (driver `Get-VMIP` -> handoff `<name>.ip.txt` fallback).
+- `Get-DemoPersonaSecret` with the 11-user list and per-process cache.
+- `Test-DemoLoopbackClient` and the per-request vault-password gate on
   `/api/personas` (`<withheld: remote viewer>` for remote clients unless
   `-SharePersonaPasswords`).
 - Listener prefix + wildcard handling, the Windows http.sys
   access-denied rethrow with the `netsh http add urlacl` hint, and the
   startup banner that enumerates reachable non-loopback URLs.
-- `Invoke-Proxy` relaying upstream status verbatim (4xx from the lab is demo
-  evidence), `Write-Body`/`Write-Json`, the `$mime` map, `Send-StaticFile`
+- `Invoke-DemoProxyRequest` relaying upstream status verbatim (4xx from the lab is demo
+  evidence), `Write-DemoResponse`/`Write-DemoJsonResponse`, the `$mime` map, `Send-DemoStaticFile`
   with the traversal guard and the `art/*` re-root.
 - The synchronous single-threaded request loop with per-request try/catch ->
   500 JSON.
@@ -139,7 +139,7 @@ verbatim-in-behavior:
 Changes and additions:
 
 1. **HttpClient timeout 30 seconds** (not 60). The longest legitimate
-   upstream call is a sealed-environment dispatch inside `POST /v1/needs`;
+   upstream call is a dispatch to a match environment inside `POST /v1/needs`;
    30s covers it while halving the worst-case stall of the single-threaded
    loop when a VM is down.
 2. **Static routing:** `''` -> `ui/actions.html`; `/data` -> `ui/data.html`;
@@ -152,9 +152,9 @@ Changes and additions:
    `Get-VMState` (contract values `absent|stopped|running|unknown`, portable
    across KVM/Hyper-V/UTM); guard with
    `Get-Command Get-VMState -ErrorAction SilentlyContinue` and report
-   `unknown` when the driver is absent, exactly like `Resolve-VmIp` guards
-   `Get-VMIp`. `ip` from the already-resolved `$CoreIp`/`$EdgeAIp`/
-   `$EdgeBIp`. Cache the whole answer for 5 seconds (`$script:vmCache`,
+   `unknown` when the driver is absent, exactly like `Resolve-DemoVMIP` guards
+   `Get-VMIP`. `ip` from the already-resolved `$CoreIP`/`$EdgeAIP`/
+   `$EdgeBIP`. Cache the whole answer for 5 seconds (`$script:vmCache`,
    `$script:vmCacheAt`) -- `virsh domstate` per VM per poll is cheap but the
    KVM IP fallback chain is not, and the UI polls.
 5. **`GET /api/subjects`** -- `{ maya: "<hash>", pat: "<hash>" }` where
@@ -358,7 +358,7 @@ One sequential poll pump (section 7.3) serves them all.
 | `seller.orders` | `core/30083/v1/orders` | order count + tally by state (committed/provisioning/fulfilled/settled) | fast |
 | `seller.catalog.a` | `core/30083/v1/offers/region/region-a` | matchable offer count, region-a | fast |
 | `seller.catalog.b` | `core/30083/v1/offers/region/region-b` | matchable offer count, region-b | slow |
-| `resource.edges` | `core/30082/v1/edges` | registered edge fleet: region -> endpoint, capacity | fast |
+| `resource.edges` | `core/30082/v1/edges` | edge fleet: region -> endpoint, capacity | fast |
 | `resource.telemetry` | `core/30082/v1/telemetry` | lifecycle event count by kind (incl. aborted) | fast |
 | `resource.incidents` | `core/30082/v1/incidents` | operator incident queue length | fast |
 | `insights.workbench` | `core/30085/v1/workbench` | above-threshold cells (category/region -> needs); suppressed cells are *absent* -- label the box accordingly | fast |
@@ -375,7 +375,7 @@ One sequential poll pump (section 7.3) serves them all.
 | `audit.accesslog` | `core/30089/v1/access-log` | auditor read count + "all GET" boolean computed client-side | fast |
 | `identity.presence` | `core/30084/health` | up/down only, with the fixed caption "knows the login -- by design; nothing downstream does" (issued tokens are deliberately unlistable) | slow |
 | `edge-a.runtime` | `edge-a/health` + `edge-a/version` | slice-runtime up + version | fast |
-| `edge-a.egress` | `edge-a/v1/egress` | records that **left** sealed environments (attestations, telemetry, settlement instructions, match/shortlist records -- the latter carry the buyer's chosen context line): count + last entry kind | fast |
+| `edge-a.egress` | `edge-a/v1/egress` | records that **left** match environments (attestations, telemetry, settlement instructions, match/shortlist records -- the latter carry the buyer's chosen context line): count + last entry kind | fast |
 | `edge-a.ingress` | `edge-a/v1/ingress` | what the **ad economy sends in**: campaign creatives placed inside the seal (populated only by the boosted-shortlist path, s005) -- caption it so; the buyer's envelope is deliberately never logged here | fast |
 | `edge-b.runtime` / `edge-b.egress` / `edge-b.ingress` | same, `edge-b/...` | same | slow^2 |
 
@@ -497,7 +497,7 @@ read (timeline shows the bar; no box flashes). Steps are listed as
 | s003-07 | Consent history | [] |
 | s005-01 | Create the campaign | `ads.campaign` |
 | s005-02 | Send the creative brief | `ads.briefs` |
-| s005-03 | Check the demand queue | [] |
+| s005-03 | Check the briefs | [] |
 | s005-04 | Deliver the asset | [] *(assets are hidden state until activation links them)* |
 | s005-05 | Activate the campaign | `ads.campaign` |
 | s005-06 | Publish the summer offer | `seller.catalog.a` |
@@ -551,7 +551,7 @@ Facts this table already encodes (verified in source; do not re-litigate
 while porting): `POST /v1/placements` is compute-only -- `place()` filters
 and ranks the edge fleet without reserving capacity, so s004-02/-03
 correctly touch nothing; a **no-fit** matching attempt still creates,
-attests, and destroys a sealed environment (4 attestation entries, 4
+attests, and destroys a match environment (4 attestation entries, 4
 mirrored telemetry posts, 8 egress log entries), which is why s003-02
 touches `ledger.verify`, `resource.telemetry`, and `edge-a.egress`; the
 ingress log is written only by the boosted-shortlist path, so
@@ -604,7 +604,7 @@ the s008 countdown talk-over).
 | # | kind | title | bullets | stage direction / note anchor |
 |---|---|---|---|---|
 | 1 | divider | AmisAd | Buyer served, seller found - Network rewarded, platform credited - Not one secret spent | notes: preflight checklist -- server running, three surfaces open, journal reset, identity cell green-zero |
-| 2 | content | The promise | Nothing about her leaves - Matched in sealed environments - Silence when nothing fits | notes: the only pure-narrative minute |
+| 2 | content | The promise | Nothing about her leaves - Isolated in match environments - Silence when nothing fits | notes: the only pure-narrative minute |
 | 3 | content | How to read the room | Left: the people - Right: the machine - Everything live, nothing staged | watch: data -- VM cards green; privacy strip: identity 0, her words 0 (so far) |
 | 4 | content | Eleven people, one loop | Eleven personas, one loop - Three trust-boundary roles - One auditor reads everything | watch: data -- mini-timeline: eleven empty lanes, the whole script in ghost |
 | 5 | divider | Act I -- The Buyer Loop | A gift closes itself - A dress she chooses - A switch silences everything | |

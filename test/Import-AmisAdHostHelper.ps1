@@ -69,25 +69,25 @@ function Initialize-AmisAdHost {
     <#
     .SYNOPSIS
         Import the framework's host contract + the driver for THIS host, and
-        return the detected host type.
+        return the detected host platform.
     .DESCRIPTION
-        After this returns, the unqualified New-VM / Start-VM / Stop-VMForce /
-        Remove-VM / Get-VMState / Save-VMDiskSnapshot names resolve to the
+        After this returns, the unqualified New-YurunaVM / Start-YurunaVM / Stop-YurunaVMForce /
+        Remove-YurunaVM / Get-VMState / Save-VMDiskSnapshot names resolve to the
         implementation for the running hypervisor -- the drivers deliberately
         shadow Hyper-V's same-named cmdlets, so a caller never needs a
         `Hyper-V\` prefix, which would pin the script to Windows.
     .OUTPUTS
-        [string] host type, e.g. 'host.ubuntu.kvm'.
+        [string] host platform, e.g. 'host.ubuntu.kvm'.
     #>
     [CmdletBinding()]
     [OutputType([string])]
     param([Parameter(Mandatory)][string]$YurunaRoot)
 
     Import-Module (Join-Path $YurunaRoot 'test/modules/Test.HostContract.psm1') -Global -Force -DisableNameChecking
-    $hostType = Get-HostType
-    if (-not $hostType) { throw "Could not detect the host type (unsupported platform)." }
-    $null = Initialize-YurunaHost -RepoRoot $YurunaRoot -HostType $hostType
-    return $hostType
+    $hostPlatform = Get-HostPlatform
+    if (-not $hostPlatform) { throw "Could not detect a supported host platform." }
+    $null = Initialize-YurunaHost -RepoRoot $YurunaRoot -HostPlatform $hostPlatform
+    return $hostPlatform
 }
 
 # --- REGION: Stop-LabConsole
@@ -105,10 +105,10 @@ function Stop-LabConsole {
         operator's console to an unrelated VM is left alone.
     #>
     [CmdletBinding(SupportsShouldProcess)]
-    param([Parameter(Mandatory)][string]$HostType)
+    param([Parameter(Mandatory)][string]$HostPlatform)
 
-    if ($HostType -ne 'host.windows.hyper-v') {
-        Write-Verbose "Stop-LabConsole: no separate console process on '$HostType' (VNC-driven); nothing to close."
+    if ($HostPlatform -ne 'host.windows.hyper-v') {
+        Write-Verbose "Stop-LabConsole: no separate console process on '$HostPlatform' (VNC-driven); nothing to close."
         return
     }
     if ($PSCmdlet.ShouldProcess('lab vmconnect consoles', 'Stop process')) {

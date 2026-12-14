@@ -11,6 +11,6 @@ description = "Carrier control plane: allocation policy, slice controller, telem
 
 [dependencies]
 amisad-common = { path = "../../lib/amisad-common" }
-# PostgreSQL client for the durable jurisdiction policies (DATABASE_URL-gated);
+# PostgreSQL client for the durable allocation policies (DATABASE_URL-gated);
 # resolved for Bazel through crate_universe from the committed Cargo.lock.
 postgres = "0.19"
