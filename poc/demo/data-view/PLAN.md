@@ -119,7 +119,7 @@ verbatim-in-behavior:
   `-EdgeAIp`, `-EdgeBIp`, `-BindAddress` (default `localhost`; `any`/`*`/`+`
   = wildcard; a single hostname/IP binds that NIC **plus** localhost),
   `-SharePersonaPasswords`.
-- Framework bootstrap: dot-source `../../../test/AmisAd.HostCommon.ps1`,
+- Framework bootstrap: dot-source `../../../test/Import-AmisAdHostHelper.ps1`,
   `Resolve-YurunaRoot` (warn-and-degrade), `Initialize-AmisAdHost`
   (warn-and-degrade), forward-slash relative paths.
 - `Resolve-VmIp` (driver `Get-VMIp` -> handoff `<name>.ip.txt` fallback).

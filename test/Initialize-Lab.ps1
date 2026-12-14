@@ -52,7 +52,7 @@ $ErrorActionPreference = 'Continue'
 # never the success stream -- Invoke-AmisAdStage returns an exit code the caller checks.
 $InformationPreference = 'Continue'
 
-. (Join-Path $PSScriptRoot 'AmisAd.HostCommon.ps1')
+. (Join-Path $PSScriptRoot 'Import-AmisAdHostHelper.ps1')
 # Resolve-StashService lives in a module, not here: poc/build/Invoke-AmisAdScenarioSuite.ps1 runs
 # the same preflight, and the address a pass uploads its binaries to must not
 # depend on which entry point started it.

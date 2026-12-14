@@ -39,7 +39,7 @@ $ErrorActionPreference = 'Continue'
 $InformationPreference = 'Continue'
 
 $ProjectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-. (Join-Path $ProjectRoot 'test/AmisAd.HostCommon.ps1')
+. (Join-Path $ProjectRoot 'test/Import-AmisAdHostHelper.ps1')
 # Resolve-StashService lives in a module, not here: test/Initialize-Lab.ps1 runs
 # the same preflight, and the address a pass uploads its binaries to must not
 # depend on which entry point started it.

@@ -55,7 +55,7 @@ def _eligible(path: str) -> bool:
         return False
     if lower.startswith("test/") and not (
         lower.startswith("test/service/") or lower.startswith("test/lab/")
-        or PurePosixPath(lower).name in {"initialize-lab.ps1", "amisad.lab.psm1", "amisad.hostcommon.ps1"}
+        or PurePosixPath(lower).name in {"initialize-lab.ps1", "amisad.lab.psm1", "import-amisadhosthelper.ps1"}
         # This module installs optional SMB host prerequisites; the other test
         # modules remain excluded from provisioning inventory.
         or lower == "test/modules/test.locallabstorage.psm1"

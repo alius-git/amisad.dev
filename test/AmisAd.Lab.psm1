@@ -10,7 +10,7 @@
 
 #requires -version 7
 Set-StrictMode -Version Latest
-. (Join-Path $PSScriptRoot 'AmisAd.HostCommon.ps1')
+. (Join-Path $PSScriptRoot 'Import-AmisAdHostHelper.ps1')
 
 # --- REGION: Invoke-AmisAdScript
 function Invoke-AmisAdScript {

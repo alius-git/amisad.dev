@@ -42,7 +42,7 @@ param(
 
 Set-StrictMode -Version Latest
 
-. (Join-Path $PSScriptRoot 'AmisAd.HostCommon.ps1')
+. (Join-Path $PSScriptRoot 'Import-AmisAdHostHelper.ps1')
 
 $YurunaRoot = Resolve-YurunaRoot -Explicit $YurunaRoot
 $HostType   = Initialize-AmisAdHost -YurunaRoot $YurunaRoot

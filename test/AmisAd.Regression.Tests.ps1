@@ -687,7 +687,7 @@ Describe 'AmisAd topology entry points' {
 function Resolve-YurunaRoot { param($Explicit) return $Explicit }
 function Initialize-AmisAdHost { param($YurunaRoot) return 'host.windows.hyper-v' }
 function Test-HostRequirement { param($HostType) return $true }
-'@ | Set-Content -LiteralPath (Join-Path $script:EntryProject 'test/AmisAd.HostCommon.ps1')
+'@ | Set-Content -LiteralPath (Join-Path $script:EntryProject 'test/Import-AmisAdHostHelper.ps1')
         @'
 function Resolve-StashService { param($YurunaRoot, $Pin) return @{ Address = '192.0.2.1'; Lines = @() } }
 Export-ModuleMember -Function Resolve-StashService

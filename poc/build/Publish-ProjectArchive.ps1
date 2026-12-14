@@ -22,7 +22,7 @@
 param([string]$YurunaRoot)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-. (Join-Path $repo 'test/AmisAd.HostCommon.ps1')
+. (Join-Path $repo 'test/Import-AmisAdHostHelper.ps1')
 $YurunaRoot = Resolve-YurunaRoot -Explicit $YurunaRoot
 $out = Join-Path $YurunaRoot 'project-poc.tar.gz'
 git -C $repo archive --format=tar.gz -o $out HEAD

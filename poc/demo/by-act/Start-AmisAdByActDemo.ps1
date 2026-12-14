@@ -43,7 +43,7 @@ Import-Module ([IO.Path]::GetFullPath((Join-Path $demoRoot '../AmisAd.DemoHost.p
 # YURUNA_ROOT -> YURUNA_CONFIG_PATH -> the clone layout -> a per-platform
 # conventional path); Initialize-AmisAdHost imports the host driver so the
 # unqualified Get-VMIP below reaches whichever hypervisor is running.
-. ([IO.Path]::GetFullPath((Join-Path $demoRoot '../../../test/AmisAd.HostCommon.ps1')))
+. ([IO.Path]::GetFullPath((Join-Path $demoRoot '../../../test/Import-AmisAdHostHelper.ps1')))
 try {
     $YurunaRoot = Resolve-YurunaRoot -Explicit $YurunaRoot
 } catch {
