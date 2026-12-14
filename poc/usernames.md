@@ -66,7 +66,7 @@ generated **inside the cluster VM**, by the users step of the deploy chain (ed25
 empty passphrase; a key that already parses is kept), and **the private key never
 leaves that VM**. Once both edges are live, the lab driver
 (the Authorize demo public key step of `test/Initialize-Lab.ps1` and
-`poc/build/run-tests.ps1`) reads the
+`poc/build/Invoke-AmisAdScenarioSuite.ps1`) reads the
 *public* half out of the cluster VM and writes it into each edge's `authorized_keys`,
 both over the harness SSH channel -- the one every other host-to-guest action
 uses -- and then proves the login from the cluster VM. Each edge keeps exactly one entry
@@ -90,7 +90,7 @@ that route.
 the pair under `test/status/handoff/` and had the guests download both halves
 from the host service, so it may have served the private key to the LAN: treat
 it as exposed. `Initialize-Lab.ps1` and
-`run-tests.ps1` delete `test/status/handoff/amisad-demo-key` and its `.pub` when they
+`Invoke-AmisAdScenarioSuite.ps1` delete `test/status/handoff/amisad-demo-key` and its `.pub` when they
 find them and say so, and every VM built from then on trusts a new key. A
 long-lived VM built earlier still trusts the old one: rebuild it, or remove the
 `authorized_keys` line ending in `amisad-demo`

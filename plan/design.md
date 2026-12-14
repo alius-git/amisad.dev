@@ -87,8 +87,8 @@ amisad.dev/
   plan/                     # planning docs (this file, personas, applications, scenarios, design/)
   poc/
     MODULE.bazel            # Bazel root (bzlmod, rules_rust pinned; .bazelversion via bazelisk)
-    build/                  # doctor.ps1 (toolchain check), build-all.ps1, images.ps1,
-                            #   run-tests.ps1 (PowerShell scenario runner), Publish-ProjectArchive.ps1
+    build/                  # Test-AmisAdToolchain.ps1 (toolchain check), Invoke-AmisAdBuild.ps1, New-AmisAdContainerImage.ps1,
+                            #   Invoke-AmisAdScenarioSuite.ps1 (PowerShell scenario runner), Publish-ProjectArchive.ps1
     contracts/              # OpenAPI specs -- the compatibility gate; NATS event schemas land
                             #   with the first scenario that publishes on a subject
     components/

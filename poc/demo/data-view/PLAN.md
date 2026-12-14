@@ -77,7 +77,7 @@ questions.
   artifact (workspace rule in `CLAUDE.md`). This applies to HTML comments
   and PowerShell help text too.
 - **PowerShell Script Analyzer** must report no new findings relative to
-  `poc/demo/by-act/serve-by-act.ps1`'s existing baseline (currently:
+  `poc/demo/by-act/Start-AmisAdByActDemo.ps1`'s existing baseline (currently:
   PSAvoidUsingEmptyCatchBlock x1, PSUseSingularNouns x1, positional-param
   informationals). Match the existing style: `Write-Information
   -InformationAction Continue`, `Write-Warning` for degradation,
@@ -85,7 +85,7 @@ questions.
 - **JavaScript:** plain ES2020, no build step, no external requests (all
   same-origin). `node --check` must pass on every `.js` file.
 - **Brand:** re-mount `/art/` from `poc/components/art` exactly as
-  `serve-by-act.ps1` does (path `../../components/art` relative to the script --
+  `Start-AmisAdByActDemo.ps1` does (path `../../components/art` relative to the script --
   the same relative depth holds from `poc/demo/data-view/`). Use palette
   tokens (`--amisad-navy #2B3A67`, `--amisad-terracotta #E2725B`); do not
   fork values.
@@ -95,7 +95,7 @@ questions.
 ```
 poc/demo/data-view/
   PLAN.md                (this file; leave untouched)
-  serve-data-view.ps1    server: static + proxy + journal + vms + subjects
+  Start-AmisAdDataViewDemo.ps1    server: static + proxy + journal + vms + subjects
   README.md              operator doc (section 12)
   slides.html            the minimal deck (section 11)
   ui/
@@ -110,9 +110,9 @@ poc/demo/data-view/
 No other files. `slides.html` is self-contained (inline CSS/JS) like the
 existing deck.
 
-## 4. Server -- `serve-data-view.ps1`
+## 4. Server -- `Start-AmisAdDataViewDemo.ps1`
 
-Copy-adapt from `poc/demo/by-act/serve-by-act.ps1` (do not dot-source it). Carry over
+Copy-adapt from `poc/demo/by-act/Start-AmisAdByActDemo.ps1` (do not dot-source it). Carry over
 verbatim-in-behavior:
 
 - `param` block: `-Port` (default **8092**), `-YurunaRoot`, `-CoreIp`,
@@ -182,7 +182,7 @@ Changes and additions:
 7. Banner additions: print both window URLs and the deck URL, e.g.
    `actions: http://localhost:8092/   data: http://localhost:8092/data
    slides: http://localhost:8092/slides.html`, plus the same remote-URL
-   enumeration and firewall reminder as `serve-by-act.ps1`.
+   enumeration and firewall reminder as `Start-AmisAdByActDemo.ps1`.
 
 ## 5. Journal event contract
 
@@ -626,7 +626,7 @@ the s008 countdown talk-over).
 
 Sections: what this demo is (two windows + deck, one server); prerequisites
 (green end-to-end run, VMs still up, Yuruna checkout for vault passwords --
-same as `poc/demo/by-act`); start (`pwsh poc/demo/data-view/serve-data-view.ps1`,
+same as `poc/demo/by-act`); start (`pwsh poc/demo/data-view/Start-AmisAdDataViewDemo.ps1`,
 `-BindAddress any` for presenting from another machine, firewall + Windows
 urlacl notes); the three URLs; stage setup (section 9); the 30-minute budget table
 below; "what the boxes can and cannot show" (the hidden-state list from
@@ -652,8 +652,8 @@ Optional steps remain the schedule buffer.
 
 ## 13. Verification (run all; report results honestly)
 
-1. `Invoke-ScriptAnalyzer poc/demo/data-view/serve-data-view.ps1` -- no new
-   rule/severity classes beyond the `serve-by-act.ps1` baseline.
+1. `Invoke-ScriptAnalyzer poc/demo/data-view/Start-AmisAdDataViewDemo.ps1` -- no new
+   rule/severity classes beyond the `Start-AmisAdByActDemo.ps1` baseline.
 2. `node --check` on `ui/actions.js`, `ui/data.js`, `ui/shared.js`; open
    `slides.html`'s inline script through `node --check` on an extracted
    copy in the scratchpad.

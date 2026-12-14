@@ -11,7 +11,7 @@ With the [one-time setup](test.md#one-time-setup) done, run the automation once
 from `pwsh` (**elevated** on a Hyper-V host -- see [test.md](test.md#run)):
 
 ```powershell
-pwsh poc/build/run-tests.ps1 -NoConfigGate
+pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -NoConfigGate
 ```
 
 A green run leaves the demo environment **live**: `amisad-core` (the ten

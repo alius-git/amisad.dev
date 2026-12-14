@@ -77,14 +77,14 @@ if (-not $env:YURUNA_CYCLE_CONTEXT) {
 Stop-LabConsole -HostType $HostType
 
 # --- REGION: Clean start
-# Remove-TestVMFiles.ps1 already force-stops and removes each matching VM
+# Remove-TestVM.ps1 already force-stops and removes each matching VM
 # through the host contract and finishes with the orphaned-file sweep, so
 # this is the whole teardown. Its non-zero exit means a VM survived; that
 # is propagated rather than swallowed, because the next stage would then be
 # building on top of a stale VM whose disk no longer matches its definition.
-$sweepScript = Join-Path $YurunaRoot 'test/Remove-TestVMFiles.ps1'
+$sweepScript = Join-Path $YurunaRoot 'test/Remove-TestVM.ps1'
 if (-not (Test-Path -LiteralPath $sweepScript)) {
-    throw "Remove-TestVMFiles.ps1 not found at '$sweepScript' (set -YurunaRoot)."
+    throw "Remove-TestVM.ps1 not found at '$sweepScript' (set -YurunaRoot)."
 }
 
 $exitCode = 0

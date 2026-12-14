@@ -12,7 +12,7 @@ clicks.
 | **Answers** | *What can the system do?* | *What does the system know about me?* |
 | **Windows** | Console + Slides | Actions + Data + Slides |
 | **Port** | 8091 | 8092 |
-| **Start** | `pwsh poc/demo/by-act/serve-by-act.ps1` | `pwsh poc/demo/data-view/serve-data-view.ps1` |
+| **Start** | `pwsh poc/demo/by-act/Start-AmisAdByActDemo.ps1` | `pwsh poc/demo/data-view/Start-AmisAdDataViewDemo.ps1` |
 
 Pick `by-act` to walk a first audience through the capabilities; pick
 `data-view` when the room's real question is privacy, because it puts a

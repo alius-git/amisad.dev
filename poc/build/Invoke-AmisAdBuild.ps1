@@ -14,13 +14,13 @@
 .PRIVATEDATA
 #>
 
-# AmisAd POC full build: doctor -> Bazel (Rust workspace) -> app wrappers.
+# AmisAd POC full build: toolchain check -> Bazel (Rust workspace) -> app wrappers.
 # Bazel is the single entry point; the Flutter and Vite builds are `bazel run`
 # targets because their toolchains fight Bazel sandboxing (see poc/README.md).
 $ErrorActionPreference = 'Stop'
 $poc = Split-Path -Parent $PSScriptRoot
 
-& (Join-Path $PSScriptRoot 'doctor.ps1')
+& (Join-Path $PSScriptRoot 'Test-AmisAdToolchain.ps1')
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Push-Location $poc
@@ -36,7 +36,7 @@ try {
     & $bazel run //components/apps/buyer-flutter:build
     if ($LASTEXITCODE -ne 0) { throw "buyer-flutter build failed" }
 
-    Write-Information "build-all OK - Rust workspace, web-spa, and buyer-flutter built" -InformationAction Continue
+    Write-Information "Invoke-AmisAdBuild OK - Rust workspace, web-spa, and buyer-flutter built" -InformationAction Continue
 }
 finally {
     Pop-Location

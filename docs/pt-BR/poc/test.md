@@ -211,10 +211,10 @@ hipervisor como o usuário que fez a chamada, portanto não precisam de elevaç�
 o requisito aplicável ao hospedeiro detectado antes de acessar uma VM):
 
 ```powershell
-pwsh poc/build/run-tests.ps1 -NoConfigGate
+pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -NoConfigGate
 ```
 
-`run-tests.ps1` remove todas as VMs de laboratório amisad e as VMs `test-*` remanescentes
+`Invoke-AmisAdScenarioSuite.ps1` remove todas as VMs de laboratório amisad e as VMs `test-*` remanescentes
 (para garantir um início limpo), exclui uma chave de demonstração encontrada na árvore servida pelo
 host service, resolve o endereço do stash service e interrompe a execução imediatamente se
 nenhum responder (veja a etapa 4 da [configuração inicial](#one-time-setup)), monta a
@@ -450,7 +450,7 @@ de outra arquitetura.
    ao ser repetido está apontando um defeito. Portanto, o script do cenário pressupõe um
    cluster ativo e começa em sua primeira chamada -- sem uma verificação de prontidão própria.
 2. Acrescente o nome da sequência ao registro `$Scenarios` em
-   `poc/build/run-tests.ps1`.
+   `poc/build/Invoke-AmisAdScenarioSuite.ps1`.
 3. Os dois nós de borda são iniciados pelo orquestrador e permanecem em execução; resolva o endereço de qualquer um
    pelo arquivo de endereço IP enviado ao serviço do hospedeiro (veja o script s004).
 4. Atualize [usernames.md](usernames.md) e este arquivo se o padrão mudar.
@@ -466,7 +466,7 @@ aplique `db/schema.sql` a um banco de dados PostgreSQL descartável, defina
 Esses testes criam registros e reiniciam seus próprios processos locais de serviço.
 
 `python3 test/build_contracts.py`, `python3 test/nats_installer_contracts.py` e
-`pwsh test/host_contracts.ps1` usam caminhos descartáveis e comandos nativos substituídos por implementações de teste;
+`pwsh test/Test-AmisAdHostContract.ps1` usam caminhos descartáveis e comandos nativos substituídos por implementações de teste;
 eles não modificam o firewall do hospedeiro, não instalam serviços de sistema nem implantam VMs.
 Execute `python3 test/bash_contracts.py -v`, `python3 test/cluster_ready_contracts.py -v`,
 `python3 test/database_secret_contracts.py -v`, `python3 test/image_import_contracts.py -v`

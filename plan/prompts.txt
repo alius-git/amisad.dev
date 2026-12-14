@@ -111,7 +111,7 @@ Act as the Principal Systems Architect for AmisAd. Based on the amisad.com conte
 Layout (yuruna-project convention; update design.md section 6 to match, and note the change in README.md if it describes the layout):
   poc/
     MODULE.bazel  .bazelversion  BUILD.bazel    # Bazel root, bzlmod, pinned via bazelisk
-    build/                                      # doctor + helper scripts (PowerShell)
+    build/                                      # toolchain check + helper scripts (PowerShell)
     contracts/                                  # OpenAPI + event schemas (kept from design)
     components/
       services/<name>/                          # 10 Rust services: seller-svc, resource-svc,
@@ -134,10 +134,10 @@ Layout (yuruna-project convention; update design.md section 6 to match, and note
 
 Build rules:
 
-- Bazel is the single entry point: `bazel build //...` must succeed on the first try on a machine with bazelisk, rustup, Node, and the Flutter SDK installed (all three toolchains are REQUIRED -- build/doctor.ps1 checks versions and fails fast with a clear message before any build starts).
+- Bazel is the single entry point: `bazel build //...` must succeed on the first try on a machine with bazelisk, rustup, Node, and the Flutter SDK installed (all three toolchains are REQUIRED -- build/Test-AmisAdToolchain.ps1 checks versions and fails fast with a clear message before any build starts).
 - Rust: rules_rust with a pinned toolchain and crate_universe lockfile; one library + binary target per service; a shared crate for common config/health plumbing.
 - Flutter and web-spa: Bazel targets that wrap the flutter/Vite CLIs (genrule or sh_binary) -- Bazel orchestrates, the native toolchains do the work.
-- Container images are built by a script target (build/images.ps1), not part of the `bazel build //...` gate -- Docker may be absent on dev machines.
+- Container images are built by a script target (build/New-AmisAdContainerImage.ps1), not part of the `bazel build //...` gate -- Docker may be absent on dev machines.
 
 Skeleton depth -- deployable, not just compilable:
 
@@ -150,7 +150,7 @@ Test skeletons:
 - Each test/gui/ sequence must validate against yuruna/test/schemas/sequence.schema.yml: unique sequenceGuid, sequenceRevision 1, description naming its SCENARIO, baseline chain to the k3s+PostgreSQL+NATS baseline sequence, and steps that fetch-and-execute guest scripts which currently deploy the skeletons, curl /health, and end with a TODO block enumerating the scenario's real steps from plan/scenarios.md.
 - Guest scripts: bash, set -euo pipefail, one per sequence plus shared bring-up, modeled on the yuruna-project text-to-sql example.
 
-Done when: build/doctor.ps1 passes; `bazel build //...` is green; every Helm chart passes `helm lint`; every sequence YAML validates against the schema; design.md section 6 reflects this layout; nothing references paths that do not exist.
+Done when: build/Test-AmisAdToolchain.ps1 passes; `bazel build //...` is green; every Helm chart passes `helm lint`; every sequence YAML validates against the schema; design.md section 6 reflects this layout; nothing references paths that do not exist.
 
 ==== Coding - Scenario-001
 
@@ -215,7 +215,7 @@ Stop conditions and wrap-up (also on ~6h elapsed or an unavoidable operator deci
 
 -- Part 1
 
-Stop all amisad VMs, delete those, and cleanup the VM files (Remove-OrphanedVMFiles.ps1).
+Stop all amisad VMs, delete those, and cleanup the VM files (Remove-OrphanedVMArtifact.ps1).
 
 Go through the scenarios.md file first and rename each scenario according to this pattern, finding the best word (scenario-001 => s001.fulfillment, where "fulfillment" is just an example, find the best word).
 

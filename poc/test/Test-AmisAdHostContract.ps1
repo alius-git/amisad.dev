@@ -81,7 +81,7 @@ foreach ($exitCode in @(0,5)) {
     $script:nativeExit=$exitCode
     Assert-Contract ((Add-DemoFirewallRuleMacOS -Confirm:$false) -eq ($exitCode -eq 0)) 'macOS exit ignored'
 }
-. ([scriptblock]::Create((Read-Functions (Join-Path $root 'build/doctor.ps1') @('Test-Tool'))))
+. ([scriptblock]::Create((Read-Functions (Join-Path $root 'build/Test-AmisAdToolchain.ps1') @('Test-Tool'))))
 # --- REGION: fakeBad
 function fakeBad { $global:LASTEXITCODE=8;'tool 99.0.0' }
 # --- REGION: fakeThrow
@@ -100,6 +100,6 @@ foreach ($probe in @(
 )) {
     $script:failures=@();$script:versionText=$probe.Version
     Test-Tool -Name $probe.Name -Candidates $probe.Candidates -VersionArgs '--version' -Required $true -Hint 'fixture'
-    Assert-Contract ($script:failures.Count -eq $probe.Fails) 'Doctor accepted an unusable tool'
+    Assert-Contract ($script:failures.Count -eq $probe.Fails) 'Test-AmisAdToolchain accepted an unusable tool'
 }
 "Host contracts: $count assertions passed; all platform commands are fixtures."

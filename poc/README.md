@@ -16,7 +16,7 @@ Repository and deployment software declarations are recorded in the
 | Path | Contents |
 |------|----------|
 | `MODULE.bazel`, `.bazelversion`, `BUILD.bazel` | Bazel root (bzlmod, pinned via bazelisk) |
-| `build/` | `doctor.ps1` (toolchain check), `build-all.ps1`, `images.ps1`, `run-tests.ps1` (the PowerShell scenario runner), `Publish-ProjectArchive.ps1` (project archive publisher for HEAD) |
+| `build/` | `Test-AmisAdToolchain.ps1` (toolchain check), `Invoke-AmisAdBuild.ps1`, `New-AmisAdContainerImage.ps1`, `Invoke-AmisAdScenarioSuite.ps1` (the PowerShell scenario runner), `Publish-ProjectArchive.ps1` (project archive publisher for HEAD) |
 | `contracts/` | OpenAPI specs per service -- real `/v1` routes for the implemented scenarios, plus `/health`/`/version` -- + event-schema placeholders |
 | `components/services/` | 10 Rust services (seller, resource, ads, insights, platform, audit, connect, fabric-coordinator, identity-mock, ledger) |
 | `components/edge/slice-runtime/` | Stateless edge runtime (Rust) |
@@ -36,14 +36,14 @@ Repository and deployment software declarations are recorded in the
 ## Building
 
 ```
-build/doctor.ps1        # verify toolchains (bazelisk, cargo, node/npm, flutter REQUIRED)
-build/build-all.ps1     # doctor -> bazel build //... -> app wrappers
-build/images.ps1        # docker images (optional; Docker required)
+build/Test-AmisAdToolchain.ps1       # verify toolchains (bazelisk, cargo, node/npm, flutter REQUIRED)
+build/Invoke-AmisAdBuild.ps1         # toolchain check -> bazel build //... -> app wrappers
+build/New-AmisAdContainerImage.ps1   # docker images (optional; Docker required)
 ```
 
 `bazel build //...` builds the entire Rust workspace via rules_rust. Cargo
 works directly too (`cargo build --workspace`) -- the two share the same
-sources. Cargo container builds use `--locked`. The doctor rejects failed native
+sources. Cargo container builds use `--locked`. The toolchain check rejects failed native
 version probes, requires Bazel 9.3.0 and Rust/Cargo 1.99.0 or newer, and accepts
 Node 20.19+ on 20.x or Node 22.12+ on newer supported lines.
 
@@ -58,7 +58,7 @@ Node 20.19+ on 20.x or Node 22.12+ on newer supported lines.
 - **App builds are `bazel run` wrappers.** Flutter and Vite have no mature
   Bazel rules, and their toolchains fight sandboxing (Gradle/pub/npm caches).
   `sh_binary` wrappers keep Bazel as the single entry point without lying
-  about hermeticity; `build-all.ps1` runs all three stages. Under `bazel run`,
+  about hermeticity; `Invoke-AmisAdBuild.ps1` runs all three stages. Under `bazel run`,
   each wrapper resolves its app from `BUILD_WORKSPACE_DIRECTORY`, so manifests,
   source files, and outputs are read/written in the actual checkout. A direct
   invocation resolves the directory containing the script.

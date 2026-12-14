@@ -54,7 +54,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'docker push failed for slice-runtime' }
     }
 
-    Write-Information "images OK - 11 images built$(if ($Push) { ' and pushed' })" -InformationAction Continue
+    Write-Information "New-AmisAdContainerImage OK - 11 images built$(if ($Push) { ' and pushed' })" -InformationAction Continue
 }
 finally {
     Pop-Location

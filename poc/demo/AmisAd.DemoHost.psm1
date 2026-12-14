@@ -346,7 +346,7 @@ function Test-DemoStopKey {
 
 
 # --- REGION: HTTP request/response helpers shared by the demo servers
-# Shared by serve-by-act.ps1 and serve-data-view.ps1. Write-Json's -Depth
+# Shared by Start-AmisAdByActDemo.ps1 and Start-AmisAdDataViewDemo.ps1. Write-Json's -Depth
 # default of 8 is the depth both servers rely on. Send-StaticFile and
 # Invoke-Proxy deliberately stay per-server -- their differences are each
 # app's own routing and proxy policy, not drift.

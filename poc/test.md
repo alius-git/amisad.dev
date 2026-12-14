@@ -194,10 +194,10 @@ hypervisor as the invoking user, so they need no elevation; the driver asserts
 whichever applies to the detected host before it touches a VM):
 
 ```powershell
-pwsh poc/build/run-tests.ps1 -NoConfigGate
+pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -NoConfigGate
 ```
 
-`run-tests.ps1` removes every amisad lab VM and leftover `test-*` VM
+`Invoke-AmisAdScenarioSuite.ps1` removes every amisad lab VM and leftover `test-*` VM
 (enforcing the clean start), deletes a demo key found in the host service's
 served tree, resolves the stash service and stops at once if
 none answers (see [one-time setup](#one-time-setup) step 4), builds the
@@ -426,7 +426,7 @@ foreign build.
    on a replay is reporting a defect. The scenario script therefore assumes a
    live cluster and starts at its first call -- no readiness gate of its own.
 2. Append the sequence name to the `$Scenarios` registry in
-   `poc/build/run-tests.ps1`.
+   `poc/build/Invoke-AmisAdScenarioSuite.ps1`.
 3. Both edges are started by the driver and stay live; resolve either from
    its IP address file on the host service (see the s004 script).
 4. Update [usernames.md](usernames.md) and this file if the pattern changes.
@@ -440,7 +440,7 @@ apply `db/schema.sql` to a disposable PostgreSQL database, set
 These tests create records and restart their own local service processes.
 
 `python3 test/build_contracts.py`, `python3 test/nats_installer_contracts.py`, and
-`pwsh test/host_contracts.ps1` use disposable paths and native command fixtures;
+`pwsh test/Test-AmisAdHostContract.ps1` use disposable paths and native command fixtures;
 they do not modify the host firewall, install system services, or deploy VMs.
 Run `python3 test/bash_contracts.py -v`, `python3 test/cluster_ready_contracts.py -v`,
 `python3 test/database_secret_contracts.py -v`, `python3 test/image_import_contracts.py -v`,

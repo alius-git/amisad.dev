@@ -23,7 +23,7 @@ UI drives the same NodePort APIs the sequences exercise
 ## Start
 
 ```powershell
-pwsh poc/demo/by-act/serve-by-act.ps1            # add -CoreIP/-EdgeAIP/-EdgeBIP if auto-detect fails
+pwsh poc/demo/by-act/Start-AmisAdByActDemo.ps1            # add -CoreIP/-EdgeAIP/-EdgeBIP if auto-detect fails
 ```
 
 The banner prints the exact URLs, led by this host's own address so they can
@@ -43,9 +43,9 @@ To let the lab host do the work while you drive from a laptop, bind the console
 to the network:
 
 ```powershell
-pwsh poc/demo/by-act/serve-by-act.ps1                     # every interface (default)
-pwsh poc/demo/by-act/serve-by-act.ps1 -BindAddress 10.0.0.5  # one NIC (localhost stays bound too)
-pwsh poc/demo/by-act/serve-by-act.ps1 -BindAddress localhost  # this machine only
+pwsh poc/demo/by-act/Start-AmisAdByActDemo.ps1                     # every interface (default)
+pwsh poc/demo/by-act/Start-AmisAdByActDemo.ps1 -BindAddress 10.0.0.5  # one NIC (localhost stays bound too)
+pwsh poc/demo/by-act/Start-AmisAdByActDemo.ps1 -BindAddress localhost  # this machine only
 ```
 
 The server handles the host-side plumbing itself:
@@ -73,7 +73,7 @@ captured IDs -- driving one demo from two browsers splits the state.
 
 ## How it works
 
-- `serve-by-act.ps1` serves the static UI and Slides, answers `/api/personas`
+- `Start-AmisAdByActDemo.ps1` serves the static UI and Slides, answers `/api/personas`
   (vault via the Yuruna authentication module) and `/api/topology` (VM IPs
   from the framework's per-hypervisor host driver, so Hyper-V, KVM and UTM
   hosts all resolve), and proxies `/api/core/<nodeport>/...` and

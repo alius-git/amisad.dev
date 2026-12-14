@@ -34,8 +34,8 @@ the swimlane diagram will show only half the story.
 ## Start
 
 ```powershell
-pwsh poc/demo/data-view/serve-data-view.ps1              # add -CoreIP/-EdgeAIP/-EdgeBIP if auto-detect fails
-pwsh poc/demo/data-view/serve-data-view.ps1 -BindAddress localhost   # this machine only
+pwsh poc/demo/data-view/Start-AmisAdDataViewDemo.ps1              # add -CoreIP/-EdgeAIP/-EdgeBIP if auto-detect fails
+pwsh poc/demo/data-view/Start-AmisAdDataViewDemo.ps1 -BindAddress localhost   # this machine only
 ```
 
 The banner prints the exact URLs to type, including the host's own addresses
@@ -65,7 +65,7 @@ port then gets them.
 
 ## How it works
 
-- `serve-data-view.ps1` serves both windows and the slides, answers
+- `Start-AmisAdDataViewDemo.ps1` serves both windows and the slides, answers
   `/api/personas` (vault via the Yuruna authentication module) and
   `/api/topology` (VM IPs from the framework's per-hypervisor host driver),
   and proxies `/api/core/<nodeport>/...` and `/api/edge-a|b/...` to the lab --

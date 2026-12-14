@@ -14,6 +14,10 @@
 
 BeforeAll {
     $script:RepoRoot = Split-Path -Parent $PSScriptRoot
+    $script:DemoScript = @{
+        'by-act' = 'Start-AmisAdByActDemo.ps1'
+        'data-view' = 'Start-AmisAdDataViewDemo.ps1'
+    }
     Import-Module (Join-Path $PSScriptRoot 'AmisAd.Lab.psm1') -Force -DisableNameChecking
     Import-Module (Join-Path $script:RepoRoot 'poc/demo/AmisAd.DemoHost.psm1') -Force -DisableNameChecking
     $script:FixtureRoot = Join-Path $TestDrive "framework with spaces and 'quotes'"
@@ -130,7 +134,7 @@ Describe 'AmisAd guest deployment contracts' {
     }
 
     It 'passes the host helper contracts' {
-        $output = & (Get-Process -Id $PID).Path -NoProfile -NonInteractive -File (Join-Path $script:RepoRoot 'poc/test/host_contracts.ps1') 2>&1
+        $output = & (Get-Process -Id $PID).Path -NoProfile -NonInteractive -File (Join-Path $script:RepoRoot 'poc/test/Test-AmisAdHostContract.ps1') 2>&1
         $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
     }
 }
@@ -677,8 +681,8 @@ Describe 'AmisAd topology entry points' {
         $script:EntryFramework = Join-Path $TestDrive 'entry-framework'
         foreach ($directory in 'test', 'poc/build') { New-Item -ItemType Directory -Path (Join-Path $script:EntryProject $directory) -Force | Out-Null }
         New-Item -ItemType Directory -Path (Join-Path $script:EntryFramework 'test') -Force | Out-Null
-        foreach ($file in 'Debug-TestSequence.ps1', 'Remove-TestVMFiles.ps1') { Set-Content -LiteralPath (Join-Path $script:EntryFramework "test/$file") -Value '# fixture' }
-        foreach ($file in 'test/Initialize-Lab.ps1', 'poc/build/run-tests.ps1') { Copy-Item -LiteralPath (Join-Path $script:RepoRoot $file) -Destination (Join-Path $script:EntryProject $file) }
+        foreach ($file in 'Debug-TestSequence.ps1', 'Remove-TestVM.ps1') { Set-Content -LiteralPath (Join-Path $script:EntryFramework "test/$file") -Value '# fixture' }
+        foreach ($file in 'test/Initialize-Lab.ps1', 'poc/build/Invoke-AmisAdScenarioSuite.ps1') { Copy-Item -LiteralPath (Join-Path $script:RepoRoot $file) -Destination (Join-Path $script:EntryProject $file) }
         @'
 function Resolve-YurunaRoot { param($Explicit) return $Explicit }
 function Initialize-AmisAdHost { param($YurunaRoot) return 'host.windows.hyper-v' }
@@ -740,8 +744,8 @@ Export-ModuleMember -Function *
     It '<Entry> stops at <Gate> before the next VM operation' -TestCases @(
         @{ Entry = 'test/Initialize-Lab.ps1'; Gate = 'BeforeProvisioning'; Stages = 0 }
         @{ Entry = 'test/Initialize-Lab.ps1'; Gate = 'BeforeStart'; Stages = 4 }
-        @{ Entry = 'poc/build/run-tests.ps1'; Gate = 'BeforeProvisioning'; Stages = 0 }
-        @{ Entry = 'poc/build/run-tests.ps1'; Gate = 'BeforeStart'; Stages = 4 }
+        @{ Entry = 'poc/build/Invoke-AmisAdScenarioSuite.ps1'; Gate = 'BeforeProvisioning'; Stages = 0 }
+        @{ Entry = 'poc/build/Invoke-AmisAdScenarioSuite.ps1'; Gate = 'BeforeStart'; Stages = 4 }
     ) {
         param($Entry, $Gate, $Stages)
         $env:AMISAD_FIXTURE_TRACE = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
@@ -757,7 +761,7 @@ Export-ModuleMember -Function *
 
     It '<Entry> records the core startup cause and captures the failed core' -TestCases @(
         @{ Entry = 'test/Initialize-Lab.ps1' }
-        @{ Entry = 'poc/build/run-tests.ps1' }
+        @{ Entry = 'poc/build/Invoke-AmisAdScenarioSuite.ps1' }
     ) {
         param($Entry)
         $env:AMISAD_FIXTURE_TRACE = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
@@ -777,7 +781,7 @@ Export-ModuleMember -Function *
 
     It '<Entry> forwards the exact failed SSH probe to the cycle record' -TestCases @(
         @{ Entry = 'test/Initialize-Lab.ps1' }
-        @{ Entry = 'poc/build/run-tests.ps1' }
+        @{ Entry = 'poc/build/Invoke-AmisAdScenarioSuite.ps1' }
     ) {
         param($Entry)
         $env:AMISAD_FIXTURE_TRACE = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
@@ -945,7 +949,7 @@ Describe 'AmisAd demo requests name this machine' {
         Test-DemoSameOrigin -Request (New-DemoRequest -Url 'http://localhost:8080/api/journal' -Method POST -Origin 'https://attacker.example') | Should -BeFalse
     }
     It 'checks the host, then the origin, before any route in <Server>' -TestCases @(
-        @{ Server = 'poc/demo/data-view/serve-data-view.ps1' }, @{ Server = 'poc/demo/by-act/serve-by-act.ps1' }
+        @{ Server = 'poc/demo/data-view/Start-AmisAdDataViewDemo.ps1' }, @{ Server = 'poc/demo/by-act/Start-AmisAdByActDemo.ps1' }
     ) {
         param($Server)
         $text = Get-Content -Raw -LiteralPath (Join-Path $script:RepoRoot $Server)
@@ -975,18 +979,18 @@ function docker {
     It 'fails the real image script when the final push fails' {
         $out = Join-Path $script:Logs 'images.out.log'
         $err = Join-Path $script:Logs 'images.err.log'
-        $arguments = @('-ImagesScript', (Join-Path $script:RepoRoot 'poc/build/images.ps1'), '-FailLastPush')
+        $arguments = @('-ImagesScript', (Join-Path $script:RepoRoot 'poc/build/New-AmisAdContainerImage.ps1'), '-FailLastPush')
         Invoke-AmisAdScript -ScriptPath $script:ImagesWrapper -ScriptArguments $arguments -OutputPath $out -ErrorPath $err | Should -Be 1
-        (Get-Content -LiteralPath $out -Raw) | Should -Not -Match 'images OK'
+        (Get-Content -LiteralPath $out -Raw) | Should -Not -Match 'New-AmisAdContainerImage OK'
         (Get-Content -LiteralPath $err -Raw) | Should -Match 'docker push failed for slice-runtime'
     }
 
     It 'still succeeds when every mocked build and push succeeds' {
         $out = Join-Path $script:Logs 'images-success.out.log'
         $err = Join-Path $script:Logs 'images-success.err.log'
-        $arguments = @('-ImagesScript', (Join-Path $script:RepoRoot 'poc/build/images.ps1'))
+        $arguments = @('-ImagesScript', (Join-Path $script:RepoRoot 'poc/build/New-AmisAdContainerImage.ps1'))
         Invoke-AmisAdScript -ScriptPath $script:ImagesWrapper -ScriptArguments $arguments -OutputPath $out -ErrorPath $err | Should -Be 0
-        (Get-Content -LiteralPath $out -Raw) | Should -Match 'images OK - 11 images built and pushed'
+        (Get-Content -LiteralPath $out -Raw) | Should -Match 'New-AmisAdContainerImage OK - 11 images built and pushed'
     }
 }
 
@@ -1025,7 +1029,7 @@ public sealed class AmisAdFixtureHandler : HttpMessageHandler {
         @{ Server = 'by-act' }, @{ Server = 'data-view' }
     ) {
         param($Server)
-        $sourcePath = Join-Path $script:RepoRoot "poc/demo/$Server/serve-$Server.ps1"
+        $sourcePath = Join-Path $script:RepoRoot "poc/demo/$Server/$($script:DemoScript[$Server])"
         $tokens = $null; $parseErrors = $null
         $ast = [Management.Automation.Language.Parser]::ParseFile($sourcePath, [ref]$tokens, [ref]$parseErrors)
         $functions = $ast.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -in @('Invoke-Proxy', 'Read-RequestBody') }, $false)
@@ -1057,7 +1061,7 @@ public sealed class AmisAdFixtureHandler : HttpMessageHandler {
         @{ Server = 'by-act' }, @{ Server = 'data-view' }
     ) {
         param($Server)
-        $sourcePath = Join-Path $script:RepoRoot "poc/demo/$Server/serve-$Server.ps1"
+        $sourcePath = Join-Path $script:RepoRoot "poc/demo/$Server/$($script:DemoScript[$Server])"
         $tokens = $null; $parseErrors = $null
         $ast = [Management.Automation.Language.Parser]::ParseFile($sourcePath, [ref]$tokens, [ref]$parseErrors)
         $functions = $ast.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -in @('Invoke-Proxy', 'Read-RequestBody') }, $false)
@@ -1091,7 +1095,7 @@ Describe 'AmisAd demo proxy reaches only the service NodePorts' {
         param($Server)
         $demoRoot = Join-Path $script:RepoRoot "poc/demo/$Server"
         $tokens = $null; $parseErrors = $null
-        $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $demoRoot "serve-$Server.ps1"), [ref]$tokens, [ref]$parseErrors)
+        $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $demoRoot $script:DemoScript[$Server]), [ref]$tokens, [ref]$parseErrors)
         $routes = @($ast.FindAll({ param($node)
                     $node -is [Management.Automation.Language.BinaryExpressionAst] -and
                     $node.Operator -eq [Management.Automation.Language.TokenKind]::Imatch -and
@@ -1142,7 +1146,7 @@ public sealed class AmisAdUnansweredHandler : HttpMessageHandler {
 }
 '@
         }
-        $sourcePath = Join-Path $script:RepoRoot 'poc/demo/data-view/serve-data-view.ps1'
+        $sourcePath = Join-Path $script:RepoRoot 'poc/demo/data-view/Start-AmisAdDataViewDemo.ps1'
         $tokens = $null; $parseErrors = $null
         $script:DataViewAst = [Management.Automation.Language.Parser]::ParseFile($sourcePath, [ref]$tokens, [ref]$parseErrors)
         $functions = $script:DataViewAst.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -in @('Invoke-Proxy', 'Read-RequestBody') }, $false)
@@ -1256,7 +1260,7 @@ Describe 'AmisAd demo scenario script' {
         param($Server)
         $demoRoot = Join-Path $script:RepoRoot "poc/demo/$Server"
         $tokens = $null; $parseErrors = $null
-        $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $demoRoot "serve-$Server.ps1"), [ref]$tokens, [ref]$parseErrors)
+        $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $demoRoot $script:DemoScript[$Server]), [ref]$tokens, [ref]$parseErrors)
         # The server's own art root, MIME map and static handler, as it defines them.
         $definitions = @($ast.FindAll({ param($node)
                     ($node -is [Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -in '$artRoot', '$mime') -or
@@ -1290,7 +1294,7 @@ Describe 'AmisAd demo scenario script' {
     ) {
         param($Server)
         $tokens = $null; $parseErrors = $null
-        $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $script:RepoRoot "poc/demo/$Server/serve-$Server.ps1"), [ref]$tokens, [ref]$parseErrors)
+        $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $script:RepoRoot "poc/demo/$Server/$($script:DemoScript[$Server])"), [ref]$tokens, [ref]$parseErrors)
         $definitions = @($ast.FindAll({ param($node)
                     ($node -is [Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -in '$artRoot', '$mime') -or
                     ($node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Send-StaticFile') }, $false))

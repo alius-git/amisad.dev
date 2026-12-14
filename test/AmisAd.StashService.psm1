@@ -19,7 +19,7 @@
 <#
 .SYNOPSIS
     Stash service preflight shared by the AmisAd entry points that build the
-    topology (test/Initialize-Lab.ps1, poc/build/run-tests.ps1).
+    topology (test/Initialize-Lab.ps1, poc/build/Invoke-AmisAdScenarioSuite.ps1).
 .DESCRIPTION
     See https://yuruna.link/42010605-00ae.
 #>

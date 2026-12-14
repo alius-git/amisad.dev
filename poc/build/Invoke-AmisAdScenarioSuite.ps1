@@ -25,7 +25,7 @@
 .PARAMETER NoConfigGate
     Forwarded to each stage (skip the pre-cycle Test-Config.ps1 gate).
 .EXAMPLE
-    pwsh poc/build/run-tests.ps1
+    pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1
 #>
 
 param(
@@ -101,9 +101,9 @@ if (Test-Path -LiteralPath $runnerPidFile) {
 # --- REGION: Clean start
 # See https://yuruna.link/42010605-00b6
 Stop-LabConsole -HostType $HostType
-$sweepScript = Join-Path $YurunaRoot 'test/Remove-TestVMFiles.ps1'
+$sweepScript = Join-Path $YurunaRoot 'test/Remove-TestVM.ps1'
 if (-not (Test-Path -LiteralPath $sweepScript)) {
-    Write-Error "Remove-TestVMFiles.ps1 not found at '$sweepScript' (set -YurunaRoot)."
+    Write-Error "Remove-TestVM.ps1 not found at '$sweepScript' (set -YurunaRoot)."
     exit 1
 }
 # Child process isolates the framework script's own `exit`.

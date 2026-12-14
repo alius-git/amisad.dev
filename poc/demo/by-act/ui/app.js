@@ -2,7 +2,7 @@
 // Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 425c9590-1065-4d9b-9242-30b1a9023151
 // AmisAd demo console: persona dropdown drives per-scenario step buttons,
-// each a real API call through serve-by-act.ps1's same-origin proxy. The
+// each a real API call through Start-AmisAdByActDemo.ps1's same-origin proxy. The
 // cast and the steps are common/scenario-script.js, which the data-view demo
 // runs too and which index.html loads first. Full behavior:
 // ../README.md#how-it-works
@@ -296,7 +296,7 @@ async function boot() {
     if (t.core) {
       el.textContent = "core " + t.core + " - edge-a " + (t.edgeA || "?") + " - edge-b " + (t.edgeB || "?");
     } else {
-      el.textContent = "amisad-core unresolved -- restart serve-by-act.ps1 with -CoreIP";
+      el.textContent = "amisad-core unresolved -- restart Start-AmisAdByActDemo.ps1 with -CoreIP";
       el.classList.add("bad");
     }
   } catch {

@@ -53,7 +53,7 @@ $ErrorActionPreference = 'Continue'
 $InformationPreference = 'Continue'
 
 . (Join-Path $PSScriptRoot 'AmisAd.HostCommon.ps1')
-# Resolve-StashService lives in a module, not here: poc/build/run-tests.ps1 runs
+# Resolve-StashService lives in a module, not here: poc/build/Invoke-AmisAdScenarioSuite.ps1 runs
 # the same preflight, and the address a pass uploads its binaries to must not
 # depend on which entry point started it.
 Import-Module (Join-Path $PSScriptRoot 'AmisAd.StashService.psm1') -Force -DisableNameChecking

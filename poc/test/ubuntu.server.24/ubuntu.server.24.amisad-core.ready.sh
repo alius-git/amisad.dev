@@ -98,7 +98,7 @@ amisad_wait_nodeport() {
 echo "== wait for the NodePort services to actually answer (post-restore) =="
 for port in 30080 30081 30082 30083 30084 30085 30086 30087 30088 30089; do
     amisad_wait_nodeport "$NODE_IP" "$port" || {
-        echo "NodePort ${port} never answered - stale amisad-core snapshot? The deploy chain must be re-run (run-tests.ps1 rebuilds it)." >&2
+        echo "NodePort ${port} never answered - stale amisad-core snapshot? The deploy chain must be re-run (Invoke-AmisAdScenarioSuite.ps1 rebuilds it)." >&2
         exit 8
     }
 done
