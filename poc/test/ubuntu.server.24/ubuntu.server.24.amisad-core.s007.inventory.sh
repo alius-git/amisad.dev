@@ -102,10 +102,10 @@ done
 RESP=$(amisad_curl "${SELLER}/v1/orders/match/${MATCH_ID}")
 SELLER_STATE=$(echo "$RESP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["state"])')
 if [ "$ERP" != "settled" ] || [ "$SELLER_STATE" != "settled" ]; then
-    echo "ERP mirror ($ERP) and seller ($SELLER_STATE) not both settled" >&2
+    echo "ERP order replica ($ERP) and seller ($SELLER_STATE) not both settled" >&2
     exit 9
 fi
-echo "ASSERT ERP mirror equals seller state at settlement OK"
+echo "ASSERT ERP order replica equals seller state at settlement OK"
 
 echo "== Target verification point: an out-of-scope call is refused and logged, nothing returned =="
 OOS_CODE=$(curl -s -o /tmp/oos.out -w '%{http_code}' -X POST "${CONNECT}/v1/query" \

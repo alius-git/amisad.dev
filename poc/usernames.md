@@ -65,7 +65,8 @@ keypair** (`~/.ssh/amisad-demo-key` in the `amisad-core-admin` home). The pair i
 generated **inside the cluster VM**, by the users step of the deploy chain (ed25519,
 empty passphrase; a key that already parses is kept), and **the private key never
 leaves that VM**. Once both edges are live, the lab driver
-(`test/Initialize-Lab.ps1` stage 6, `poc/build/run-tests.ps1` stage 4b) reads the
+(the Authorize demo public key step of `test/Initialize-Lab.ps1` and
+`poc/build/run-tests.ps1`) reads the
 *public* half out of the cluster VM and writes it into each edge's `authorized_keys`,
 both over the harness SSH channel -- the one every other host-to-guest action
 uses -- and then proves the login from the cluster VM. Each edge keeps exactly one entry

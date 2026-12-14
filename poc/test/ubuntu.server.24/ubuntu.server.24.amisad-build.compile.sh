@@ -52,10 +52,10 @@ amisad_sha256() { # <file> -> its SHA-256 on stdout, lowercase hex
     printf '%s' "${out%% *}" | tr 'A-F' 'a-f'
 }
 
+# --- REGION: amisad_verify_download
 # amisad_verify_download <file> <expected sha256> <label> <variable name>
 # Returns 0 when the bytes match (or when the digest is absent and the override
 # is set), 1 otherwise; a refused download is deleted, never left to be reused.
-# --- REGION: amisad_verify_download
 amisad_verify_download() {
     local file="$1" expected="${2:-}" label="$3" variable="$4" actual
     if [ -z "$expected" ]; then

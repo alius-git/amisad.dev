@@ -20,8 +20,8 @@ CREATE SCHEMA IF NOT EXISTS ledger;
 -- Hash-chained ledger families (consent, settlement, attestation).
 -- payload is the CANONICAL service JSON as text, and hashes are sha256 hex
 -- text: row_hash = sha256(prev_hash || payload). jsonb would normalize key
--- order and silently break chain verification on reload. Ids are text because
--- POC match/environment ids are sha256 hex digests, not uuids.
+-- order and silently break chain verification on reload. IDs are text because
+-- POC match/environment IDs are sha256 hex digests, not uuids.
 -- UNIQUE (prev_hash): each head is consumed exactly once, so a would-be
 -- fork (two writers, or a retry after an ambiguous connection error) is a
 -- hard insert failure instead of a silently non-verifying chain.

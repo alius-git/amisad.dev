@@ -30,7 +30,7 @@ notebook; both servers serve the file at `/common/scenario-script.js`.
 ## The scenario script
 
 The `STEPS` array is in presentation order. On each step, `persona` names who
-acts; `needs` lists the notebook ids the step consumes, so a console holds the
+acts; `needs` lists the notebook IDs the step consumes, so a console holds the
 step until they are captured; and `refusal` marks a step whose pass is a 4xx
 from the platform. `touches` names the data-view boxes the step can
 change: the data window fast-polls exactly those and stamps them with who
@@ -84,7 +84,7 @@ Shared parameters: `-Port`, `-YurunaRoot`, `-CoreIP`, `-EdgeAIP`, `-EdgeBIP`,
   `amisad-core` (services on NodePorts 30080-30089) and both edges running
   `slice-runtime`. If a VM rebooted since, re-arm per
   [demo.md](../demo.md#driving-the-demo) first.
-- A Yuruna checkout, discovered automatically -- it supplies the persona vault
+- A Yuruna checkout directory, discovered automatically -- it supplies the persona vault
   passwords and the VM power states. Everything else works without it.
 
 ---

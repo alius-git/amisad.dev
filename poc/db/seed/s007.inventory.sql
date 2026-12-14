@@ -4,7 +4,7 @@
 -- AmisAd POC - s007.inventory seed: Enterprise Integration Onboarding and
 -- Inventory-Truth Matching.
 -- NOTE: the live sequence seeds via the connector APIs. Partners, scoped
--- credentials, inventory deltas, ERP mirror, and the audit log live in
+-- credentials, inventory deltas, ERP order replica, and the audit log live in
 -- connect-svc (in-memory); the catalog is synced into seller-svc through the
 -- gateway. This is the equivalent relational catalog (erp-lamp-01 is the
 -- unit the external sale zeroes; erp-clock-02 is the in-stock alternative):

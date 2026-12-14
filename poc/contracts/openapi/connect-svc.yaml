@@ -135,4 +135,4 @@ paths:
         "200": { description: "ok" }
         "401": { description: "invalid/revoked" }
         "403": { description: "out of scope, logged" }
-  # GET /v1/deltas -> inventory deltas; GET /v1/audit -> refused calls; GET /v1/erp/orders/{match_id} -> ERP mirror state
+  # GET /v1/deltas -> inventory deltas; GET /v1/audit -> refused calls; GET /v1/erp/orders/{match_id} -> ERP order replica state

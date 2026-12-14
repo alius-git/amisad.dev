@@ -45,7 +45,7 @@ assert ('housewares','region-b') not in cells, w  # suppressed, not zeroed
 print('ASSERT below-threshold region suppressed from the workbench OK')
 "
 
-echo "== Dana publishes a versioned outlook =="
+echo "== Dana publishes a demand outlook =="
 RESP=$(amisad_curl -X POST "${INSIGHTS}/v1/outlooks" -d '{"version":"2026-Q3"}')
 echo "$RESP" | python3 -c "
 import sys, json

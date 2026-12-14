@@ -29,8 +29,6 @@ export COORDINATOR_URL="http://${NODE_IP}:30080" IDENTITY_URL="http://${NODE_IP}
 # identity-mock token.
 SAM_TOKEN=$(amisad_curl -X POST "${IDENTITY_URL}/v1/tokens" -d '{"actor":"sam","class":"person"}' \
     | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
-# --- REGION: PSQL
-PSQL() { sudo -u postgres psql -d amisad -tAc "$1"; }
 
 echo "== seed a settled order (like s001) to dispute =="
 amisad_curl -X POST "${RESOURCE}/v1/edges" -d "{\"region\":\"region-a\",\"endpoint\":\"${SLICE_EP}\"}"

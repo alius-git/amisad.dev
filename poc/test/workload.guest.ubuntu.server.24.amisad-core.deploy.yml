@@ -2,7 +2,7 @@
 # Copyright (c) 2019-2026 by Alisson Sol et al.
 # yaml-language-server: $schema=../../../yuruna/test/schemas/sequence.schema.yml
 #
-# vm-core deploy tier: restore the amisad-core-k8s snapshot, deploy the ten
+# AmisAd POC - cluster VM deploy tier: restore the amisad-core-k8s snapshot, deploy the ten
 # services + demo users from the stash binaries, then snapshot as "amisad-core".
 # Every scenario restores that snapshot - that restore IS the per-scenario reset.
 
@@ -29,7 +29,7 @@ variables:
 component:
   - action: loadDiskSnapshot
     id: "amisad-core-k8s"
-    description: "Restore the vm-core infrastructure tier"
+    description: "Restore the cluster VM infrastructure tier"
 
   - action: sshWaitReady
     timeoutSeconds: 300
@@ -76,4 +76,4 @@ workload:
 
   - action: saveDiskSnapshot
     id: "amisad-core"
-    description: "Snapshot the deployed AmisAd vm-core"
+    description: "Snapshot the deployed AmisAd cluster VM"

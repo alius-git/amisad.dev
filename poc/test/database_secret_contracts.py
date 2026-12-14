@@ -2,7 +2,7 @@
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2026 by Alisson Sol et al.
 # GUID: 42fa8db5-7c9d-4a74-950a-f95b2fc39e9b
-"""The database role's password: made for each build by the deploy step, set
+"""The application database role's password: made for each build by the deploy step, set
 through psql standard input, published only as the Kubernetes Secret the
 ledger, seller and resource charts read, and written nowhere else. The ledger
 write token: made for each build by the same step, right after the password,

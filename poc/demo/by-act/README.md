@@ -13,8 +13,8 @@ UI drives the same NodePort APIs the sequences exercise
   `amisad-core` (services on NodePorts 30080-30089) and both edges running
   `slice-runtime`. If a VM rebooted since, re-arm per
   [demo.md](../../demo.md#driving-the-demo) first.
-- A Yuruna checkout -- the persona passwords are read from its authentication
-  vault, and VM IPs fall back to its status IP address files when the host driver
+- A Yuruna checkout directory -- the persona passwords are read from its authentication
+  vault, and VM IPs fall back to the host service's IP address files when the host driver
   reports none. It is discovered automatically (`-YurunaRoot` -> `YURUNA_ROOT` ->
   `YURUNA_CONFIG_PATH` -> the `<root>/project` clone layout -> `~/git/yuruna`,
   where the bootstrap installers clone on every platform); pass `-YurunaRoot`
@@ -69,7 +69,7 @@ port then gets them.
 Nothing else changes: the API steps, the proxy and the slides all work
 identically for a remote browser. Note the **notebook is per browser**
 (localStorage), so the machine you present from is the one that carries the
-captured ids -- driving one demo from two browsers splits the state.
+captured IDs -- driving one demo from two browsers splits the state.
 
 ## How it works
 
@@ -84,7 +84,7 @@ captured ids -- driving one demo from two browsers splits the state.
   [`../common/scenario-script.js`](../common/scenario-script.js) because the
   data-view demo runs the same one: each scenario panel lists its steps in
   order with the acting persona on every row; the dropdown enables that
-  persona's buttons. Ids returned by the system (match, handle,
+  persona's buttons. IDs returned by the system (match, handle,
   campaign, case, credential...) are captured into the **notebook**
   (localStorage) and reused by later steps -- including across scenarios
   (s008 disputes the s001 order; s010 certifies the whole session).
@@ -100,7 +100,7 @@ captured ids -- driving one demo from two browsers splits the state.
   asserts anything; this is the console's equivalent. Only revoked grants are
   repaired, so the grant -> revoke -> re-grant history s003 puts on screen
   stays clean.
-- All demo writes use `demo-` prefixed ids and demo-only categories
+- All demo writes use `demo-` prefixed IDs and demo-only categories
   (giftware, glassware, tableware, homegoods, lighting, ceramics,
   picnicware), so the walkthrough is deterministic on top of whatever durable
   state the automated run left, **without restoring snapshots mid-demo**.

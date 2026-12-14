@@ -1,4 +1,4 @@
-# The Yuruna runner checks this repo out on a Windows host and serves it to
+# The Yuruna test runner checks this repo out on a Windows host and serves it to
 # Linux guests (checkout AND git-archive tarball). Everything a guest consumes
 # must stay LF regardless of core.autocrlf.
 *.sh    text eol=lf

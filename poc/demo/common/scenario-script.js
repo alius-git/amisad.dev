@@ -2,14 +2,14 @@
 // Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 42a5e2c2-183a-4d9b-8831-48f64d177816
 // The AmisAd demo script both consoles run: the persona cast, the acts and
-// scenarios, the notebook of ids a run captures, and every step with the API
+// scenarios, the notebook of IDs a run captures, and every step with the API
 // calls it makes. by-act/ui/app.js and data-view/ui/shared.js load it from
 // /common/scenario-script.js and render it. Loaded as a plain script (no
 // modules) and written to the data-view's Safari 13.1 / iPadOS 13 baseline:
 // optional chaining and ?? are fine, replaceAll / Array.at / structuredClone
 // are not.
 //
-// Requests carry demo- prefixed ids and demo-only categories, so a run is
+// Requests carry demo- prefixed IDs and demo-only categories, so a run is
 // deterministic on top of whatever durable state the automated end-to-end run
 // left behind - no snapshot restore needed mid-demo.
 
@@ -397,7 +397,7 @@ var AmisAdScript = (function () {
           return [mk("settlement", await get("core/30081/v1/settlements/match/" + state.s005_match))];
         } },
       { scenario: "s005", persona: "kai", label: "Attribution",
-        explain: "Aggregate attribution referencing campaign and asset ids -- zero buyer signal on the campaign side.",
+        explain: "Aggregate attribution referencing campaign and asset IDs -- zero buyer signal on the campaign side.",
         touches: [],
         run: async function () { return [mk("attributions", await get("core/30087/v1/attributions"))]; } },
 
@@ -530,7 +530,7 @@ var AmisAdScript = (function () {
           }))];
         },
         capture: function (rs) { state.s007_match = deepFind(rs, "match_id"); } },
-      { scenario: "s007", persona: "alex", label: "The ERP mirror agrees", needs: ["s007_match"],
+      { scenario: "s007", persona: "alex", label: "The ERP order replica agrees", needs: ["s007_match"],
         explain: "Order lifecycle mirrored back idempotently -- both sides agree on every order's state.",
         touches: [],
         run: async function () {
@@ -746,7 +746,7 @@ var AmisAdScript = (function () {
         run: async function () { return [mk("access log", await get("core/30089/v1/access-log"))]; } }
     ];
 
-    // Ids are scenario + ordinal WITHIN the scenario, so inserting a step in one
+    // IDs are scenario + ordinal WITHIN the scenario, so inserting a step in one
     // scenario never renumbers another and saved check-marks survive edits.
     var seen = {};
     for (var i = 0; i < STEPS.length; i++) {

@@ -2,10 +2,11 @@
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2026 by Alisson Sol et al.
 # GUID: 421b9912-2a9f-4929-8447-e77ebcd3499f
-# Shared service diagnostics, lab endpoint discovery and the slice-runtime start.
+# Shared service diagnostics, the database query helper, lab endpoint discovery
+# and the slice-runtime start.
+# --- REGION: amisad_curl
 # curl -sf inside command substitution hides a non-2xx body and leaves callers
 # with a parser error at line 1. Preserve the HTTP status and body here.
-# --- REGION: amisad_curl
 amisad_curl() { # <same args as curl -sf>
     local out status body url='' arg
     for arg in "$@"; do
@@ -34,6 +35,9 @@ amisad_curl() { # <same args as curl -sf>
     fi
     printf '%s' "$body"
 }
+
+# --- REGION: PSQL
+PSQL() { sudo -u postgres psql -d amisad -tAc "$1"; }
 
 # --- REGION: amisad_edge_addr
 # Prints the edge's address or nothing and returns 0 either way: the caller

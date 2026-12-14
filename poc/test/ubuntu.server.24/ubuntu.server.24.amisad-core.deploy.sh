@@ -55,10 +55,10 @@ amisad_sha256() { # <file> -> its SHA-256 on stdout, lowercase hex
     printf '%s' "${out%% *}" | tr 'A-F' 'a-f'
 }
 
+# --- REGION: amisad_verify_download
 # amisad_verify_download <file> <expected sha256> <label> <variable name>
 # Returns 0 when the bytes match (or when the digest is absent and the override
 # is set), 1 otherwise; a refused download is deleted, never left to be reused.
-# --- REGION: amisad_verify_download
 amisad_verify_download() {
     local file="$1" expected="${2:-}" label="$3" variable="$4" actual
     if [ -z "$expected" ]; then
@@ -163,7 +163,8 @@ amisad_fetch_stash_binaries() {
     return 7
 }
 
-# Gives the app role 'amisad' a new password for this build and publishes it
+# --- REGION: amisad_publish_database_password
+# Gives the application database role 'amisad' a new password for this build and publishes it
 # only as the Kubernetes Secret amisad-database (key 'password').
 # The password never lands in a file, an argument list, the profile trace or
 # the database's statement log: psql reads the ALTER on standard input after
@@ -174,7 +175,6 @@ amisad_fetch_stash_binaries() {
 # 300) and the namespace come before the ALTER, and only the Secret's delete
 # and create follow it.
 # See poc/contracts/service-behavior.md, "Lab deployment secrets".
-# --- REGION: amisad_publish_database_password
 amisad_publish_database_password() (
     set +x
     local budget="${1:-300}" deadline remaining max_time api_ready=0 api_rc=0 api_error='' db_ready=0 db_rc=0
@@ -236,6 +236,7 @@ amisad_publish_database_password() (
     echo "  amisad role password set for this build; published only as Secret amisad/amisad-database"
 )
 
+# --- REGION: amisad_publish_ledger_write_token
 # Makes the ledger write token for this build and publishes it only as the
 # Kubernetes Secret amisad-ledger-write (key 'token').
 # The token never lands in a file, an argument list or the profile trace:
@@ -245,7 +246,6 @@ amisad_publish_database_password() (
 # Run it after amisad_publish_database_password, whose wait for the apiserver
 # and the namespace it relies on.
 # See poc/contracts/service-behavior.md, "Lab deployment secrets".
-# --- REGION: amisad_publish_ledger_write_token
 amisad_publish_ledger_write_token() (
     set +x
     local token encoded err

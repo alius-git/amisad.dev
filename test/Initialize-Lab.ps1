@@ -54,7 +54,7 @@ $InformationPreference = 'Continue'
 
 . (Join-Path $PSScriptRoot 'AmisAd.HostCommon.ps1')
 # Resolve-StashService lives in a module, not here: poc/build/run-tests.ps1 runs
-# the same pre-flight, and the address a pass uploads its binaries to must not
+# the same preflight, and the address a pass uploads its binaries to must not
 # depend on which entry point started it.
 Import-Module (Join-Path $PSScriptRoot 'AmisAd.StashService.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $PSScriptRoot 'AmisAd.Lab.psm1') -Force -DisableNameChecking
@@ -114,7 +114,7 @@ if (Get-Command Initialize-HostDisplay -ErrorAction SilentlyContinue) {
 
 # --- REGION: Remove legacy demo key
 # The core->edge keypair is generated INSIDE the cluster VM and its private half never
-# leaves it (stage [6] moves only the public half). A host that ran an older
+# leaves it (Authorize demo public key moves only the public half). A host that ran an older
 # version of this lab holds a pair under test/status/handoff, which the host
 # service serves to the whole LAN; it is deleted and said so.
 foreach ($line in (Remove-LegacyDemoKey -YurunaRoot $YurunaRoot -Confirm:$false)) { Write-Warning $line }
@@ -138,7 +138,7 @@ if ((Invoke-AmisAdStage @stageContext -Name 'amisad-build' -Sequence 'workload.g
     exit 1
 }
 try { $null = Stop-VMForce -VMName 'amisad-build' } catch { Write-Verbose "Stop-VMForce amisad-build: $($_.Exception.Message)" }
-Remove-InstallMedia -Name 'amisad-build' -SnapshotID 'amisad-build' -HostType $HostType
+Remove-InstallMedia -Name 'amisad-build' -SnapshotID 'amisad-build' -Confirm:$false -HostType $HostType
 Write-Information "amisad-build stopped (kept on disk)."
 
 # --- REGION: Provision edges
@@ -147,8 +147,8 @@ foreach ($edge in 'amisad-edge-a', 'amisad-edge-b') {
         Write-Error "$edge provisioning failed - stopping."
         exit 1
     }
-    Set-EdgeMemory -Name $edge -HostType $HostType
-    Remove-InstallMedia -Name $edge -SnapshotID $edge -HostType $HostType
+    Set-EdgeMemory -Name $edge -Confirm:$false -HostType $HostType
+    Remove-InstallMedia -Name $edge -SnapshotID $edge -Confirm:$false -HostType $HostType
 }
 
 # --- REGION: Deploy core
@@ -156,7 +156,7 @@ if ((Invoke-AmisAdStage @stageContext -Name 'amisad-core' -Sequence 'workload.gu
     Write-Error "amisad-core deploy failed - stopping."
     exit 1
 }
-Remove-InstallMedia -Name 'amisad-core' -SnapshotID 'amisad-core' -HostType $HostType
+Remove-InstallMedia -Name 'amisad-core' -SnapshotID 'amisad-core' -Confirm:$false -HostType $HostType
 
 $storage = Test-AmisAdStorageAdmission -YurunaRoot $YurunaRoot -HostType $HostType -LogDir $LogDir -Stage 'BeforeStart'
 if (-not $storage.allowed) { Write-Error "Topology storage admission refused: $($storage.reason)"; exit 1 }
@@ -190,7 +190,6 @@ Write-Information "--- VM inventory ---"
 foreach ($vm in @('amisad-core', 'amisad-edge-a', 'amisad-edge-b', 'amisad-build')) {
     Write-Information ("  {0,-16} {1}" -f $vm, (Get-VMState -VMName $vm))
 }
-
 
 # --- REGION: Authorize demo public key
 # See https://yuruna.link/42010605-00b1

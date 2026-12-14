@@ -88,8 +88,8 @@ fn now_nanos() -> u128 {
         .unwrap_or(0)
 }
 
-/// Process-local secret mixed into environment IDs. Without it the id is a
-/// weakly-salted commitment to the need plaintext: ids are published on
+/// Process-local secret mixed into environment IDs. Without it the ID is a
+/// weakly-salted commitment to the need plaintext: IDs are published on
 /// operator surfaces (incidents, cases, the attestation log), and a
 /// guessed envelope plus a coarse timestamp could be brute-force-CONFIRMED
 /// against sha256(envelope|nanos). The nonce never leaves the process.

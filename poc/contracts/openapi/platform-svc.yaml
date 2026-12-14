@@ -4,7 +4,7 @@
 openapi: 3.0.3
 info:
   title: platform-svc
-  description: "Marketplace stewardship: cross-party incident cases (s004.failover); the support desk with metadata-only cases and scoped time-boxed disclosures (s008.mediation)"
+  description: "Marketplace stewardship: operations cases (s004.failover); the support desk with metadata-only cases and scoped time-boxed disclosures (s008.mediation)"
   version: 0.1.0
 components:
   securitySchemes:
@@ -43,7 +43,7 @@ paths:
                   version: { type: string }
   /v1/incidents:
     post:
-      summary: "Open a cross-party incident case linking environment lifecycles (body: summary, from, environment_ids[])"
+      summary: "Open an operations case linking environment lifecycles (body: summary, from, environment_ids[])"
       requestBody:
         required: true
         content:
@@ -53,12 +53,12 @@ paths:
         "201": { description: "case_id" }
         "400": { description: "Missing/invalid fields (environment_ids must be a non-empty array of strings)" }
     get:
-      summary: "List incident cases"
+      summary: "List operations cases"
       responses:
         "200": { description: "cases: [...]" }
   /v1/incidents/{case_id}:
     get:
-      summary: "One incident case with its linked environment ids"
+      summary: "One operations case with its linked environment IDs"
       parameters:
         - { name: case_id, in: path, required: true, schema: { type: string } }
       responses:

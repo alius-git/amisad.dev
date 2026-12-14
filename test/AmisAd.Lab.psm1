@@ -440,7 +440,7 @@ function Write-AmisAdLabFailure {
         than "exited 1". The framework's infra-stage writer puts a schema-v2
         last_failure.json and a step_failure event in place, and the
         orchestrator inherits the class and description from that file. The
-        same path the stash pre-flight uses; nothing here can fail the stage.
+        same path the stash preflight uses; nothing here can fail the stage.
     .PARAMETER YurunaRoot
         Framework checkout providing the shared failure record writer.
     .PARAMETER HostType

@@ -25,8 +25,6 @@ echo "== slice-runtime (edge amisad-edge-a) =="
 amisad_start_slice_runtime "$LEDGER" "$RESOURCE"
 
 export COORDINATOR_URL="http://${NODE_IP}:30080" IDENTITY_URL="http://${NODE_IP}:30084"
-# --- REGION: PSQL
-PSQL() { sudo -u postgres psql -d amisad -tAc "$1"; }
 
 echo "== seed: edge, Elena's catalog, Maya's signup consents =="
 amisad_curl -X POST "${RESOURCE}/v1/edges" \

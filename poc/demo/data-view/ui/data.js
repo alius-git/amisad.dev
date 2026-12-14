@@ -292,7 +292,7 @@
         html += '<span class="dot ' + (es === true ? "up" : es === false ? "down" : "") + '"></span>';
         html += "</div><div class=\"vm-cap\">" +
           (byName[name] === "edge-a"
-            ? "sealed environments run here"
+            ? "match environments run here"
             : "registered, standing by -- sovereignty keeps this jurisdiction's traffic away") +
           "</div>";
       }
@@ -355,6 +355,7 @@
     $("#ticker").innerHTML = html || "<div>waiting for the first step...</div>";
   }
 
+  // --- REGION: reset
   async function resetDemo() {
     if (!window.confirm(
       "Reset the demo?\n\n" +

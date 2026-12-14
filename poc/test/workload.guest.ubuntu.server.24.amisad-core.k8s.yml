@@ -2,7 +2,7 @@
 # Copyright (c) 2019-2026 by Alisson Sol et al.
 # yaml-language-server: $schema=../../../yuruna/test/schemas/sequence.schema.yml
 #
-# AmisAd POC - vm-core infrastructure tier: Ubuntu Server (hostname
+# AmisAd POC - cluster VM infrastructure tier: Ubuntu Server (hostname
 # amisad-core, admin amisad-core-admin) + Kubernetes + PostgreSQL + NATS,
 # snapshotted as the intermediate "amisad-core-k8s" (consumed by the deploy
 # tier's rename to amisad-core).
@@ -55,4 +55,4 @@ workload:
 
   - action: saveDiskSnapshot
     id: "amisad-core-k8s"
-    description: "Snapshot the vm-core infrastructure tier"
+    description: "Snapshot the cluster VM infrastructure tier"

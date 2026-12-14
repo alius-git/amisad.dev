@@ -2,8 +2,8 @@
 # Copyright (c) 2019-2026 by Alisson Sol et al.
 # yaml-language-server: $schema=../../../yuruna/test/schemas/sequence.schema.yml
 #
-# AmisAd POC - vm-edge-b (region B slice VM): identical preparation to
-# vm-edge-a under its own hostname/admin. Only s004.failover uses it - a
+# AmisAd POC - region B edge VM: identical preparation to the region A
+# edge VM under its own hostname/admin. Only s004.failover uses it - a
 # jurisdiction-restricted allocation needs a second region to exclude - but
 # the lab driver brings both edges up together.
 
@@ -17,6 +17,7 @@ guestPrerequisites:
   ubuntu.server.24:
     - start.guest.ubuntu.server.24
 variables:
+  # Per-VM admin (see poc/usernames.md).
   username: amisad-edge-b-admin
   hostname: amisad-edge-b
 
@@ -35,4 +36,4 @@ workload:
 
   - action: saveDiskSnapshot
     id: "amisad-edge-b"
-    description: "Snapshot the region-B slice VM"
+    description: "Snapshot the region B edge VM"

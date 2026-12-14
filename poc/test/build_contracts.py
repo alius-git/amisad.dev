@@ -1,8 +1,12 @@
+#!/usr/bin/env python3
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2026 by Alisson Sol et al.
 # GUID: 42e39b1f-e9e7-4811-8678-ff27064f76a4
 """Native build wrapper and deployment packaging contracts."""
-import os, subprocess, tempfile, unittest
+import os
+import subprocess
+import tempfile
+import unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 

@@ -30,8 +30,8 @@ if [ -z "${YURUNA_HOST_SERVICE_IP:-}" ]; then
     echo "no host.env - cannot resolve the edges" >&2
     exit 2
 fi
-# See https://yuruna.link/4220a755-0019
 # --- REGION: start_slice
+# See https://yuruna.link/4220a755-0019
 start_slice() { # <edge-hostname> <region>
     # Runs inside $( ) - errexit does NOT reach in here, so every step fails
     # loudly by hand; the exit code escapes through pipefail to the caller.
@@ -55,8 +55,6 @@ done
 echo "slices: region-a at ${SLICE_A}, region-b at ${SLICE_B}"
 
 export COORDINATOR_URL="http://${NODE_IP}:30080" IDENTITY_URL="http://${NODE_IP}:30084"
-# --- REGION: PSQL
-PSQL() { sudo -u postgres psql -d amisad -tAc "$1"; }
 
 echo "== Tom: allocation policy - two regions, region-b roomier, region-a sovereign =="
 amisad_curl -X POST "${RESOURCE}/v1/edges" \
@@ -170,7 +168,7 @@ assert len(network) == 1, s  # hosting revenue once - nothing for the aborts
 print('ASSERT hosting revenue for the completed match only OK')
 "
 
-echo "== Tom escalates to Priya: cross-party case links both aborted lifecycles =="
+echo "== Tom escalates to Priya: operations case links both aborted lifecycles =="
 CASE_ID=$(amisad_curl -X POST "${PLATFORM}/v1/incidents" \
     -d "{\"summary\":\"systemic isolation faults in region-a\",\"from\":\"resource-ops\",\"environment_ids\":[\"${ENV_ABORT_1}\",\"${ENV_ABORT_2}\"]}" \
     | python3 -c 'import sys,json;print(json.load(sys.stdin)["case_id"])')

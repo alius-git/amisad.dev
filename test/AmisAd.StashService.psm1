@@ -18,7 +18,7 @@
 
 <#
 .SYNOPSIS
-    Stash-service pre-flight shared by the AmisAd entry points that build the
+    Stash service preflight shared by the AmisAd entry points that build the
     topology (test/Initialize-Lab.ps1, poc/build/run-tests.ps1).
 .DESCRIPTION
     See https://yuruna.link/42010605-00ae.
@@ -59,7 +59,7 @@ function Resolve-StashService {
     Import-Module $module -Force -Global -DisableNameChecking -ErrorAction Stop
     if (-not (Get-Command Test-StashServiceHost -ErrorAction SilentlyContinue) -or
         -not (Get-Command Publish-StashServiceHost -ErrorAction SilentlyContinue)) {
-        $lines.Add("The stash-service extension at $module has no reachability/publish verbs; the pre-flight cannot verify a stash.")
+        $lines.Add("The stash-service extension at $module has no reachability/publish verbs; the preflight cannot verify a stash.")
         Write-Warning $lines[-1]
         $failures.Add(@{ area = 'stash-service'; address = ''; endpoint = ''; outcome = 'extension-unavailable'
             detail = 'The stash-service extension has no reachability/publish verbs'; attempt = 0 })
@@ -174,7 +174,7 @@ function Resolve-StashService {
 function Write-AmisAdStashFailure {
     <#
     .SYNOPSIS
-        Preserve a failed stash pre-flight as a classified cycle dependency failure.
+        Preserve a failed stash preflight as a classified cycle dependency failure.
     .PARAMETER YurunaRoot
         Framework checkout providing the shared failure record writer.
     .PARAMETER Result
@@ -184,7 +184,7 @@ function Write-AmisAdStashFailure {
     #>
     [CmdletBinding()]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Writes diagnostic evidence for a pre-flight that has already failed; no lab resource is modified.')]
+        Justification = 'Writes diagnostic evidence for a preflight that has already failed; no lab resource is modified.')]
     param(
         [Parameter(Mandatory)][string]$YurunaRoot,
         [Parameter(Mandatory)][hashtable]$Result,

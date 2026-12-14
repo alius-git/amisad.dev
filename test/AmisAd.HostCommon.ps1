@@ -18,8 +18,8 @@
 
 <#
 .SYNOPSIS
-    Shared host-portability helpers for the AmisAd host-action scripts
-    (Clear-Lab.ps1, Initialize-Lab.ps1). Dot-sourced, not invoked.
+    Shared host-portability helpers for the AmisAd host scripts, lab module
+    and demo servers. Dot-sourced, not invoked.
 .DESCRIPTION
     See https://yuruna.link/42010605-00a9.
 #>

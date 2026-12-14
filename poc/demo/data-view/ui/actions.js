@@ -1,9 +1,9 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 421aab6b-aee1-4a52-b634-6bdff2f1fe45
-// The action window: draws the persona swimlane chart, runs the selected step
+// The Actions window: draws the swimlane diagram, runs the selected step
 // against the live lab, and appends every outcome to the server journal so the
-// data view - and any other open window, on any machine - stays in step.
+// Data window - and any other open window, on any machine - stays in step.
 // This window is the journal's only writer.
 
 "use strict";
@@ -210,7 +210,7 @@
     var host = $("#runner");
     if (!currentPersona) {
       var html = "<h2>The cast</h2><p class=\"hint\">Eleven people, one loop. Tap anyone to act as them -- " +
-        "or open the <a href=\"/data\" target=\"_blank\" rel=\"noopener\">data view</a> on the projector first.</p>" +
+        "or open the <a href=\"/data\" target=\"_blank\" rel=\"noopener\">Data window</a> on the projector first.</p>" +
         '<div class="cast">';
       for (var i = 0; i < AD.PERSONA_ORDER.length; i++) {
         var k = AD.PERSONA_ORDER[i];
@@ -315,7 +315,7 @@
       }
       nb.appendChild(el);
     }
-    if (!any) nb.innerHTML = '<p class="hint">Empty -- ids appear here as steps capture them.</p>';
+    if (!any) nb.innerHTML = '<p class="hint">Empty -- IDs appear here as steps capture them.</p>';
   }
 
   function render() {
@@ -370,7 +370,7 @@
   async function resetDemo() {
     if (!window.confirm(
       "Reset the demo?\n\n" +
-      "Clears the timeline, captured ids and check-marks in EVERY open window, " +
+      "Clears the swimlane diagram, captured IDs and check-marks in EVERY open window, " +
       "and re-arms the buyer's participation consent so the next run cannot be refused.\n\n" +
       "The lab's own records (offers, orders, ledgers) are left untouched.")) return;
     var btn = $("#reset-demo");

@@ -29,7 +29,7 @@ struct State {
     partners: Vec<Partner>,
     grants: Vec<Grant>,
     deltas: Vec<json::Json>,          // inventory deltas (offer_id, stock, delta_ts)
-    erp_orders: Vec<(String, String)>, // ERP mirror: (match_id, latest state)
+    erp_orders: Vec<(String, String)>, // ERP order replica: (match_id, latest state)
     deliveries: Vec<(String, String)>, // applied (match_id, state) - idempotency key
     audit: Vec<json::Json>,            // refused/attempted out-of-scope calls
 }
@@ -42,7 +42,7 @@ fn short(prefix: &str, seed: &str) -> String {
     format!("{prefix}-{}", &sha256::hex_digest(seed.as_bytes())[..16])
 }
 
-/// Lifecycle order for the ERP mirror. Events arrive from independent
+/// Lifecycle order for the ERP order replica. Events arrive from independent
 /// detached seller threads with no delivery order, so the mirror advances
 /// monotonically: a later-arriving earlier state never overwrites a newer one.
 fn state_rank(s: &str) -> i64 {
@@ -55,7 +55,7 @@ fn state_rank(s: &str) -> i64 {
     }
 }
 
-/// Apply a delivery to the ERP mirror if it is new, advancing state
+/// Apply a delivery to the ERP order replica if it is new, advancing state
 /// monotonically. Returns whether it was a duplicate.
 fn apply_delivery(state: &mut State, match_id: &str, order_state: &str) -> bool {
     let duplicate = state

@@ -139,8 +139,8 @@ os arquivos de execução do Bazel nem a cadeia de ferramentas das imagens de co
 
    - execute um neste hospedeiro: `test/service/Start-StashServiceVM.ps1`, na pasta `yuruna`;
    - entre em um grupo que execute um -- o serviço se anuncia ao
-     pool-aggregator e este hospedeiro obtém o endereço de volta (não há nada para
-     configurar além do caching-proxy-service que este hospedeiro já usa);
+     agregador do grupo e este hospedeiro obtém o endereço de volta (não há nada para
+     configurar além do proxy de cache que este hospedeiro já usa);
    - informe-o: `$env:YURUNA_STASH_SERVICE_HOST = '<address>'` ou
      `pwsh test/Initialize-Lab.ps1 -StashServiceHost '<address>'`, neste
      repositório.
@@ -519,7 +519,7 @@ A SPA oferece recuperação de rotas desconhecidas em inglês, português, chin�
 hebraico. As traduções são rascunhos de máquina com hashes da fonte em
 `messages.provenance.json`; `python3 test/check_messages.py` verifica a completude,
 as chaves não usadas e a desatualização. `node test/low_browser_contracts.cjs` testa a SPA compilada
-com o Chrome; `PLAYWRIGHT_MODULE` e `CHROME_PATH` podem substituir os caminhos das ferramentas locais.
+no Chrome pelo protocolo DevTools, apenas com módulos nativos do Node; `CHROME_PATH` seleciona o navegador.
 
 ---
 

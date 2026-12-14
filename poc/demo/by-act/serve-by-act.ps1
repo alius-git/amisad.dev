@@ -48,7 +48,7 @@ try {
     $YurunaRoot = Resolve-YurunaRoot -Explicit $YurunaRoot
 } catch {
     # Not fatal: the UI, the deck and the proxy all work without the framework.
-    # Only the vault passwords and the handoff-file IP fallback need it.
+    # Only the vault passwords and the IP address file fallback need it.
     Write-Warning "$($_.Exception.Message) Persona passwords will show as unavailable."
     $YurunaRoot = ''
 }
@@ -69,10 +69,6 @@ if (-not $EdgeBIP) { $EdgeBIP = Resolve-VMIP -Name 'amisad-edge-b' -YurunaRoot $
 # exists, so Get-Password is a pure read here; a missing entry would mean the
 # VM account never got that password either.
 $personaUsers = 'maya', 'elena', 'tom', 'marcel', 'kai', 'priya', 'ingrid', 'dana', 'alex', 'sam', 'pat'
-# The vault passwords are the one thing here that must not travel further than
-# the operator intends, so they are gated per REQUEST, not per binding: opening
-# the console to the network still leaves the host's own browser fully
-# featured, and remote viewers see the cards without the secrets.
 $mime = @{
     '.html' = 'text/html; charset=utf-8'
     '.js'   = 'text/javascript; charset=utf-8'
@@ -86,10 +82,10 @@ $mime = @{
 $http = [System.Net.Http.HttpClient]::new()
 $http.Timeout = [TimeSpan]::FromSeconds(60)
 
+# --- REGION: Invoke-Proxy
 # Forward one browser request to a lab endpoint, body and method intact,
 # and relay the upstream status + body verbatim (non-2xx included: refusal
 # statuses like 403/410 are demo evidence, not proxy errors).
-# --- REGION: Invoke-Proxy
 function Invoke-Proxy($Request, $Response, [string]$TargetBase, [string]$Rest) {
     $uri = $TargetBase + $Rest + $Request.Url.Query
     $msg = [System.Net.Http.HttpRequestMessage]::new(
@@ -166,7 +162,7 @@ if ($servesNetwork -and $SharePersonaPasswords) {
 Write-Information "Topology: core=$(if ($CoreIP) { $CoreIP } else { '<unresolved>' })  edge-a=$(if ($EdgeAIP) { $EdgeAIP } else { '<unresolved>' })  edge-b=$(if ($EdgeBIP) { $EdgeBIP } else { '<unresolved>' })" -InformationAction Continue
 Write-Information "Framework: $(if ($YurunaRoot) { $YurunaRoot } else { '<not located>' })" -InformationAction Continue
 if (-not $CoreIP) {
-    Write-Warning 'amisad-core IP not resolved (host driver + handoff both empty) - pass -CoreIP; API calls will fail until then.'
+    Write-Warning 'amisad-core IP not resolved (host driver and IP address file both empty) - pass -CoreIP; API calls will fail until then.'
 }
 $keyStop = Enable-DemoStopKey
 Write-Information $(if ($keyStop) { 'Press Ctrl+C, End or Q to stop.' } else { 'Press Ctrl+C to stop.' }) -InformationAction Continue

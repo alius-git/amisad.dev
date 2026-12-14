@@ -126,8 +126,8 @@ Bazel runfiles, or the pinned container image toolchain.
    - run one on this host: `test/service/Start-StashServiceVM.ps1` from the `yuruna`
      folder;
    - join a pool that runs one -- the service announces itself to the
-     pool-aggregator and this host reads the address back (nothing to
-     configure beyond the caching-proxy-service this host already uses);
+     pool aggregator and this host reads the address back (nothing to
+     configure beyond the caching proxy this host already uses);
    - state it: `$env:YURUNA_STASH_SERVICE_HOST = '<address>'`, or
      `pwsh test/Initialize-Lab.ps1 -StashServiceHost '<address>'` from this
      repository.
@@ -488,7 +488,7 @@ The SPA provides unknown-route recovery in English, Portuguese, Chinese, and
 Hebrew. Translations are machine drafts with source hashes in
 `messages.provenance.json`; `python3 test/check_messages.py` checks completeness,
 unused keys, and staleness. `node test/low_browser_contracts.cjs` tests the built SPA
-with Chrome; `PLAYWRIGHT_MODULE` and `CHROME_PATH` can override local tool paths.
+in Chrome through the DevTools protocol, with Node built-ins only; `CHROME_PATH` selects the browser.
 
 ---
 

@@ -107,7 +107,7 @@ Describe 'AmisAd guest deployment contracts' {
     It 'passes the <Program> Node contracts' -TestCases @(
         @{ Program = 'poc/test/deep_find_contracts.cjs' }
         @{ Program = 'poc/test/demo_script_contracts.cjs' }
-        @{ Program = 'test/demo-polling.test.js' }
+        @{ Program = 'poc/test/demo_polling_contracts.cjs' }
     ) {
         param($Program)
         if (-not (Get-Command node -CommandType Application -ErrorAction SilentlyContinue)) {
@@ -2094,7 +2094,7 @@ Describe 'AmisAd touch targets' {
 
     It 'gives the data-view hint link the 44px floor under a coarse pointer' {
         $actions = [IO.File]::ReadAllText((Join-Path $script:RepoRoot 'poc/demo/data-view/ui/actions.js'))
-        $actions | Should -Match '<p class=\\"hint\\">[^<]*<a href' -Because 'the cast hint carries the inline data view link'
+        $actions | Should -Match '<p class=\\"hint\\">[^<]*<a href' -Because 'the cast hint carries the inline Data window link'
         $rules = Get-CoarsePointerRule -RelativePath 'poc/demo/data-view/ui/shared.css'
         Get-CoarseDeclaration -Rules $rules -Selector '.hint a' -Property 'min-height' | Should -Contain '44px'
         Get-CoarseDeclaration -Rules $rules -Selector '.hint a' -Property 'min-width' | Should -Contain '44px'

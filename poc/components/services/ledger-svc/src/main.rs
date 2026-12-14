@@ -18,8 +18,8 @@
 // that no row changed after it was written, not who wrote it. Authorship comes
 // from two credentials the deploy step makes for each build: the write token
 // every POST must carry as `Authorization: Bearer <LEDGER_WRITE_TOKEN>`, and
-// the password of the database role that stores the rows. Reads stay open.
-// Without a token (unit tests, hand runs) appends are open to any caller, and
+// the password of the application database role that stores the rows. Reads
+// stay open. Without a token (unit tests, hand runs) appends are open to any caller, and
 // the service says so on stderr at start.
 
 use amisad_common::{bearer_matches, json, serve_app, sha256, Request, Response, ServiceInfo};

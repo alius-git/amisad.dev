@@ -46,8 +46,8 @@ var AD = (function () {
   var subjects = { maya: "", pat: "" };
 
   // --- REGION: plumbing
-  // Every window's single hook for lab traffic. onCall lets the action window
-  // draw a call log and the data window feed its leak scanner, without either
+  // Every window's single hook for lab traffic. onCall lets the Actions window
+  // draw a call log and the Data window feed its leak scanner, without either
   // reaching into the other's rendering.
   var hooks = { onCall: null };
 
@@ -352,7 +352,7 @@ var AD = (function () {
 
     { id: "edge-a.runtime", vm: "edge-a", svc: "slice-runtime", port: 8080,
       title: "Edge runtime", tier: "fast", url: "edge-a/v1/egress", presence: true,
-      note: "The sealed environment host: creates, attests, opens, destroys -- per match.",
+      note: "The match environment host: creates, attests, opens, destroys -- per match.",
       pick: function (d) { return [["reachable", "yes"]]; } },
 
     { id: "edge-a.egress", vm: "edge-a", svc: "slice-runtime", port: 8080,
@@ -415,7 +415,7 @@ var AD = (function () {
   }
 
   // --- REGION: journal client
-  // One writer (the action window), any number of readers, one poll at a
+  // One writer (the Actions window), any number of readers, one poll at a
   // time. See poc/demo/data-view/README.md, "How it works".
 
   var journal = {
@@ -491,8 +491,8 @@ var AD = (function () {
   };
 
   // --- REGION: swimlane renderer
-  // Both windows draw the same chart from the same data: the action window at
-  // full size and interactive, the data window as a compact read-only strip so
+  // Both windows draw the same chart from the same data: the Actions window at
+  // full size and interactive, the Data window as a compact read-only strip so
   // a single projector still carries the parallel-persona picture.
 
   var ACT_CLASS = { I: "", II: "a2", III: "a3" };

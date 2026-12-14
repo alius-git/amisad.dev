@@ -99,7 +99,7 @@ main {
 .panel h2 { margin: 0 0 0.4rem; font-size: 0.95rem; color: var(--amisad-navy); }
 .hint { font-size: 0.75rem; color: #777; margin: 0 0 0.5rem; }
 
-/* Persona identity card */
+/* REGION: Persona identity card */
 .avatar {
   width: 56px; height: 56px;
   border-radius: 50%;
@@ -127,7 +127,7 @@ main {
 .cred b { font-weight: 600; }
 .cred button { border: none; background: none; cursor: pointer; font-size: 0.8rem; min-height: 44px; min-width: 44px; }
 
-/* Scenario panels */
+/* REGION: Scenario panels */
 .scenario { border-left: 4px solid var(--amisad-navy); }
 .scenario > h2 { font-size: 1rem; }
 .scenario .act { font-size: 0.7rem; color: var(--amisad-terracotta); }
@@ -196,7 +196,7 @@ main {
 .verdict.warn { color: var(--warn); }
 .verdict.bad { color: var(--bad); }
 
-/* Notebook + log */
+/* REGION: Notebook + log */
 #notebook .chip {
   display: inline-block;
   font-family: Consolas, monospace;
@@ -214,7 +214,7 @@ main {
 #log .s4 { color: var(--warn); }
 #log .s5 { color: var(--bad); }
 
-/* Overview cast grid */
+/* REGION: Overview cast grid */
 .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); grid-gap: 0.6rem; gap: 0.6rem; }
 .cast .member { display: flex; align-items: center; min-height: 44px; cursor: pointer; border: 1px solid var(--line); border-radius: 6px; padding: 0.4rem; background: var(--card); }
 .cast .member > * + * { margin-left: 0.5rem; }

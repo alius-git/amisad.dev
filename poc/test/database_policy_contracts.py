@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2026 by Alisson Sol et al.
 # GUID: 42748c8a-563e-4fed-a0a2-71851f5f287c

@@ -1,8 +1,8 @@
 /* LICENSEURI https://yuruna.link/license */
 /* Copyright (c) 2026 by Alisson Sol et al. */
 /* GUID: 42b5e78c-6f74-498a-97c3-79d6d8adfff4 */
-/* AmisAd data-view demo styling, shared by the action window (light) and the
-   data window (dark, .theme-dark on body). Brand tokens copied from
+/* AmisAd data-view demo styling, shared by the Actions window (light) and the
+   Data window (dark, .theme-dark on body). Brand tokens copied from
    ../../../components/art/palette.css (canonical - do not fork the values).
 
    Baseline is Safari 13.1 / iPadOS 13: no flexbox `gap` (grid-gap only), no
@@ -164,7 +164,7 @@ select {
   font-weight: 700;
 }
 .hint { font-size: 0.75rem; color: var(--muted); margin: 4px 0 0 0; line-height: 1.45; }
-/* A link inside a hint (the cast's "data view") is as short as the small text
+/* A link inside a hint (the cast's "Data window") is as short as the small text
    around it. On a touch screen it takes the 44px floor; inline-flex because an
    inline box ignores min-height. any-pointer also reaches a touch screen beside
    a mouse, and a fine pointer keeps the dense line. */
@@ -172,7 +172,7 @@ select {
   .hint a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
 }
 
-/* REGION: swimlane timeline (shared: full + mini) */
+/* REGION: swimlane diagram (shared: full + mini) */
 .tl-wrap {
   overflow-x: auto;
   overflow-y: hidden;
@@ -300,7 +300,7 @@ select {
 .pill.warn { background: #fdf0da; color: var(--warn); }
 .pill.bad { background: #fbe0dd; color: var(--bad); }
 
-/* REGION: dark theme: the data window */
+/* REGION: dark theme: the Data window */
 .theme-dark {
   background: var(--d-void);
   color: var(--d-text);

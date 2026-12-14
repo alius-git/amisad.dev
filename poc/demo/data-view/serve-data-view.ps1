@@ -16,7 +16,7 @@
 
 # AmisAd data-view demo server (host-side): serves both synchronized browser
 # windows and the deck, and proxies browser calls to the lab. Full behavior,
-# including the journal sync bus and vault password gating:
+# including the journal and vault password gating:
 # README.md#how-it-works
 param(
     [int]$Port = 8092,
@@ -50,7 +50,7 @@ try {
 } catch {
     # Not fatal: both windows, the deck and the proxy all work without the
     # framework. Only the vault passwords, the VM power states and the
-    # handoff-file IP fallback need it.
+    # IP address file fallback need it.
     Write-Warning "$($_.Exception.Message) Persona passwords will show as unavailable."
     $YurunaRoot = ''
 }
@@ -94,11 +94,11 @@ function Get-VMReport {
     return $script:vmCache
 }
 
+# --- REGION: Get-SubjectHash
 # The coordinator derives a buyer's pseudonymous subject as
 # sha256("<actor>|<class>|subject") truncated to 16 hex chars. Computing it
-# here rather than in the browser keeps the data view working over plain http
+# here rather than in the browser keeps the Data window working over plain http
 # on a LAN address, where WebCrypto is unavailable outside a secure context.
-# --- REGION: Get-SubjectHash
 function Get-SubjectHash([string]$Actor) {
     $sha = [System.Security.Cryptography.SHA256]::Create()
     try {
@@ -146,10 +146,10 @@ function Read-RequestBody($Request) {
     try { return $reader.ReadToEnd() } finally { $reader.Dispose() }
 }
 
+# --- REGION: Invoke-Proxy
 # Forward one browser request to a lab endpoint, body and method intact, and
 # relay the upstream status and body verbatim, non-2xx included.
 # See poc/demo/data-view/README.md, "How it works".
-# --- REGION: Invoke-Proxy
 function Invoke-Proxy($Request, $Response, [string]$TargetBase, [string]$Rest) {
     $uri = $TargetBase + $Rest + $Request.Url.Query
     $vm = ([Uri]$TargetBase).Host
@@ -194,9 +194,9 @@ function Invoke-Proxy($Request, $Response, [string]$TargetBase, [string]$Rest) {
     }
 }
 
-# '' serves the action window and '/data' the data view; both are ordinary
-# files under ui/, so everything else resolves as a normal static path.
 # --- REGION: Send-StaticFile
+# '' serves the Actions window and '/data' the Data window; both are ordinary
+# files under ui/, so everything else resolves as a normal static path.
 function Send-StaticFile($Response, [string]$UrlPath) {
     $rel = $UrlPath.TrimStart('/')
     if ($rel -eq '') { $rel = 'ui/actions.html' }
@@ -248,7 +248,7 @@ if ($servesNetwork -and $SharePersonaPasswords) {
 Write-Information "Topology: core=$(if ($CoreIP) { $CoreIP } else { '<unresolved>' })  edge-a=$(if ($EdgeAIP) { $EdgeAIP } else { '<unresolved>' })  edge-b=$(if ($EdgeBIP) { $EdgeBIP } else { '<unresolved>' })" -InformationAction Continue
 Write-Information "Framework: $(if ($YurunaRoot) { $YurunaRoot } else { '<not located>' })" -InformationAction Continue
 if (-not $CoreIP) {
-    Write-Warning 'amisad-core IP not resolved (host driver + handoff both empty) - pass -CoreIP; API calls will fail until then.'
+    Write-Warning 'amisad-core IP not resolved (host driver and IP address file both empty) - pass -CoreIP; API calls will fail until then.'
 }
 $keyStop = Enable-DemoStopKey
 Write-Information $(if ($keyStop) { 'Press Ctrl+C, End or Q to stop.' } else { 'Press Ctrl+C to stop.' }) -InformationAction Continue

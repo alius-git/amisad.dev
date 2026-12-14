@@ -47,10 +47,10 @@ amisad_sha256() { # <file> -> its SHA-256 on stdout, lowercase hex
     printf '%s' "${out%% *}" | tr 'A-F' 'a-f'
 }
 
+# --- REGION: amisad_verify_download
 # amisad_verify_download <file> <expected sha256> <label> <variable name>
 # Returns 0 when the bytes match (or when the digest is absent and the override
 # is set), 1 otherwise; a refused download is deleted, never left to be reused.
-# --- REGION: amisad_verify_download
 amisad_verify_download() {
     local file="$1" expected="${2:-}" label="$3" variable="$4" actual
     if [ -z "$expected" ]; then
@@ -138,7 +138,7 @@ sudo -u postgres psql -tc "SELECT 1 FROM pg_database WHERE datname='amisad'" | g
 sudo -u postgres psql -v ON_ERROR_STOP=1 -d amisad -f - < "$SCHEMA"
 rm -f "$SCHEMA"
 
-# App role 'amisad' (name also hardcoded in the grants and pg_hba below). It
+# Application database role 'amisad' (name also hardcoded in the grants and pg_hba below). It
 # gets no password here: the deploy step gives it a new one for each build and
 # publishes it only as the Kubernetes Secret the ledger, seller and resource
 # pods read.
@@ -146,7 +146,7 @@ sudo -u postgres psql -tc "SELECT 1 FROM pg_roles WHERE rolname='amisad'" | grep
     sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE amisad LOGIN"
 sudo -u postgres psql -v ON_ERROR_STOP=1 -d amisad <<'SQL'
 GRANT USAGE ON SCHEMA ledger, seller, resource TO amisad;
--- Ledgers: append-only for the app role; no UPDATE, no DELETE.
+-- Ledgers: append-only for the application database role; no UPDATE, no DELETE.
 GRANT SELECT, INSERT ON ledger.consent_ledger, ledger.settlement_ledger, ledger.attestation_ledger TO amisad;
 -- Instructions are working state: confirmed flips true once.
 GRANT SELECT, INSERT, UPDATE ON ledger.settlement_instructions TO amisad;

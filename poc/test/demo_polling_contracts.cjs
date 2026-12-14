@@ -9,7 +9,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 function polling(boxes) {
-  const raw = fs.readFileSync(path.join(__dirname, '../poc/demo/data-view/ui/data.js'), 'utf8');
+  const raw = fs.readFileSync(path.join(__dirname, '../demo/data-view/ui/data.js'), 'utf8');
   // Exercise the shipping polling functions without starting the browser's endless loop.
   const source = raw.replace('  boot();', `
   renderBoxes = function () {};
@@ -51,7 +51,7 @@ test('unchanged polls do not flash; changed rows retain deltas and attribution',
 // The journal client as the data window runs it: every script data.html loads
 // ahead of data.js, in its order, with a fetch whose answers the test gives.
 function journalClient() {
-  const demo = path.join(__dirname, '../poc/demo');
+  const demo = path.join(__dirname, '../demo');
   const page = fs.readFileSync(path.join(demo, 'data-view/ui/data.html'), 'utf8');
   const sources = [...page.matchAll(/<script src="([^"]+)"><\/script>/g)].map(match => match[1]);
   const before = sources.slice(0, sources.indexOf('/ui/data.js'));

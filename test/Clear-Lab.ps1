@@ -49,8 +49,9 @@ $HostType   = Initialize-AmisAdHost -YurunaRoot $YurunaRoot
 Write-Information -MessageData "Lab teardown on '$HostType' (framework: $YurunaRoot)." -InformationAction Continue
 
 # --- REGION: Validate host requirements
-# Administrator on Hyper-V, virsh + /dev/kvm on KVM, utmctl + UTM.app on macOS.
-# Without this gate the sweep dies inside the hypervisor with its own raw
+# Fail fast on a host that cannot drive its own hypervisor (Administrator on
+# Hyper-V, virsh + /dev/kvm on KVM, utmctl + UTM.app on macOS). Without this
+# gate the sweep dies inside the hypervisor with its own raw
 # message, which names the computer but not the fix.
 if (-not (Test-HostRequirement -HostType $HostType)) { exit 1 }
 
@@ -68,7 +69,7 @@ if (-not $env:YURUNA_CYCLE_CONTEXT) {
         $runnerPid = 0
         try { $runnerPid = [int]((Get-Content -LiteralPath $runnerPidFile -Raw).Trim()) } catch { $runnerPid = 0 }
         if ($runnerPid -gt 0 -and (Get-Process -Id $runnerPid -ErrorAction SilentlyContinue)) {
-            throw "A Yuruna test runner (PID $runnerPid) is active; stop it before clearing the project."
+            throw "A Yuruna test runner (PID $runnerPid) is active; stop it before clearing the lab."
         }
     }
 }

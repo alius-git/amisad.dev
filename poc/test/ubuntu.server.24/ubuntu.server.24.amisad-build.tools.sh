@@ -20,8 +20,8 @@ if ! declare -F _yuruna_retry >/dev/null 2>&1 && [ -r /usr/local/lib/yuruna/yuru
     . /usr/local/lib/yuruna/yuruna-retry.sh
 fi
 
-# Run $@ through the retry ladder when the lib is present, plain otherwise.
 # --- REGION: amisad_retry
+# Run $@ through the retry ladder when the lib is present, plain otherwise.
 amisad_retry() {
     local label="$1"; shift
     if declare -F _yuruna_retry >/dev/null 2>&1; then
@@ -64,10 +64,10 @@ RUSTUP_VERSION=1.29.3
 RUSTUP_SHA256_X86_64=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
 RUSTUP_SHA256_AARCH64=9f608c142e0e38a78957d0661ba1dfaf0b6fb37184cfaa4b9a0aa57af6184282
 
+# --- REGION: amisad_install_rustup
 # A truncated transfer (curl 18, "transfer closed with N bytes remaining to
 # read") ends the install and, under `set -e`, the cycle, so download, check and
 # run together are the retried unit.
-# --- REGION: amisad_install_rustup
 amisad_install_rustup() {
     local target sha work rc=0
     case "$(uname -m)" in
@@ -96,8 +96,8 @@ fi
 # shellcheck disable=SC1091
 . "$HOME/.cargo/env"
 
-# Existing snapshots may carry an older default toolchain even when rustup is installed.
 # --- REGION: amisad_select_rust_toolchain
+# Existing snapshots may carry an older default toolchain even when rustup is installed.
 amisad_select_rust_toolchain() {
     local current
     current=$(rustc --version 2>/dev/null || true)

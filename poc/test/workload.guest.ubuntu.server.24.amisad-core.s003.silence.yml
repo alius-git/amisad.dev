@@ -32,7 +32,7 @@ component:
     steps:
       - action: loadDiskSnapshot
         id: "amisad-core"
-        description: "Restore the deployed AmisAd vm-core (per-scenario state reset)"
+        description: "Restore the deployed AmisAd cluster VM (per-scenario state reset)"
 
       - action: sshWaitReady
         timeoutSeconds: 300

@@ -41,7 +41,7 @@ $InformationPreference = 'Continue'
 $ProjectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $ProjectRoot 'test/AmisAd.HostCommon.ps1')
 # Resolve-StashService lives in a module, not here: test/Initialize-Lab.ps1 runs
-# the same pre-flight, and the address a pass uploads its binaries to must not
+# the same preflight, and the address a pass uploads its binaries to must not
 # depend on which entry point started it.
 Import-Module (Join-Path $ProjectRoot 'test/AmisAd.StashService.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $ProjectRoot 'test/AmisAd.Lab.psm1') -Force -DisableNameChecking
@@ -51,9 +51,9 @@ $HostType   = Initialize-AmisAdHost -YurunaRoot $YurunaRoot
 Write-Information "Test driver on '$HostType' (framework: $YurunaRoot)."
 
 # --- REGION: Validate host requirements
-# Fail fast on a host that cannot call its own VM cmdlets (Administrator on
-# Hyper-V, virsh + /dev/kvm on KVM, utmctl + UTM.app on macOS). Without this gate
-# the first sweep dies inside the hypervisor with its own raw message, which
+# Fail fast on a host that cannot drive its own hypervisor (Administrator on
+# Hyper-V, virsh + /dev/kvm on KVM, utmctl + UTM.app on macOS). Without this
+# gate the first sweep dies inside the hypervisor with its own raw message, which
 # names the computer but not the fix.
 if (-not (Test-HostRequirement -HostType $HostType)) { exit 1 }
 
@@ -120,7 +120,7 @@ if (-not $storage.allowed) { Write-Error "Topology storage admission refused: $(
 # --- REGION: Remove legacy demo key
 # The core->edge demo keypair is generated INSIDE amisad-core (its deploy chain);
 # the private half never leaves it and only the public half is handed to the
-# edges, after both exist (see [4b] below and poc/usernames.md). A host that ran
+# edges, after both exist (see Authorize demo public key below and poc/usernames.md). A host that ran
 # an older version of this driver holds a pair under test/status/handoff, which
 # the host service serves to the whole LAN; it is deleted and said so.
 foreach ($line in (Remove-LegacyDemoKey -YurunaRoot $YurunaRoot -Confirm:$false)) { Write-Warning $line }

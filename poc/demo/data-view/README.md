@@ -213,7 +213,7 @@ you want the count-drop moments to land visibly.
   card is that NodePort not answering.
 - **The swimlane diagram is empty after a server restart** -- the journal is in-memory
   by design. Open windows detect the restart within a second and rebuild
-  themselves; the lab's own state is unaffected, and the notebook ids are
+  themselves; the lab's own state is unaffected, and the notebook IDs are
   recaptured by re-running the steps (or read from the still-live lab).
 - **A laptop cannot reach `http://<host ip>:8092/`** -- confirm the banner lists
   the host IP; if it does, it is the host firewall (rerun without
