@@ -105,7 +105,7 @@ if (-not $storage.allowed) { Write-Error "Topology storage admission refused: $(
 
 # Opt-in virtual display for headless keystroke/OCR reliability on the cold
 # provisioning chains (no-op unless YURUNA_VIRTUAL_DISPLAY is truthy). The host
-# type is the DETECTED one -- hard-coding Hyper-V would leave KVM/UTM (headless
+# platform is the DETECTED one -- hard-coding Hyper-V would leave KVM/UTM (headless
 # servers, the likeliest to need it) without the virtual display.
 Import-Module (Join-Path $YurunaRoot 'test/modules/Test.HostCondition.psm1') -Force -DisableNameChecking -ErrorAction SilentlyContinue
 if (Get-Command Initialize-HostDisplay -ErrorAction SilentlyContinue) {
