@@ -2,7 +2,7 @@
   "schema": "yuruna.sbom-inventory/v1",
   "generator": "tools/Sync-Sbom.py",
   "name": "amisad.dev",
-  "sourceInputsSha256": "4a3c5f03b96075670c42c675d0d04093f5767ae68b71523256cd6071b3a28690",
+  "sourceInputsSha256": "1152a50746f2d5fd36d07eaa7394b7d4ed450348d7bb8294ef33e8507fd68ffe",
   "sourceFiles": {
     ".gitattributes": "256c1eeec3f767a8361490a35f23c177f0cc1f97cc487dd2de5e25f86ea5445a",
     ".gitignore": "06fed03f8ea5580fe49ec391fa6ef43935090193a347207acd856816b2d2c1e1",
@@ -284,7 +284,7 @@
     "test/AmisAd.StashService.psm1": "1173b36ccbe8e267b6f2e3975a14c8d7f5598be3cb6fe8c8b43517dac4de40c7",
     "test/Clear-AmisAdLab.ps1": "028c60e1ea21c39672b4c14e24b11d3efdabf91b30cabc6ec1a03ade834eb4d9",
     "test/Import-AmisAdHostHelper.ps1": "a2510036aabcded9e1811f644ecadf5a2e6842e02978ddb1d73765cdd517dbd3",
-    "test/Initialize-AmisAdLab.ps1": "0095eeeabd8711890a152812a1185e785614165f936c1a8dc03ecbb0c65a7582",
+    "test/Initialize-AmisAdLab.ps1": "63a483a31359e631ee7a9938d750661b46e2d1c2629ab7169824e5fa57d0d7e4",
     "test/amisad.end-to-end.yml": "aa2f4baa385a649ef852a93e0c8203a545db1789535711f339c2a7ae32d57d41",
     "test/host-storage.requirements.json": "7c8f3cb9ebdaac1fb959e9d8e3a50256a65048f9e447a7617e3852940d8b4db7",
     "test/initialize-lab.yml": "609f1616ef5241157ec9f58d45545a97156f68c709a57f286ddceab01f406ac0",
