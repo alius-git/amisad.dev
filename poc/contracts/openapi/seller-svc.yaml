@@ -75,15 +75,15 @@ paths:
         "404": { description: "No order" }
   /v1/offers/inventory:
     post:
-      summary: "Set an offer's stock; 0 removes it from the matchable catalog (s007; body: offer_id, tenant, stock; tenant must own the offer)"
+      summary: "Set the stock with offer_id, tenant and stock (s007). The tenant must be the same as the tenant of the offer. A stock of 0 prevents a match."
       requestBody:
         required: true
         content:
           application/json:
             schema: { type: object }
-      description: "delta_ts is a nonnegative monotonic source version (default 0). Identical replay is accepted; stale or equal-version conflicting stock is rejected."
+      description: "The field delta_ts gives the inventory source version for this offer. The minimum and default are 0. The service accepts the same version again only if the stock is the same. It rejects previous versions."
       responses:
-        "409": { description: "inventory_conflict; current stock is preserved" }
+        "409": { description: "The service gives the error inventory_conflict and keeps the stock unchanged." }
         "200": { description: "offer_id, stock" }
         "404": { description: "unknown offer_id" }
         "403": { description: "Missing tenant or tenant does not own the offer" }

@@ -369,10 +369,8 @@
   // --- REGION: reset
   async function resetDemo() {
     if (!window.confirm(
-      "Reset the demo?\n\n" +
-      "Clears the swimlane diagram, captured IDs and check-marks in EVERY open window, " +
-      "and re-arms the buyer's participation consent so the next run cannot be refused.\n\n" +
-      "The lab's own records (offers, orders, ledgers) are left untouched.")) return;
+      "This reset clears the diagram, saved IDs and check marks in all open demo windows.\n\n" +
+      "The lab keeps the offers and orders. If Maya revoked permission for participation or contribution, this window tries to give that permission again. A new grant adds a consent record.")) return;
     var btn = $("#reset-demo");
     btn.disabled = true;
     btn.textContent = "Resetting...";

@@ -214,19 +214,19 @@ var AD = (function () {
 
     { id: "seller.orders", vm: "core", svc: "seller-svc", port: 30083,
       title: "Order board", tier: "fast", url: "core/30083/v1/orders",
-      note: "Every order carries a match ID and the context line the buyer chose to share -- never who she is.",
+      note: "Each order includes a match ID and the context from the buyer. It has no field for the buyer name.",
       pick: function (d) {
         var rows = [["orders", n(d.count)]];
         return rows.concat(rowsFromTally(tally(d.orders, "state")));
       } },
 
     { id: "seller.catalog.a", vm: "core", svc: "seller-svc", port: 30083,
-      title: "Matchable catalog - region-a", tier: "fast", url: "core/30083/v1/offers/region/region-a",
-      note: "Zero-stock offers are filtered out here -- the ERP's truth, applied silently.",
+      title: "Offer catalog - region-a", tier: "fast", url: "core/30083/v1/offers/region/region-a",
+      note: "If the stock is 0, the offer does not show in this list.",
       pick: function (d) { return [["offers", len(d.offers)]]; } },
 
     { id: "seller.catalog.b", vm: "core", svc: "seller-svc", port: 30083,
-      title: "Matchable catalog - region-b", tier: "slow", url: "core/30083/v1/offers/region/region-b",
+      title: "Offer catalog - region-b", tier: "slow", url: "core/30083/v1/offers/region/region-b",
       pick: function (d) { return [["offers", len(d.offers)]]; } },
 
     { id: "resource.edges", vm: "core", svc: "resource-svc", port: 30082,
@@ -238,8 +238,8 @@ var AD = (function () {
       } },
 
     { id: "resource.telemetry", vm: "core", svc: "resource-svc", port: 30082,
-      title: "Slice lifecycle telemetry", tier: "fast", url: "core/30082/v1/telemetry",
-      note: "Mirrored from the match environments: created, attested, executed, destroyed -- and aborted.",
+      title: "Match environment telemetry", tier: "fast", url: "core/30082/v1/telemetry",
+      note: "For each match environment, slice-runtime sends 4 events. The sequence is created, attested, executed or aborted, then destroyed.",
       pick: function (d) {
         var list = d.entries || [];
         var rows = [["events", list.length]];
@@ -327,7 +327,7 @@ var AD = (function () {
 
     { id: "connect.audit", vm: "core", svc: "connect-svc", port: 30088,
       title: "Refused out-of-scope calls", tier: "fast", url: "core/30088/v1/audit",
-      note: "The scope ceiling, logged. Partner records and credentials themselves are not listable.",
+      note: "The gateway records rejected requests. The interface gives no list of partners or credentials.",
       pick: function (d) { return [["refused", len(d.audit)]]; } },
 
     { id: "connect.erp", vm: "core", svc: "connect-svc", port: 30088,
@@ -352,17 +352,17 @@ var AD = (function () {
 
     { id: "edge-a.runtime", vm: "edge-a", svc: "slice-runtime", port: 8080,
       title: "Edge runtime", tier: "fast", url: "edge-a/v1/egress", presence: true,
-      note: "The match environment host: creates, attests, opens, destroys -- per match.",
+      note: "For each correct request, slice-runtime starts a match environment. The environment stops before the response.",
       pick: function (d) { return [["reachable", "yes"]]; } },
 
     { id: "edge-a.egress", vm: "edge-a", svc: "slice-runtime", port: 8080,
-      title: "Egress - what left the seal", tier: "fast", url: "edge-a/v1/egress",
-      note: "Attestations, telemetry, settlement instructions, and match records carrying her chosen context line.",
+      title: "Output from the match environment", tier: "fast", url: "edge-a/v1/egress",
+      note: "The log includes attestations, telemetry and settlement instructions. The match record includes the context from the buyer.",
       pick: function (d) { return egressRows(d); } },
 
     { id: "edge-a.ingress", vm: "edge-a", svc: "slice-runtime", port: 8080,
-      title: "Ingress - what entered the seal", tier: "fast", url: "edge-a/v1/ingress",
-      note: "Campaign creatives only. Her envelope is never logged here -- it exists in flight and inside the environment, nowhere else.",
+      title: "Input to the match environment", tier: "fast", url: "edge-a/v1/ingress",
+      note: "This log includes only campaign data. It does not include the need envelope.",
       pick: function (d) { return [["records", len(d.entries)]]; } },
 
     { id: "edge-b.runtime", vm: "edge-b", svc: "slice-runtime", port: 8080,
@@ -371,11 +371,11 @@ var AD = (function () {
       pick: function (d) { return [["reachable", "yes"]]; } },
 
     { id: "edge-b.egress", vm: "edge-b", svc: "slice-runtime", port: 8080,
-      title: "Egress - what left the seal", tier: "slow", url: "edge-b/v1/egress",
+      title: "Output from the match environment", tier: "slow", url: "edge-b/v1/egress",
       pick: function (d) { return egressRows(d); } },
 
     { id: "edge-b.ingress", vm: "edge-b", svc: "slice-runtime", port: 8080,
-      title: "Ingress - what entered the seal", tier: "slow", url: "edge-b/v1/ingress",
+      title: "Input to the match environment", tier: "slow", url: "edge-b/v1/ingress",
       pick: function (d) { return [["records", len(d.entries)]]; } }
   ];
 
@@ -385,8 +385,8 @@ var AD = (function () {
   }
 
   // --- REGION: privacy scanner
-  // Two different questions, deliberately kept apart: buyer identity must
-  // appear in no lab response, while her shared context does travel.
+  // The login names and field names can show a possible disclosure.
+  // A word from the context can occur in an order or in the egress log.
   // See poc/demo/data-view/README.md, "The privacy strip".
   var IDENTITY_MARKERS = ["maya", "pat"];
   var PII_KEYS = /"(full_?name|given_?name|surname|address|email|phone|postcode|zip)"\s*:/i;

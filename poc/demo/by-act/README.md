@@ -1,11 +1,9 @@
 # AmisAd POC -- the 30-minute guided demo (by act)
 
-A persona-switching **mock UI** and **Slides** that walk all ten
-scenarios in half an hour, on the topology a green
-[`test/amisad.end-to-end.yml`](../../../test/amisad.end-to-end.yml) run leaves
-live. Nothing here changes the POC code or the deployed system -- the
-UI drives the same NodePort APIs the sequences exercise
-([demo.md](../../demo.md)), just from a browser instead of `curl`.
+The console and the slides show 10 scenarios in 30 minutes.
+Before the demonstration, make sure that [`test/amisad.end-to-end.yml`](../../../test/amisad.end-to-end.yml) completed without an error.
+The browser uses the same NodePort APIs as the [manual procedure](../../demo.md).
+The requests can change the lab data.
 
 ## Prerequisites
 
@@ -88,18 +86,16 @@ captured IDs -- driving one demo from two browsers splits the state.
   campaign, case, credential...) are captured into the **notebook**
   (localStorage) and reused by later steps -- including across scenarios
   (s008 disputes the s001 order; s010 certifies the whole session).
-- Buyer steps replicate `buyer-client`'s HTTP calls (token from
-  identity-mock, needs as opaque envelopes) -- no SSH, no binaries.
-- At load, the console re-grants Maya's signup consents that read `revoked`.
-  They are a precondition of every need she submits: the coordinator refuses
-  `POST /v1/needs` with 403 `participation revoked` whenever the newest consent
-  entry for her pseudonymous subject is a revoke. The consent ledger is durable
-  PostgreSQL, so a revoke left behind by an earlier run (s003.silence's pause,
-  s010.certification's corpus seeding) would refuse her first step. Each
-  scenario script seeds the same grants with `buyer-client resume` before it
-  asserts anything; this is the console's equivalent. Only revoked grants are
-  repaired, so the grant -> revoke -> re-grant history s003 puts on screen
-  stays clean.
+- The buyer steps use the same HTTP requests as `buyer-client`.
+  The console gets a token from `identity-mock`.
+  It sends a need envelope to the coordinator without SSH or a local copy of the CLI.
+  The JSON string includes the request and budget.
+  The prototype does not encrypt the envelope.
+  The seller receives the context with the order.
+- At startup, the console examines the participation and contribution grants for Maya.
+  If the state of a grant is `revoked`, the console sends that grant again.
+  A previous run of `s003.silence` or `s010.certification` can set this state in PostgreSQL.
+  If the participation state is `revoked`, the coordinator rejects `POST /v1/needs` with HTTP 403 and `participation revoked`.
 - All demo writes use `demo-` prefixed IDs and demo-only categories
   (giftware, glassware, tableware, homegoods, lighting, ceramics,
   picnicware), so the walkthrough is deterministic on top of whatever durable
@@ -111,11 +107,11 @@ captured IDs -- driving one demo from two browsers splits the state.
 
 | Segment | Scenes | Budget |
 |---------|--------|--------|
-| Intro (slides 1-4) | promise, topology, cast | 3 min |
+| Intro (slides 1-4) | Data from the buyer, topology and roles | 3 min |
 | Act I -- The Buyer Loop | s001 full - s002 brisk - s003 full | 9 min |
 | Act II -- The Economy | s005 full - s006, s007, s009 brisk | 8 min |
 | Act III -- Trust & Operations | s004 full - s008 full - s010 finale | 8 min |
-| Close (slide 19) | the loop, closed | 2 min |
+| Close (slide 19) | Data for the audit | 2 min |
 
 Steps marked *(optional)* in the UI are the schedule buffer -- refusal
 demonstrations (out-of-scope 4xx) and secondary views. Skip them freely; the

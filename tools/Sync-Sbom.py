@@ -98,12 +98,12 @@ def read_snapshot(root, staged=False):
 
 
 def source_files(files):
-    """Exclude outputs and normalize text line endings for portable source identity."""
+    """Do not include the output files. Use the same line endings for source text on all systems."""
     return {name: canonical_bytes(data) for name, data in files.items() if not name.startswith(OUTPUT)}
 
 
 def canonical_bytes(data):
-    """Keep binary bytes exact; normalize CRLF only in UTF-8 source text."""
+    """Do not change binary data. Change CRLF to LF only in UTF-8 source text."""
     if b"\0" not in data:
         try:
             data.decode("utf-8")
@@ -204,7 +204,7 @@ def json_bytes(value):
 
 # --- REGION: SPDX
 def spdx_document(policy, scope, records, files, digest):
-    """Render ISO/IEC 5962:2021 (SPDX 2.2.1; the wire version is SPDX-2.2)."""
+    """Write SPDX 2.2.1 (ISO/IEC 5962:2021). Use SPDX-2.2 in the version field."""
     root_id = "SPDXRef-Repository"
     version = files.get("VERSION", b"").decode("utf-8").strip()
     root_package = {"name": f"{policy['name']}-{scope}", "SPDXID": root_id,
@@ -282,7 +282,8 @@ def cdx_document(policy, scope, records, files, digest):
             component["licenses"] = [{"expression": license_id}]
         components.append(component)
         edges = sorted({ids[d] for d in record.get("dependencies", []) if d in ids})
-        # An empty edge list would assert no dependencies; omit unknown graphs.
+        # An empty list shows that the component has no dependencies.
+        # If the dependencies are unknown, do not include the list.
         if edges or record.get("completeness") == "locked":
             dependencies.append({"ref": identifier, "dependsOn": edges})
     return {"bomFormat": "CycloneDX", "specVersion": "1.7", "serialNumber": "urn:uuid:" + str(uuid.uuid5(uuid.NAMESPACE_URL, policy["source"] + "/" + scope + "/" + digest)),
@@ -423,8 +424,8 @@ def apply_changes(root, files, writes, removals, staged=False, stage=False):
         for path in removals:
             (root / path).unlink(missing_ok=True)
         if stage and targets:
-            # Object IDs bind exact bytes; file modes also belong to the tree.
-            # Re-reading blobs here doubles repository I/O on every commit.
+            # Each object ID identifies the file contents. The tree also gives the file mode.
+            # A second read of the blobs doubles the I/O for each commit.
             if isinstance(files, IndexSnapshot):
                 unchanged = tuple(entry for entry in read_index(root) if not entry[0].startswith(OUTPUT)) == files.source_index
             else:

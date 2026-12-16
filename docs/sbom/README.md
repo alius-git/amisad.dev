@@ -4,9 +4,9 @@
 
 # SBOM
 
-The inventories separate AmisAd repository dependencies, host software, and
-guest software. Their shared formats and maintenance rules are documented at
-[Yuruna SBOM maintenance](https://yuruna.link/427fb0be-0001).
+The software inventories have 3 scopes.
+The scopes are repository dependencies, host software and guest software.
+[Yuruna SBOM maintenance](https://yuruna.link/427fb0be-0001) gives the formats and maintenance rules.
 
 | Scope | SPDX 2.2.1 JSON | CycloneDX 1.7 JSON | SWID 2015 XML |
 |---|---|---|---|
@@ -63,22 +63,21 @@ git diff --no-index docs/sbom/guests.spdx.json.previous docs/sbom/guests.spdx.js
 
 ## Before a commit
 
-The tracked pre-commit hook regenerates the three inventories from staged
-source files and stages changed outputs and their `.previous` copies. It runs
-locally without network access. Enable it in a clone with:
+The Git hook `tools/githooks/pre-commit` uses the source files in the Git index to update the 3 inventories.
+It adds changed files and their `.previous` copies to the index.
+The hook does not use the network for this operation.
+
+To use the hook in a clone, run this command.
 
 ```sh
 git config core.hooksPath tools/githooks
 ```
 
-To perform its inventory operation explicitly:
+To update the inventories and the Git index directly, run this command.
 
 ```sh
 python tools/Sync-Sbom.py --update --staged --stage
 ```
-
-Hook activation belongs to local Git configuration; a fresh clone needs that
-configuration to run the tracked hook automatically.
 
 ---
 

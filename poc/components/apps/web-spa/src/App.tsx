@@ -1,10 +1,7 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 42dec13a-adba-4dc1-98f4-9681eac22a10
-// AmisAd web app.
-// Seven workspaces (per plan/design.md): seller, resource,
-// ads, insights, platform, audit, connect. Each workspace is an empty placeholder
-// until its scenarios land.
+// Each of the 7 workspaces has a route before its application is available.
 
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
 import { notFoundMessages } from "./messages";
@@ -25,7 +22,7 @@ function Home() {
     <div className="amisad-home">
       <img src="/icon.svg" alt="" width={64} height={64} />
       <h1>AmisAd</h1>
-      <p>Choose an AmisAd POC workspace.</p>
+      <p>Select an AmisAd workspace.</p>
       <nav>
         {WORKSPACES.map((m) => (
           <Link key={m.path} to={`/${m.path}`}>

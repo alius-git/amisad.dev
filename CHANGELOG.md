@@ -1,17 +1,13 @@
 # Changelog
 
-Notable changes to amisad.dev. This repository holds the demo and
-proof-of-concept material the Yuruna framework deploys as a project; the
-framework's own history lives in
-[yuruna/CHANGELOG.md](https://github.com/alissonsol/yuruna/blob/main/CHANGELOG.md).
-
-Versions track the framework release the material was last exercised against,
-not an independent release line -- the POC is only meaningful paired with a
-framework that can deploy it.
+The Yuruna framework deploys the AmisAd demonstration and proof of concept as a project.
+The version for each entry identifies the applicable Yuruna release for the tests.
+AmisAd does not have a different release sequence.
+See [yuruna/CHANGELOG.md](https://github.com/alissonsol/yuruna/blob/main/CHANGELOG.md) for changes to the framework.
 
 ## 2026.12.18
 
-- Align script versions and generated inventories with Yuruna `2026.12.18`.
+- The script versions and software inventories agree with Yuruna `2026.12.18`.
 
 ## 2026.11.08
 
@@ -28,9 +24,10 @@ framework that can deploy it.
 
 ## 2026.10.18
 
-- Lab provisioning checks storage capacity before creating or starting VMs and
-  preserves per-VM startup evidence. Disk-full failures stop without resource
-  retries and retain their original error codes and failure stage.
+- The lab scripts do a storage check before they make or start VMs.
+  They keep the startup data for each VM.
+  If a disk is full, the scripts stop without a resource retry.
+  They keep the initial error codes and the stage with the error.
 
 ## 2026.11.05
 

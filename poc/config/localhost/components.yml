@@ -2,9 +2,9 @@
 # Copyright (c) 2019-2026 by Alisson Sol et al.
 # GUID: 421d0494-a56a-4975-9082-7f4d73a1bf30
 # AmisAd POC - Components information - localhost (skeleton).
-# NOTE: the service Dockerfiles expect the poc/ workspace root as build
-# context (the Rust workspace lives there); buildPath entries below name the
-# component folder, and the buildCommand passes the workspace root context.
+# NOTE: The Dockerfiles for the services use the Rust workspace root (poc/)
+# as the build context. Each buildPath identifies a component directory.
+# The buildCommand supplies the path to the workspace root.
 ---
 # --- REGION: globalVariables
 globalVariables:

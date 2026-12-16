@@ -76,7 +76,7 @@
     $("#context-count").textContent = scan.contextHits + " place" + (scan.contextHits === 1 ? "" : "s");
     $("#context-sub").textContent = scan.contextHits
       ? Object.keys(scan.contextWhere).join(" - ")
-      : "nothing shared yet";
+      : "No context word found";
   }
 
   // --- REGION: polling
@@ -358,9 +358,8 @@
   // --- REGION: reset
   async function resetDemo() {
     if (!window.confirm(
-      "Reset the demo?\n\n" +
-      "Clears the swimlane diagram, captured IDs and check-marks in EVERY open window.\n\n" +
-      "The lab's own records (offers, orders, ledgers) are left untouched.")) return;
+      "This reset clears the diagram, saved IDs and check marks in all open demo windows.\n\n" +
+      "The lab keeps the offers and orders. This window does not change consent records.")) return;
     await AD.journal.reset();
   }
 

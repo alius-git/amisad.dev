@@ -116,45 +116,50 @@ swimlane diagram from the server's journal.
 
 ## Reset demo
 
-The **Reset demo** button sits in the header of *both* windows. One confirm,
-and it:
+The Actions and Data windows each have a **Reset demo** button in the header.
+When you confirm the reset, the server resets the demo journal.
+All open demo windows clear the swimlane diagram, saved IDs and check marks.
+The lab keeps the offers, orders and previous ledger entries.
 
-- clears the swimlane diagram, captured IDs and check-marks in **every open window**
-  (it goes through the server journal, not just local storage);
-- **re-arms the buyer's participation consent** -- the coordinator refuses a need
-  with `403 participation revoked` whenever the newest consent entry for her
-  subject is a revoke, and that state is durable, so a pause left behind by an
-  earlier run (or by `s003`) would otherwise refuse her very first step. Only
-  the grant types that actually read `revoked` are re-granted, keeping the
-  grant -> revoke -> re-grant history that `s003` puts on screen clean;
-- leaves the lab's own records -- offers, orders, ledgers -- untouched.
+**CAUTION**
 
-The Actions window also re-runs that consent check at load, and reports it in the
-header.
+To keep the consent settings, use **Reset demo** in the Data window.
+A reset in the Actions window can add consent records for Maya.
+
+At startup and after a reset from the Actions window, that window examines
+Maya's permissions for participation and contribution.
+For each permission with the state `revoked`, it tries to give the permission again.
+A new grant adds an entry to the consent ledger.
+The header shows the result.
+
+If participation stays revoked, the coordinator can reject the first request
+with HTTP 403 (`participation revoked`).
+A pause in a previous run of `s003` can cause this condition.
 
 ## The privacy strip
 
-The three cells across the top of the data window answer the question the
-audience is really asking, continuously and by machine:
+The Data page examines the responses from the lab that it receives for the boxes.
+It does not examine the responses from `/api/personas` or `/api/journal`.
+The 3 cells give these results.
 
-1. **The buyer on the wire** -- the pseudonymous subject
-   `sha256("maya|person|subject")[:16]`. That is the only handle the
-   coordinator, the ledger and every box on screen have for her.
-2. **Her identity, anywhere** -- a scanner over every lab response the window
-   receives, looking for her login (whole-word, so `participation` never trips
-   `pat`) and for personal-data field names. It should read `0 hits` for the
-   whole demo. Supply-side names are excluded deliberately: `elena-atelier` is a
-   public tenant id and `kai` a public creator credit -- catalog data, not buyer
-   data. If this cell ever goes red, that is a real finding; do not explain it
-   away.
-3. **What she chose to share** -- the one-line context she wrote *does* travel:
-   the seller's order board and the slice's egress log both carry it, because
-   that half of the envelope is hers to share. Counting where it appears, next
-   to an identity count of zero, is the whole thesis.
+1. **Buyer pseudonym** gives the first 16 characters of the hash for Maya.
+   The consent ledger uses this value as the subject.
+   The calculation is `sha256("maya|person|subject")[:16]`.
+2. **Identity counter** counts responses that include a login name (`maya` or `pat`) or a specified field for personal data.
+   The login name must be a full word.
+   For example, the counter ignores `pat` in `participation`.
+   It also ignores the public tenant ID `elena-atelier` and the creator name `kai`.
+   If the counter is red, examine the first result and its URL.
+   The counter stays red until a reset.
+3. **Context counter** shows where the page found `wedding`, `anniversary`, `warm-weather`, or `office` in a response.
+   The counter uses the first 3 parts of each URL to identify a location.
+   The order and the egress log can include these words in the context from Maya.
 
-The private half of the envelope -- budget, deadline, constraints -- is logged
-nowhere at all. It exists in flight and inside the match environment, which is
-why no box can show it.
+A result of `0 hits` applies only to the names and fields in the identity check.
+The buyer sends the need envelope to the coordinator.
+The coordinator can keep an open request in memory.
+The match environment reads the envelope, which includes the budget, time limit and context.
+The ingress log for `slice-runtime` shows campaign data only.
 
 ## What the boxes can and cannot show
 
@@ -195,19 +200,23 @@ Steps marked *(optional)* are the schedule buffer -- skip them freely, except
 
 ## Rehearsing
 
-The lab's records are durable, so a re-run is not a fresh run: offers upsert
-(publishing them again changes no count), and the ERP lamp's stock stays zeroed
-in `seller-svc` memory until that pod restarts. The presenter notes are
-therefore phrased as **states** ("the lamp is gone from the matchable catalog"),
-not deltas. Rehearse on the same lab freely; restore the lab snapshot only if
-you want the count-drop moments to land visibly.
+The lab keeps records between demonstrations.
+If you send the same offers again, the number of offers does not change.
+The stock for the lamp stays at 0.
+With PostgreSQL, `seller-svc` reads that value again after a restart.
+Thus, the presenter notes give the result that you can see in the offer catalog.
+
+You can use the same lab again.
+To show how the number of offers decreases, first restore the lab snapshot.
 
 ## Troubleshooting
 
 - **"amisad-core unresolved" in a header** -- restart with `-CoreIP <ip>` (find
   it on the VM with `hostname -I`).
-- **Every buyer step returns 403 `participation revoked`** -- press **Reset
-  demo**, which re-arms the consent; the header chip reports the result.
+- **HTTP 403 (`participation revoked`).** To give permission again, use
+  **Reset demo** in the Actions window.
+  This reset clears the journal and can add consent records.
+  Examine the result in the header.
 - **502/503 from a step, or a box marked stale** -- the proxy could not reach
   that VM. Check `/api/topology` and the VM cards; a red service dot on the core
   card is that NodePort not answering.

@@ -47,17 +47,16 @@ def _eligible(path: str) -> bool:
         return False
     if any(token in lower for token in (".tests.", ".test.", "_test.", "test_", "fixture")):
         return False
-    # Maintenance tools and test runners do not provision installed software;
-    # two tools do. example-workload.sh is shipped into example guests and
-    # starts their registry, and Install-TestModule.ps1 is run by every host
-    # installer to install Pester and PSScriptAnalyzer.
+    # Only 2 scripts in tools/ supply software for the installation.
+    # Each example guest uses example-workload.sh to start its registry.
+    # Each host installer uses Install-TestModule.ps1 to install Pester and PSScriptAnalyzer.
     if lower.startswith("tools/") and lower not in {"tools/example-workload.sh", "tools/install-testmodule.ps1"}:
         return False
     if lower.startswith("test/") and not (
         lower.startswith("test/service/") or lower.startswith("test/lab/")
         or PurePosixPath(lower).name in {"initialize-amisadlab.ps1", "amisad.lab.psm1", "import-amisadhosthelper.ps1"}
-        # This module installs optional SMB host prerequisites; the other test
-        # modules remain excluded from provisioning inventory.
+        # This module installs optional prerequisites for SMB on the host.
+        # The inventory for provisioning does not include the other test modules.
         or lower == "test/modules/test.locallabstorage.psm1"
     ):
         return False
@@ -93,7 +92,7 @@ def _without_comments(text: str) -> str:
 
 
 def _mask_help_strings(text: str) -> str:
-    """Keep executable/generated here strings; blank multiline operator advice."""
+    """Keep here-strings for code and generated files. Replace instructions for the operator with blank lines."""
     pattern = re.compile(r"(?ms)^(?P<prefix>[^\n]*?)@(?P<quote>['\"])\r?\n(?P<body>.*?)\n[ \t]*(?P=quote)@")
     def replace(match):
         prefix, body = match["prefix"], match["body"]
@@ -135,10 +134,11 @@ def _active_matches(pattern: re.Pattern, command: str):
 
 
 def _argument_vectors(command: str) -> list[str]:
-    """Render PowerShell argument arrays as the command lines they run.
+    """Make command lines from the arrays of PowerShell arguments.
 
-    Each element becomes one shell word, so a manager and its action match only
-    as separate elements; an element holding a sentence stays one quoted word.
+    Each element gives one shell word. For a match, the package manager
+    and its action must be in different elements.
+    A sentence in one element stays one word in quotation marks.
     """
     vectors = []
     for array in _active_matches(_ARGUMENT_ARRAY, command):
@@ -182,8 +182,8 @@ def _logical_lines(text: str):
             ) if not re.search(r"\(\([^)]*$", raw[:match.start()])), None)
         if marker:
             heredoc = marker[1]
-            # File/script construction and PowerShell input are executable
-            # declarations; bare cat heredocs just print installation advice.
+            # A here-document can supply a file, a script or input to PowerShell.
+            # Without redirection, cat only shows the installation instructions.
             discard = not (re.search(r"(?:>|\btee\b|\bpwsh\b|\bpowershell\b|\bbash\b|\bsh\b)", raw))
         if not pending:
             first = number
@@ -485,8 +485,9 @@ class _Collector:
         values.update(_bindings(text))
         self._seed_packages(path, text)
         stages = set()
-        # Whether the file is a cloud-config depends on the file, not the line;
-        # testing the whole text for every line made a long seed quadratic.
+        # Identify the cloud-config file before the loop.
+        # A search of all the text for each line makes the time increase
+        # with the square of the number of lines.
         cloud_config = "vmconfig/" in path.lower() or "#cloud-config" in raw or bool(re.search(r"(?m)^\s*runcmd:", raw))
         for line, command in _logical_lines(text):
             if not command:
@@ -555,9 +556,9 @@ class _Collector:
                 name = self._option(args, {"--id", "--name"})
                 if name:
                     self.packages(path, line, name, "winget", "install", values, version=self._option(args, {"--version", "-v"}))
-            # Download URLs are evidence, not a resolved dependency graph. Only
-            # artifact/installer endpoints become records; keys, health probes,
-            # catalog metadata and directory listings do not.
+            # Download URLs cannot identify all dependencies.
+            # Only endpoints for artifacts and installers give records.
+            # Do not include keys, health probes, catalog metadata or directory lists.
             if list(_active_matches(_DOWNLOAD, command)):
                 self.downloads(path, line, command, values)
             image_match = re.match(r"(?:-\s*)?(?:image|container_image|docker_image)\s*[:=]\s*['\"]?([^'\"\s,]+)", command, re.I)
@@ -756,11 +757,12 @@ class _Collector:
 
 # --- REGION: Public API
 def collect_provisioning(files: dict[str, bytes], repo_name: str) -> dict:
-    """Return hosts, guests and coverage notes from the supplied source bytes.
+    """Give the hosts, guests and coverage notes from the source files.
 
-    Records represent installation declarations and conditional alternatives,
-    not observed machines. Exact version information is retained when present;
-    no network lookup or transitive dependency resolution is performed.
+    The records give installation instructions and alternatives for different conditions.
+    They do not show the result on a machine.
+    If the source gives an exact version, the records keep it.
+    The parser does not use the network or resolve indirect dependencies.
     """
     selected = {path.replace("\\", "/"): data for path, data in files.items() if _eligible(path.replace("\\", "/"))}
     collector = _Collector(repo_name)

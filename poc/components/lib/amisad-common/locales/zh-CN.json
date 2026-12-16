@@ -44,10 +44,10 @@
       "description": "The total request read deadline elapsed."
     },
     "inventory_conflict": {
-      "text": "此库存更新已过期或与当前版本冲突。",
-      "sourceHash": "5a5995df081fb2c4b33941350d3134990a331b173ae00637d0a6bf435dab23fc",
+      "text": "库存源版本低于当前版本，或同一版本的库存数量发生了变化。",
+      "sourceHash": "c29d30b3b2bc76044bec200f8364ff2aeeaeadce91a6ab4b7012a5f45e2ea213",
       "origin": "machine",
-      "description": "An inventory timestamp is older, or a replay changes stock at the same timestamp."
+      "description": "The service rejects a previous inventory source version (delta_ts) or a different stock for the same version."
     },
     "service_stopping": {
       "text": "服务正在停止，未执行此请求。请重试请求。",
@@ -134,10 +134,10 @@
       "description": "Placement found no edge with capacity and an unexpired lease in a region the jurisdiction's policy allows."
     },
     "environment_aborted": {
-      "text": "匹配环境在每次尝试中均已中止。",
-      "sourceHash": "a095fe9226cae865b9f419e407d338efb027d71e49a49ae41f35611abac4b57a",
+      "text": "3 次尝试中，匹配环境均已中止。",
+      "sourceHash": "8259def71618607aacbecfda5b1634a4aae89274b0dd3f9ea68b2e22cba055fd",
       "origin": "machine",
-      "description": "All three attempts in the compliant placement ended with the environment aborting; nothing was matched."
+      "description": "The coordinator made 3 attempts in the selected region. The match environment stopped before it could give a result."
     },
     "manual_dispatch_ignored": {
       "text": "匹配环境忽略了手动审批策略。",
@@ -152,16 +152,16 @@
       "description": "A PostgreSQL statement failed while the connection stayed open, so the request was not applied; detail names the store and the error."
     },
     "write_token_required": {
-      "text": "追加记录需要账本写入令牌。",
-      "sourceHash": "46686569fa6a08b9b134a29bc45dd4da3e05d7c8473f0c46f7cc0e3ea299be70",
+      "text": "要向账本添加记录，请提供账本写入令牌。",
+      "sourceHash": "7c264e0bdeb21441af9120d5df0d3285b2b32d8ec9672a594ad374690d441d1b",
       "origin": "machine",
-      "description": "A POST to ledger-svc carried no Authorization bearer, or one other than the ledger write token the deploy step made for this build."
+      "description": "The POST request to ledger-svc has no bearer token or an incorrect ledger write token for this build."
     },
     "grant_token_required": {
-      "text": "交付披露授权需要本次构建的账本写入令牌。",
-      "sourceHash": "181933c4475556770ba4ace2fd351fd331be3035145cb71b65d2cb2f44c41946",
+      "text": "要发送披露授权，请提供本次构建的账本写入令牌。",
+      "sourceHash": "59c89567cfebc878019b5bd86c1c478f19ab2ccadc297270512f8d396abcb692",
       "origin": "machine",
-      "description": "A POST to platform-svc's disclosure grant route carried no Authorization bearer, or one other than the per-build ledger write token that fabric-coordinator sends when it delivers a buyer's grant."
+      "description": "The POST request to platform-svc has no bearer token or an incorrect ledger write token for this build."
     }
   }
 }

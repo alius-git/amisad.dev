@@ -1,15 +1,14 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 42e569eb-d2e5-487f-9df4-275e978249fa
-// AmisAd POC connect-svc: integration gateway (s007.inventory).
-// Alex registers as a partner (Priya's registry verifies -> sandbox only) and
-// certifies a connector; Elena grants scoped access (catalog, inventory,
-// orders) and the gateway issues a credential capped to exactly that scope.
-// The connector syncs Elena's ERP catalog and inventory deltas into her
-// tenant (driving matching against external truth), receives order-lifecycle
-// events and mirrors each to the ERP idempotently, refuses and logs
-// out-of-scope calls, and dies on revocation. No buyer identity or need
-// content ever crosses this surface. In-memory (POC).
+// The gateway keeps partner data and grants in memory.
+// A grant gives the connector access to specified operations for one tenant.
+// If the grant does not include the request, the gateway records and rejects the request.
+// If the seller revokes the grant, the connector cannot use it again.
+//
+// The connector sends the offer catalog and inventory from the ERP system.
+// The gateway keeps one copy of each order event for the ERP system.
+// These interfaces do not include the identity or needs of the buyer.
 
 use amisad_common::{json, request, serve_app, sha256, Request, Response, ServiceInfo};
 
@@ -213,8 +212,9 @@ fn handle(state: &mut State, req: &Request) -> Response {
             }
             Response::json(200, &json::obj(vec![("synced", json::n(synced))]))
         }
-        // Inventory delta: zero (or set) an offer's stock in the tenant, and
-        // record the delta with its monotonic source version. Scope 'inventory'.
+        // For the inventory scope, send the tenant from the grant.
+        // The seller uses the inventory source version (delta_ts) to
+        // reject a previous version or a different stock for the same version.
         ("POST", "/v1/sync/inventory") => {
             let body = match json::parse(&req.body) {
                 Ok(b) => b,

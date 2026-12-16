@@ -2,13 +2,13 @@
 # Copyright (c) 2019-2026 by Alisson Sol et al.
 # yaml-language-server: $schema=../../../yuruna/test/schemas/sequence.schema.yml
 #
-# AmisAd POC - s007.inventory (The stockroom): restore amisad-core, start slice-runtime on
-# amisad-edge-a, and run the integration lifecycle.
+# The snapshot sets the initial state for each scenario.
+# The test starts slice-runtime with SSH on the edge VM (amisad-edge-a).
 
 sequenceGuid: 421e4385-ea9e-48bf-becf-7ac4e635da8d
 sequenceRevision: 3
 
-description: "AmisAd s007.inventory — The stockroom: restore amisad-core, run enterprise integration onboarding and inventory-truth matching (scoped credentials, delta-driven matching, order webhooks, out-of-scope refusal, revocation), check every target verification point."
+description: "AmisAd s007.inventory — The stockroom. Restore amisad-core. The connector sends the offer catalog and stock. The test includes grants, refusals, order events and revocation."
 keystrokeMechanism: ssh
 # --- REGION: guestPrerequisites
 guestPrerequisites:
@@ -20,36 +20,33 @@ variables:
   username: amisad-core-admin
   hostname: amisad-core
 
-# The retry covers putting amisad-core in position -- restore, SSH, a cluster
-# whose pods and NodePort rules are the live ones -- and stops there. Those steps
-# are idempotent and every attempt starts from the snapshot again. The workload
-# below is deliberately outside it: a scenario that passes only on a second run
-# is reporting a defect, and replaying it would file the report in the bin.
+# Each retry starts from the same snapshot. Only the preparation steps can
+# run again. If the workload gives an error, that result must stay in the report.
 # --- REGION: component
 component:
   - action: retry
-    description: "Put amisad-core in position for s007.inventory: restore, SSH, cluster live"
+    description: "Prepare amisad-core for s007.inventory."
     steps:
       - action: loadDiskSnapshot
         id: "amisad-core"
-        description: "Restore the deployed AmisAd cluster VM (per-scenario state reset)"
+        description: "Restore the amisad-core snapshot to set the initial state."
 
       - action: sshWaitReady
         timeoutSeconds: 300
-        description: "SSH up after the restore"
+        description: "Wait for SSH after the restore."
 
       - action: sshFetchAndExecute
         command: "/usr/local/lib/yuruna/fetch-and-execute.sh project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.ready.sh"
         timeoutSeconds: 900
-        description: "Bring the restored cluster to a known-live state (deployments restarted, every NodePort answering)"
+        description: "Restart the deployments. Make sure that each NodePort gives a response."
 
 # --- REGION: workload
 workload:
   - action: sshFetchAndExecute
     command: "/usr/local/lib/yuruna/fetch-and-execute.sh project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s007.inventory.sh"
     timeoutSeconds: 1800
-    description: "Run s007.inventory integration lifecycle (edge on amisad-edge-a), check every target verification point"
+    description: "Run s007.inventory for inventory updates and connector access with the edge on amisad-edge-a. Examine each test result."
 
   - action: saveSystemDiagnostic
     id: "amisad.s007.inventory"
-    description: "Capture diagnostics after the s007.inventory run"
+    description: "After s007.inventory, save the diagnostics."

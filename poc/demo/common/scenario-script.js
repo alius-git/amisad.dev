@@ -20,9 +20,9 @@ var AmisAdScript = (function () {
   // --- REGION: cast
   var PERSONAS = {
     maya:   { name: "Maya",   role: "The Buyer",                   app: "AmisAd/buyer",
-              blurb: "States a need once, in her own words. Nothing about her leaves -- not to the seller, not to anyone." },
+              blurb: "Maya sends a need envelope. The seller receives the context that Maya gives with the order." },
     elena:  { name: "Elena",  role: "The Seller",                  app: "AmisAd/seller",
-              blurb: "A dress atelier meeting real intent, not audiences. She never touches anyone's data." },
+              blurb: "Elena supplies offers. The orders include the context from the buyer." },
     tom:    { name: "Tom",    role: "Carrier administrator",       app: "AmisAd/resource",
               blurb: "Runs the match environments close to the buyer, inside the law -- and records the carrier share." },
     marcel: { name: "Marcel", role: "Ad agency administrator",     app: "AmisAd/ads",
@@ -32,7 +32,7 @@ var AmisAdScript = (function () {
     priya:  { name: "Priya",  role: "The Platform Operator",       app: "AmisAd/platform",
               blurb: "Steward of the marketplace nobody can see into -- precisely because nobody can see into it." },
     ingrid: { name: "Ingrid", role: "The Trust Auditor",           app: "AmisAd/audit",
-              blurb: "Independently verifies the central claim: nothing about the buyer leaves. Evidence, not assurances." },
+              blurb: "Ingrid examines the ledger and the attestations for each match." },
     dana:   { name: "Dana",   role: "The Demand Analyst",          app: "AmisAd/insights",
               blurb: "Works the one window that exists: aggregate demand above the anonymity threshold." },
     alex:   { name: "Alex",   role: "The Integration Partner",     app: "AmisAd/connect",
@@ -62,11 +62,11 @@ var AmisAdScript = (function () {
     { id: "s006", act: "II", name: "s006.mandate -- The delegate",
       tagline: "Pat acts for Maya under a mandate. Maya must approve purchases above the per-item limit." },
     { id: "s007", act: "II", name: "s007.inventory -- The stockroom",
-      tagline: "Alex's connector makes the ERP the truth; a zeroed item silently leaves the matchable catalog." },
+      tagline: "The connector sends the stock from the ERP system. A lamp with no stock cannot be a match." },
     { id: "s009", act: "II", name: "s009.suppression -- The forecast",
       tagline: "Dana publishes demand; anything below the anonymity threshold is indistinguishable from nothing." },
     { id: "s004", act: "III", name: "s004.failover -- The sovereign slice",
-      tagline: "Policy pins the match to the compliant region; injected faults abort BEFORE the envelope opens." },
+      tagline: "The allocation policy selects the region. An isolation fault stops the match environment before it reads the need envelope." },
     { id: "s008", act: "III", name: "s008.mediation -- The dispute",
       tagline: "Sam refunds Maya's gift without ever learning who she is; access to the evidence expires." },
     { id: "s010", act: "III", name: "s010.certification -- The audit",
@@ -145,7 +145,7 @@ var AmisAdScript = (function () {
             offer("demo-serving-set-01", "Ceramic serving set", "giftware", 11000)))];
         } },
       { scenario: "s001", persona: "maya", label: "Submit",
-        explain: "The need travels as an opaque envelope; only the match environment opens it. Note: no name, no address, nothing about Maya.",
+        explain: "The need envelope includes the budget, time limit and context. This example includes no name or address.",
         touches: ["seller.orders", "ledger.verify", "resource.telemetry", "edge-a.egress", "ledger.settlement.last"],
         run: async function () {
           return [mk("submit need", await post("core/30080/v1/needs", {
@@ -157,7 +157,7 @@ var AmisAdScript = (function () {
         },
         capture: function (rs) { state.s001_handle = deepFind(rs, "handle"); state.s001_match = deepFind(rs, "match_id"); } },
       { scenario: "s001", persona: "elena", label: "Ship it (provisioning)", needs: ["s001_match"],
-        explain: "Elena's order board: a match that fits, an appointment-free delivery -- and no buyer identity anywhere on it.",
+        explain: "The order includes the context from Maya. An appointment is not necessary for this order.",
         touches: ["seller.orders"],
         run: async function () {
           return [mk("advance", await post("core/30083/v1/orders/advance",
@@ -483,7 +483,7 @@ var AmisAdScript = (function () {
 
       // --- REGION: s007.inventory
       { scenario: "s007", persona: "alex", label: "Register + certify the connector",
-        explain: "Sandbox first -- no production tenant before partner verification. Partner records stay private: no endpoint lists them.",
+        explain: "The connector starts in the sandbox. No endpoint gives a list of partners.",
         touches: [],
         run: async function () {
           var reg = await post("core/30088/v1/partners", { name: "alex-erp" });
@@ -492,7 +492,7 @@ var AmisAdScript = (function () {
           return [mk("register", reg), mk("certify", cert)];
         } },
       { scenario: "s007", persona: "elena", label: "Grant scoped credentials", needs: ["s007_partner"],
-        explain: "Elena grants exactly catalog + inventory + orders. The scope is a hard ceiling, not a suggestion.",
+        explain: "Elena gives access only to the offer catalog, inventory and orders.",
         touches: [],
         run: async function () {
           return [mk("grant", await post("core/30088/v1/grants",
@@ -500,8 +500,8 @@ var AmisAdScript = (function () {
               scopes: ["catalog", "inventory", "orders"] }))];
         },
         capture: function (rs) { state.s007_cred = deepFind(rs, "credential"); } },
-      { scenario: "s007", persona: "alex", label: "Sync the ERP catalog", needs: ["s007_cred"],
-        explain: "Two lamps from the ERP become matchable offers in Elena's tenant -- nobody retypes anything.",
+      { scenario: "s007", persona: "alex", label: "Send the offer catalog", needs: ["s007_cred"],
+        explain: "The connector sends the offers for a lamp and a clock from the ERP system to the tenant for Elena.",
         touches: ["seller.catalog.a"],
         run: async function () {
           return [mk("sync catalog", await post("core/30088/v1/sync/catalog", {
@@ -512,7 +512,7 @@ var AmisAdScript = (function () {
             ] }))];
         } },
       { scenario: "s007", persona: "alex", label: "Stockroom sells the last lamp", needs: ["s007_cred"],
-        explain: "An inventory delta zeroes the cheaper lamp. It silently leaves the matchable catalog.",
+        explain: "The connector sends a stock of 0 for the lamp. The field delta_ts gives the inventory source version.",
         touches: ["seller.catalog.a", "connect.deltas"],
         run: async function () {
           return [mk("sync inventory", await post("core/30088/v1/sync/inventory",
@@ -520,7 +520,7 @@ var AmisAdScript = (function () {
               delta_ts: Math.floor(Date.now() / 1000) }))];
         } },
       { scenario: "s007", persona: "maya", label: "Need a lamp",
-        explain: "The match lands on the in-stock clock -- not the cheaper lamp the ERP says is gone.",
+        explain: "Only the clock has stock. The match environment selects the clock.",
         touches: ["seller.orders", "ledger.verify", "resource.telemetry", "edge-a.egress", "connect.erp"],
         run: async function () {
           return [mk("submit need", await post("core/30080/v1/needs", {
@@ -531,14 +531,14 @@ var AmisAdScript = (function () {
         },
         capture: function (rs) { state.s007_match = deepFind(rs, "match_id"); } },
       { scenario: "s007", persona: "alex", label: "The ERP order replica agrees", needs: ["s007_match"],
-        explain: "Order lifecycle mirrored back idempotently -- both sides agree on every order's state.",
+        explain: "The ERP system and the seller service show the same order state. A duplicate event does not change the state.",
         touches: [],
         run: async function () {
           return [mk("erp order", await get("core/30088/v1/erp/orders/" + state.s007_match))];
         } },
       { scenario: "s007", persona: "alex", label: "Try an out-of-scope query", needs: ["s007_cred"],
         optional: true, refusal: true,
-        explain: "Settlement data is not in the grant: refused on credential scope, logged, nothing returned.",
+        explain: "The grant does not include settlement data. The gateway records the request and rejects it.",
         touches: ["connect.audit"],
         run: async function () {
           return [mk("query settlement", await post("core/30088/v1/query",
@@ -586,7 +586,7 @@ var AmisAdScript = (function () {
 
       // --- REGION: s004.failover
       { scenario: "s004", persona: "tom", label: "Register both regions",
-        explain: "region-a: capacity 2 (sovereign). region-b: capacity 10 (roomier). Both slices attest a region identity.",
+        explain: "The edge in region-a has a capacity of 2. The edge in region-b has a capacity of 10. Each attestation includes the region.",
         touches: ["resource.edges"],
         run: async function () {
           return [
@@ -597,14 +597,14 @@ var AmisAdScript = (function () {
           ];
         } },
       { scenario: "s004", persona: "tom", label: "Unrestricted placement -> region-b",
-        explain: "Capacity-greedy by default: with no policy, the roomier region wins. Remember this answer.",
+        explain: "Without an allocation policy, the service selects the edge with more capacity in region-b.",
         touches: [],
         run: async function () {
           return [mk("placement (anywhere)", await post("core/30082/v1/placements",
             { jurisdiction: "anywhere" }))];
         } },
       { scenario: "s004", persona: "tom", label: "Pin sovereignty -> region-a",
-        explain: "The allocation policy is the ONLY thing excluding region-b -- and now placement answers region-a.",
+        explain: "The allocation policy includes only region-a. The service selects the edge in region-a.",
         touches: [],
         run: async function () {
           return [
@@ -615,20 +615,20 @@ var AmisAdScript = (function () {
           ];
         } },
       { scenario: "s004", persona: "elena", label: "Publish the ceramics offer",
-        explain: "The offer the sovereign match will land on.",
+        explain: "The offer is for a ceramic set in region-a.",
         touches: ["seller.catalog.a"],
         run: async function () {
           return [mk("publish offer", await post("core/30083/v1/offers",
             offer("demo-glaze-set-03", "Hand-glazed ceramic set", "ceramics", 11000)))];
         } },
       { scenario: "s004", persona: "tom", label: "Arm two isolation faults (harness hat)",
-        explain: "The next two environments on the compliant slice will self-terminate BEFORE the envelope is opened.",
+        explain: "The next 2 match environments in region-a will stop before they read the need envelope.",
         touches: [],
         run: async function () {
           return [mk("arm faults", await post("edge-a/v1/faults", { mode: "isolation", count: 2 }))];
         } },
       { scenario: "s004", persona: "maya", label: "Submit the ceramics need",
-        explain: "Abort, abort, then the clean match -- three attempts, same compliant placement, exactly one settlement.",
+        explain: "The coordinator uses the same edge for all 3 attempts. Only the third attempt gives a match and a settlement.",
         touches: ["resource.incidents", "resource.telemetry", "ledger.verify", "seller.orders", "edge-a.egress"],
         run: async function () {
           return [mk("submit need", await post("core/30080/v1/needs", {
@@ -639,7 +639,7 @@ var AmisAdScript = (function () {
         },
         capture: function (rs) { state.s004_match = deepFind(rs, "match_id"); } },
       { scenario: "s004", persona: "tom", label: "The incident queue",
-        explain: "Two isolation incidents, raised by abort telemetry -- fault reason attested, nothing need-derived.",
+        explain: "The telemetry shows 2 isolation faults. The attestations give the cause without data from the need envelope.",
         touches: [],
         run: async function () { return [mk("incidents", await get("core/30082/v1/incidents"))]; },
         capture: function (rs) { state.s004_envs = deepFindAll(rs, "environment_id").slice(-2); } },

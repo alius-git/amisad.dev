@@ -280,7 +280,7 @@ def _cargo(c: _Collector) -> None:
                        license=package.get('license'), detail='Cargo package manifest')
         lock_path = _ancestor_file(c.files, path, 'Cargo.lock')
         index = locks.get(lock_path, {})
-        # Locked package edges select versions; a bare semver range cannot.
+        # The lock file identifies the package version. A semver range cannot do this.
         selected = {c.records[key]['name']: c.records[key] for key in parent['dependencies']}
         sections = [(manifest.get('dependencies', {}), 'runtime'),
                     (manifest.get('dev-dependencies', {}), 'test'),
@@ -547,7 +547,7 @@ def _hcl_tokens(text: str) -> list[tuple[str, str, int]]:
 
 
 def _hcl_members(tokens: list[tuple[str, str, int]]):
-    """Yield direct attributes and blocks; nested maps are consumed as one value."""
+    """Give the attributes and blocks at this level. Read each nested map as one value."""
     closing = {'{': '}', '[': ']', '(': ')'}
 
     def end_of(start):
@@ -930,11 +930,13 @@ def _python(c: _Collector) -> None:
 
 # --- REGION: Repository collection
 def collect_dependencies(files: dict[str, bytes], repo_name: str) -> list[dict]:
-    """Collect declared/locked components from repository-relative tracked file blobs.
+    """Get the declared and locked components from the files that Git tracks.
 
-    Paths are normalized to POSIX form. Invalid manifests fail rather than silently
-    omitting dependency evidence. ``repo_name`` is reserved for caller provenance;
-    component identity follows manifest package names, never guessed repository names.
+    The parser uses POSIX paths relative to the repository.
+    If a manifest is invalid, the parser gives an error to prevent loss of dependency data.
+    The parameter ``repo_name`` is for the source of the call.
+    The package names in the manifest identify the components.
+    Do not use a possible repository name as the component name.
     """
     normalized = {path.replace('\\', '/'): content for path, content in files.items()}
     collector = _Collector(normalized)

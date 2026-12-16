@@ -91,7 +91,9 @@ CREATE TABLE IF NOT EXISTS seller.offers (
     created_at      timestamptz NOT NULL DEFAULT now()
 );
 
--- Apply this additive migration before starting seller-svc after an upgrade.
+-- After an upgrade, add this table before you start seller-svc.
+-- Store the inventory source version (delta_ts) with the stock.
+-- After a restart, the service can then identify a previous version.
 CREATE TABLE IF NOT EXISTS seller.inventory (
     offer_id text PRIMARY KEY REFERENCES seller.offers (offer_id),
     stock bigint NOT NULL CHECK (stock >= 0),

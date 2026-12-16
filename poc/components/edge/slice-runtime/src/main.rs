@@ -1,18 +1,16 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 4211db43-989f-4894-8fb0-e7e120b5c2b5
-// AmisAd POC slice-runtime: the sealed match environment on the edge VM. Each
-// POST /v1/environments runs one lifecycle (created -> attested -> executed
-// -> destroyed) written to the attestation log and mirrored to resource
-// telemetry; the envelope is opened ONLY here, and everything that leaves is
-// in the egress log, so zero-leak is checkable. s004.failover: the harness
-// can arm isolation faults (POST /v1/faults) - an armed environment
-// self-terminates right after attestation, BEFORE the envelope is opened
-// (created -> attested -> aborted -> destroyed, fault reason attested, no
-// match record, nothing need-derived leaves). Started with ADVERTISE_URL, the
-// runtime registers itself with resource-svc under a lease it keeps renewing.
-// Its ledger appends carry LEDGER_WRITE_TOKEN, which the scenario start hands
-// over on standard input. Deviations: poc/README.md.
+// On the edge VM, slice-runtime creates a match environment for each correct
+// POST to /v1/environments. It sends each event to the attestation log
+// and to resource-svc. The egress log records the data that it sends.
+// After attestation, an isolation fault stops the match environment
+// before it reads the need envelope. No match record goes to the buyer.
+//
+// With ADVERTISE_URL, REGION and RESOURCE_URL, the process registers
+// the edge with resource-svc and renews the lease.
+// The test script supplies LEDGER_WRITE_TOKEN on standard input.
+// See poc/README.md for the limits of the simulation.
 
 use amisad_common::{four_way_split, json, ledger_write_authorization, request, request_with_headers, serve_app, sha256, Request, Response, ServiceInfo};
 use std::io::Read;
@@ -36,9 +34,8 @@ fn ledger_url() -> String {
 fn resource_url() -> String {
     std::env::var("RESOURCE_URL").unwrap_or_else(|_| String::from("http://resource-svc:8080"))
 }
-/// The slice's own region identity (set at process start by the operator that
-/// placed it); rides in every attestation so out-of-region allocation is
-/// assertable from the ledger alone.
+/// The operator sets REGION at startup. The region in each attestation
+/// lets the auditor identify a match in an incorrect region.
 fn region() -> String {
     std::env::var("REGION").unwrap_or_default()
 }
@@ -216,8 +213,8 @@ fn attest(state: &mut State, environment_id: &str, jurisdiction: &str, lifecycle
     attest_with(state, environment_id, jurisdiction, lifecycle, None)
 }
 
-/// The abort path attests its fault reason; every entry carries the slice's
-/// region so sovereignty is assertable from the ledger.
+/// Each attestation includes the region of the edge.
+/// If the match environment stops because of a fault, it also gives the cause.
 fn attest_with(
     state: &mut State,
     environment_id: &str,
@@ -506,11 +503,10 @@ fn handle(state: &mut State, req: &Request) -> Response {
 }
 
 fn main() -> std::io::Result<()> {
-    // Not fatal: hand runs and cargo tests use a ledger with appends open. A
-    // ledger that has a token refuses these appends with 401, which shows
-    // only in each append's egress line, so the start names the cause once.
+    // Some tests use a ledger without a token. Other ledgers can reject
+    // each request with HTTP 401. Give the cause only at startup.
     if ledger_write_authorization().is_none() {
-        eprintln!("slice-runtime: LEDGER_WRITE_TOKEN is not set; ledger appends go without a ledger write token");
+        eprintln!("slice-runtime: LEDGER_WRITE_TOKEN is not set. Requests to add entries to the ledger have no ledger write token.");
     }
     if let Some((resource, registration)) = edge_registration() {
         std::thread::spawn(move || renew_lease(&resource, &registration));

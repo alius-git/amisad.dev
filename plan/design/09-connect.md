@@ -12,13 +12,13 @@ flowchart TD
     webhooks["ERP order replica<br/>monotonic - replayable - idempotent"]
     partner["External connector (Alex)<br/>ERP - inventory - POS"]
     identity["identity-mock<br/>workload identity"]
-    seller["seller-svc<br/>catalog - inventory - orders"]
+    seller["seller-svc<br/>offer catalog - inventory - orders"]
 
     partner -->|"register - certify first"| credentials
-    partner -->|"catalog + inventory deltas"| gateway
+    partner -->|"offer catalog + inventory updates"| gateway
     gateway -->|"scope check per call"| credentials
     credentials -.->|"workload identity"| identity
-    gateway -->|"offers - stock + delta_ts"| seller
+    gateway -->|"offers, stock and inventory source version (delta_ts)"| seller
     seller -->|"every order state transition"| webhooks
     webhooks -->|"order lifecycle mirrored"| partner
     contracts -.-> partner
@@ -26,7 +26,21 @@ flowchart TD
 
 **POC notes**
 
-- **The integration gateway enforces scope on every call:** a credential is minted here for one tenant and exactly the capabilities the seller granted (catalog, inventory, orders), and every call resolves it before doing anything; catalog sync rejects a different tenant, inventory forwards the authorized grant tenant and source version (`delta_ts`), and the seller checks existing offer ownership -- unknown or revoked fails closed, out of scope is refused, logged, and returns nothing (s007.inventory). The credential is an opaque string in the POC; making it a workload JWT issued by `identity-mock`, with the seller's own grant record as the ceiling, is the growth-path step.
+- **The integration gateway** uses one credential for one tenant.
+  The seller sets the scope of access to the offer catalog, inventory, and orders.
+  The gateway examines the credential on each request.
+  It rejects an unknown credential or one that the seller revoked.
+  If the grant does not include the request, the gateway records the request and rejects it without data.
+
+  For an offer catalog update, the gateway rejects a different tenant.
+  For an inventory update, it sends the tenant from the grant and the inventory source version (`delta_ts`).
+  The seller service makes sure that the offer and the grant have the same tenant.
+  It accepts the same version again only if the stock is the same.
+  It rejects a previous version.
+
+  In the prototype, the credential is an opaque string.
+  The plan for a subsequent version includes a workload JWT from `identity-mock`.
+  The grant from the seller will limit access.
 - **Sandbox-first is a promotion gate:** a partner registers with sandbox access only and certifies its connector against the same contracts before anything else is possible. Promotion to production-eligible belongs to the platform participant registry, which the POC does not have -- so sandbox and certification are tracked here.
 - **Delivery is unordered and retried, and idempotent at the consumer:** each order transition mirrors to the ERP under a `(match_id, state)` key, and the ERP order replica advances monotonically, so a replayed or late-arriving delivery converges to the same order state with no duplicate effects and never regresses one (s007.inventory step 8). JetStream replaces the transport without changing that contract.
 - **Revocation kills credentials, not data:** revoking the grant invalidates the credential at the integration gateway immediately; the catalog remains intact and hand-editable (s007.inventory step 9).

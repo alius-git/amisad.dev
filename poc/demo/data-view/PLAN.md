@@ -423,51 +423,28 @@ rule, and `/api/vms` plus the twelve VM-card health probes ride the pump at
 
 ### 7.4 The privacy strip
 
-The centerpiece. What the code actually guarantees -- verified against
-`slice-runtime`, `seller-svc`, and the coordinator -- is: *the buyer's
-identity appears nowhere; the only buyer content that travels is the
-one-line context summary she chose to share* (`need_context`, which the
-slice-runtime deliberately includes in match/shortlist records as the
-buyer-chosen shareable summary, and which the seller's order board then
-carries). The strip states exactly that, in three permanent cells:
+The Data page examines the responses from the lab that it receives for the boxes.
+It does not examine the responses from `/api/personas` or `/api/journal`.
+The 3 cells give these results.
 
-1. **"Maya on the wire"** -- her pseudonymous subject hash from
-   `/api/subjects` with the derivation caption
-   (`sha256("maya|person|subject")[:16]` -- the ledger, the coordinator, and
-   every box on this screen know her only as this).
-2. **"Her identity: zero, anywhere"** -- a live leak scanner over every
-   response body the pump receives from the lab (core NodePorts *and* both
-   edges). It scans for buyer-identity markers only, whole-word
-   (`\b...\b` regex, case-insensitive): the buyer-side logins `maya` and
-   `pat`, plus PII field names that must never exist (`"name"`,
-   `"address"`, `"email"`, `"phone"` as JSON keys). Display
-   `0 hits - N responses - M KB scanned` (green); a hit flips the cell red
-   with box id + marker and stays latched until demo reset. Supply-side
-   names are **excluded by design and captioned so** (`elena-atelier` is a
-   public tenant id, `kai` a public creator credit -- catalog data, not
-   buyer data; whole-word matching also keeps `pat` from false-firing on
-   `participation`). The scan covers only lab traffic -- never
-   `/api/personas` (vault, host-side by design) or `/api/journal` (UI
-   labels legitimately name personas). This cell staying green for 30
-   minutes is machine-checked truth; if it ever goes red, that is a real
-   finding -- surface it, never mask it.
-3. **"What she chose to share"** -- a second scanner counts lab responses
-   containing her context markers (`wedding`, `anniversary`,
-   `warm-weather`, `office` -- the words of the demo's `need_context`
-   lines). These DO travel -- to the seller's order board and the egress
-   log -- *by design*: the context line is the buyer-authored, shareable
-   half of the envelope. Display `her words: <n> places - her name: 0`
-   (neutral/green), with the caption "the seller reads *'Wedding gift from
-   the couple's wish list...'* and a pseudonymous handle -- never who". The
-   contrast between cells 2 and 3 is the demo's thesis, stated by a
-   machine: identity zero, shared context only where she sent it.
+1. **Buyer pseudonym** gives the first 16 characters of the hash for Maya.
+   The consent ledger uses this value as the subject.
+   The calculation is `sha256("maya|person|subject")[:16]`.
+2. **Identity counter** counts responses that include a login name (`maya` or `pat`) or a specified field for personal data.
+   The login name must be a full word.
+   For example, the counter ignores `pat` in `participation`.
+   It also ignores the public tenant ID `elena-atelier` and the creator name `kai`.
+   If the counter is red, examine the first result and its URL.
+   The counter stays red until a reset.
+3. **Context counter** shows where the page found `wedding`, `anniversary`, `warm-weather`, or `office` in a response.
+   The counter uses the first 3 parts of each URL to identify a location.
+   The order and the egress log can include these words in the context from Maya.
 
-The sealed-side story needs no ingress scan: the slice-runtime's ingress
-log is deliberately buyer-signal-free (it records only campaign creatives
-entering the seal, s005's boosted-shortlist path). The envelope's private
-half (budget, deadline, constraints) exists only in flight and inside the
-environment, and is never logged anywhere -- which is why no box can show
-it, and the `edge-a.ingress` box caption says so.
+A result of `0 hits` applies only to the names and fields in the identity check.
+The buyer sends the need envelope to the coordinator.
+The coordinator can keep an open request in memory.
+The match environment reads the envelope, which includes the budget, time limit and context.
+The ingress log for `slice-runtime` shows campaign data only.
 
 ## 8. Step -> touches table
 
@@ -517,7 +494,7 @@ read (timeline shows the bar; no box flashes). Steps are listed as
 | s006-09 | Revoke the mandate (opt) | `ledger.consent.maya` `ledger.verify` |
 | s007-01 | Register + certify connector | [] *(partners are hidden state -- say so live)* |
 | s007-02 | Grant scoped credentials | [] *(hidden)* |
-| s007-03 | Sync the ERP catalog | `seller.catalog.a` |
+| s007-03 | Send the offer catalog | `seller.catalog.a` |
 | s007-04 | Stockroom sells the last lamp | `seller.catalog.a` `connect.deltas` |
 | s007-05 | Need a lamp | `seller.orders` `ledger.verify` `resource.telemetry` `edge-a.egress` `connect.erp` |
 | s007-06 | The ERP mirror agrees | [] |
@@ -603,24 +580,24 @@ the s008 countdown talk-over).
 
 | # | kind | title | bullets | stage direction / note anchor |
 |---|---|---|---|---|
-| 1 | divider | AmisAd | Buyer served, seller found - Network rewarded, platform credited - Not one secret spent | notes: preflight checklist -- server running, three surfaces open, journal reset, identity cell green-zero |
-| 2 | content | The promise | Nothing about her leaves - Isolated in match environments - Silence when nothing fits | notes: the only pure-narrative minute |
+| 1 | divider | AmisAd | The buyer sends a request. The seller receives an order. The ledger records the settlement. | The identity counter starts at 0. |
+| 2 | content | Data from the buyer | The match environment reads the need envelope. The order includes the context from Maya. | 1 minute |
 | 3 | content | How to read the room | Left: the people - Right: the machine - Everything live, nothing staged | watch: data -- VM cards green; privacy strip: identity 0, her words 0 (so far) |
 | 4 | content | Eleven people, one loop | Eleven personas, one loop - Three trust-boundary roles - One auditor reads everything | watch: data -- mini-timeline: eleven empty lanes, the whole script in ghost |
 | 5 | divider | Act I -- The Buyer Loop | A gift closes itself - A dress she chooses - A switch silences everything | |
-| 6 | scene s001 | The gift | Need travels sealed - Match, ship, delivered - Elena never sees Maya | watch: data -- seller.orders, ledger chains grow, egress counts; identity cell stays 0 while "her words" ticks to 1 -- her chosen context reached the seller, her name reached no one |
+| 6 | scene s001 | The gift | Maya sends a need envelope. The offer closes automatically. Elena receives the order. | The context counter can increase while the identity counter stays at 0. |
 | 7 | scene s002 | The dress | Five dresses, one fits - Nothing commits until booked - Two notifications, ever | watch: data -- catalog-a holds the four in-region dresses (the fifth is out-of-region -- the point); orders unchanged until booking |
 | 8 | scene s003 | The kill switch | Consent gates the match - Perfect offer: silence - Resume: served immediately | watch: data -- consent box flips revoked; contributions count; then everything moves at once |
 | 9 | divider | Act II -- The Economy | Ads, delegation, integration, analytics - Rebuilt without surveillance | |
-| 10 | scene s005 | The campaign | Aggregates, never individuals - Boost happens inside seal - Five-way split on close | watch: data -- campaign budget ticks down; ingress carries the creative in |
+| 10 | scene s005 | The campaign | The match environment adds the creative asset to the shortlist. The settlement includes 5 parties. | The ingress log shows the creative asset. |
 | 11 | scene s006 | The delegate | Mandate: category, cap, expiry - Under cap: Pat closes - Over cap: Maya approves | watch: data -- mini-timeline: Pat's lane fills between Maya's; consent chain +mandate |
-| 12 | scene s007 | The stockroom | The ERP is truth - Sold out vanishes silently - Out of scope: refused | watch: data -- the lamp is gone from the matchable catalog; refused-calls log +1 *(needs s007-07 -- the one optional step to keep; skip other optionals first)* |
+| 12 | scene s007 | The stockroom | The ERP system supplies the stock. Only the clock is available. | The offer catalog does not show the lamp. Keep `s007-07` to show the increase in rejected requests. |
 | 13 | scene s009 | The forecast | Above the anonymity threshold - Below it: absent - One outlook, identical everywhere | watch: data -- workbench shows region-a only |
 | 14 | divider | Act III -- Trust & Operations | A slice fails safe - A dispute resolved blind - An auditor trusts no one | |
 | 15 | scene s004 | The sovereign slice | Policy pins the region - Faults abort before opening - Exactly one settlement | watch: data -- incidents +2, telemetry aborts, then one clean settlement; notes: point at the still-empty edge-b column -- sovereignty means nothing ever arrived there |
 | 16 | scene s008 | The dispute | Support sees metadata only - Disclosure consented, time-boxed - Refund never edits history | watch: data -- disclosure box 200 -> countdown -> **410** |
 | 17 | scene s010 | The audit | Recomputed from raw dumps - Tamper caught, localized - Auditor only ever read | watch: data -- access log: every entry GET |
-| 18 | close | Not one secret spent | Buyer served, seller found - Nobody ever saw anyone - Verify it yourself | notes: Q&A pivots -- point back at the privacy strip (identity 0 all session) and the filled mini-timeline |
+| 18 | close | Data for the audit | The diagram shows the sequence of actions. | The counters apply only to the responses that the Data page examines. |
 
 ## 12. README.md
 

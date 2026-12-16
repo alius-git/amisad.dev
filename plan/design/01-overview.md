@@ -18,13 +18,13 @@ flowchart TD
 
     buyer -->|"tokens - need envelopes - consent - order status"| found
     web -.->|"REST /v1"| core
-    core -->|"catalog - orders - policies"| data
+    core -->|"offer catalog - orders - policies"| data
     found -->|"three hash-chained ledgers"| data
     found -->|"fetch offers + campaigns - create orders - attribution - disclosure"| core
     core -->|"offer published - settlement confirmed - aggregate contributions"| found
     found -->|"allocate - route envelope, offers, campaigns"| edge
     edge -->|"match record - attestation - settlement instruction"| found
-    edge -->|"slice telemetry"| core
+    edge -->|"edge telemetry"| core
     yuruna -->|"provisions & verifies"| core
     yuruna --> edge
     yuruna -->|"drives every buyer path"| buyer
@@ -32,11 +32,11 @@ flowchart TD
 
 | Block | Realization | Defined in |
 |-------|-------------|-----------|
-| Buyer clients | `buyer-client`, a headless Rust CLI, is the scenario driver and the only holder of individual data; the side-loaded Flutter app carries the same path for the by-hand demo | [02-buyer.md](02-buyer.md) |
+| Buyer clients | The scenarios use the Rust CLI (`buyer-client`). The manual demonstration uses the Flutter app. The 2 clients send need envelopes. | [02-buyer.md](02-buyer.md) |
 | AmisAd web app | React + TS, one build, seven module routes -- a shell whose workspaces are placeholders, not deployed to the cluster | docs 3-9 |
 | Application services | Seven Rust services, one Cargo workspace | docs 3-9 |
 | Foundation services | Coordinator, mock token issuer, three hash-chained ledgers | [../design.md](../design.md) section 4 |
-| Edge runtime | Stateless Rust binary on edge VMs; one attested environment per dispatch | [../design.md](../design.md) section 2 |
+| Edge runtime | On each edge VM, `slice-runtime` simulates attestation for one match environment for each correct request. | [../design.md](../design.md) section 2 |
 | Data plane | One PostgreSQL (schema per service) for the ledgers, the seller store and the resource-svc allocation policies; NATS JetStream provisioned, its subjects still carried as direct HTTP notifies | [../design.md](../design.md) section 1 |
 | Yuruna test runner | VM provisioning, deployment, s001...s010 as sequences | [../scenarios.md](../scenarios.md) |
 
@@ -63,7 +63,15 @@ flowchart LR
     vm-core --> vm-edge-b
 ```
 
-Two edge VMs are the minimum honest topology (see [../design.md](../design.md) section 2): s004.failover asserts a jurisdiction-restricted allocation choosing the compliant region, and s009.suppression asserts one region above and one below the anonymity threshold. The edge VMs hold no state -- a reboot is indistinguishable from a fresh provision, and `slice-runtime` is delivered to them per scenario run.
+For `s004.failover`, 2 edge VMs are necessary (see [section 2](../design.md#2-poc-topology)).
+The allocation policy limits the selection of a region.
+
+For `s009.suppression`, the test uses data for 2 regions on the cluster VM.
+The number of needs in one region is above the anonymity threshold.
+The number in the other region is below it.
+
+If a test uses an edge VM, the script copies `slice-runtime` to that VM with SSH.
+After a restart, `slice-runtime` has no records of previous matches in memory.
 
 **The build VM compiles the code. The cluster VM runs it.** Only the build VM holds a Rust toolchain: it produces the release binaries once per run and publishes them to the lab's stash service, and the cluster VM downloads that tarball, builds thin images from it, and deploys the ten services. The cluster VM therefore never carries a compiler, which is what keeps it shaped like a production node.
 

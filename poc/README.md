@@ -19,7 +19,7 @@ Repository and deployment software declarations are recorded in the
 | `build/` | `Test-AmisAdToolchain.ps1` (toolchain check), `Invoke-AmisAdBuild.ps1`, `New-AmisAdContainerImage.ps1`, `Invoke-AmisAdScenarioSuite.ps1` (the PowerShell scenario runner), `Publish-ProjectArchive.ps1` (project archive publisher for HEAD) |
 | `contracts/` | OpenAPI specs per service -- real `/v1` routes for the implemented scenarios, plus `/health`/`/version` -- + event-schema placeholders |
 | `components/services/` | 10 Rust services (seller, resource, ads, insights, platform, audit, connect, fabric-coordinator, identity-mock, ledger) |
-| `components/edge/slice-runtime/` | Stateless edge runtime (Rust) |
+| `components/edge/slice-runtime/` | Rust executable for match environments on an edge VM |
 | `components/apps/buyer-client/` | Buyer CLI in Rust -- drives the s001-s010 buyer, delegate, campaign, and disclosure paths |
 | `components/apps/buyer-flutter/` | Android buyer app (Flutter, side-loaded) |
 | `components/apps/web-spa/` | AmisAd web app (React, TypeScript, Vite), 7 workspace routes |
@@ -80,28 +80,31 @@ Node 20.19+ on 20.x or Node 22.12+ on newer supported lines.
 - **Hostnames + usernames** (per-VM `<hostname>-admin` + the eleven
   demo personas, and why): [usernames.md](usernames.md).
 
-The lab builds the design topology
-([plan/design/01-overview.md](../plan/design/01-overview.md)):
-`amisad-build` compiles the workspace and uploads the architecture-specific binary archive to
-the stash service (`yuruna-stash-service`, durable per-upload record);
-`amisad-core` downloads it, builds thin distroless images, and deploys the
-ten services; `amisad-edge-a`/`-b` are the stateless region edge VMs
-(`slice-runtime` delivered per scenario run over SSH).
+The [lab topology](../plan/design/01-overview.md) includes 4 AmisAd VMs.
+The build VM (`amisad-build`) compiles the workspace.
+It sends the binary archive for the target architecture to the stash service (`yuruna-stash-service`).
+The service keeps a record of each upload.
+
+The cluster VM (`amisad-core`) downloads the archive and deploys 10 services.
+Each service runs in a software container with the files for that service.
+The cluster VM builds each container image from a distroless base image.
+
+The 2 edge VMs are `amisad-edge-a` and `amisad-edge-b`.
+If a test uses an edge VM, the script copies `slice-runtime` to the VM with SSH.
+The script registers an edge in `resource-svc`.
+An edge is an endpoint with a region and a capacity.
 
 ## s001.fulfillment implementation notes
 
-s001.fulfillment is the base path: `buyer-client` (the buyer CLI)
-submits Maya's gift need as an opaque envelope; the coordinator verifies the
-token, gets a jurisdiction-checked placement, and dispatches envelope + offers
-to `slice-runtime`; the environment matches, attests its full lifecycle,
-emits the settlement instruction, and destroys itself; seller fulfillment
-confirms the four-way split on the hash-chained ledger. It spans the full
-topology (see "Running it" above), asserting each target verification
-point at the end.
+In `s001.fulfillment`, the buyer CLI (`buyer-client`) sends a request for a gift from Maya in a need envelope.
+The coordinator examines the token and gets a placement for the jurisdiction.
+It sends the envelope and the offers to the edge.
+The match environment selects an offer and sends the settlement instruction.
+When the seller sets the order state to `fulfilled`, the service records the settlement for 4 parties.
+At the end, the test examines each result on the [lab topology](#running-it).
 
-Deviations from the target design, deliberate and to be retired in later
-scenarios -- the wire contracts (`contracts/openapi/`) are unchanged by all of
-them:
+The prototype and the design are different in these areas.
+The differences do not change the API contracts in `contracts/openapi/`.
 
 - **PostgreSQL for the ledgers, the seller and the allocation policies;
   in-memory for the rest.** ledger-svc, seller-svc and resource-svc write
@@ -112,32 +115,42 @@ them:
   Without `DATABASE_URL` the same binaries run in-memory (that is how
   `cargo test` stays hermetic). resource-svc's edge registry, telemetry and
   incidents, and identity-mock's tokens, stay in process behind the real APIs.
-- **One per-build ledger write token on the ledger, not per-caller identity.**
-  ledger-svc refuses any POST without `Authorization: Bearer <LEDGER_WRITE_TOKEN>`
-  (401 `write_token_required`); reads stay open. The deploy step makes the
-  token for each build and keeps it only in Secret `amisad/amisad-ledger-write`,
-  which the ledger-svc, fabric-coordinator, seller-svc and platform-svc charts
-  read (`ledgerWriteSecret`); the scenario start hands it to the edges'
-  slice-runtime on SSH standard input. The chains stay plain SHA-256, so
-  audit-svc verifies them with no secret. The token admits the writer set, not
-  an individual caller. Without it (`cargo test`, hand runs) appends are open
-  and ledger-svc says so on stderr. Refunds go through platform-svc, whose
-  support case writes (open a case, request a disclosure, refund, resolve)
-  need Sam's identity-mock token in the body: platform-svc verifies it with
-  identity-mock, as the coordinator does for buyers, and answers 401
-  `unverified_actor` for a token identity does not accept and 403
-  `support_agent_required` for another actor. That check binds a write to
-  the actor `sam`, not to an authenticated person: identity-mock, the one
-  mock identity every persona uses, issues a token for whatever actor
-  `POST /v1/tokens` names, with no credential, on NodePort `30084`, so anyone
-  who can reach the node can still mint Sam's token, open a case for any
-  match and refund it once. Case reads stay open. The coordinator's delivery of a buyer's
-  disclosure grant carries the ledger write token instead, which platform-svc then
-  requires (401 `grant_token_required`); without one it stays open, like the
-  ledger.
-- **Envelope opacity instead of encryption.** Upstream services carry the
-  envelope as an opaque string and never parse it (checkable in code and by
-  the egress assert); actual envelope crypto is TODO.
+- **Ledger write token.** The deployment script makes a token for each build.
+  It keeps the token in the Kubernetes Secret `amisad/amisad-ledger-write`.
+  The charts for `ledger-svc`, `fabric-coordinator`, `seller-svc` and `platform-svc` use `ledgerWriteSecret` to read this Secret.
+  The test script sends the token to `slice-runtime` on standard input through SSH.
+
+  If `ledger-svc` has a token, each POST must include `Authorization: Bearer <LEDGER_WRITE_TOKEN>` with that token.
+  Without the correct token, the service gives HTTP 401 with `write_token_required`.
+  If `ledger-svc` has no token, it accepts writes from all callers and gives a warning on `stderr`.
+  If `slice-runtime` has no token, it gives a warning at startup and sends requests without a ledger write token.
+  The token does not identify the caller.
+  Reads do not use a token.
+
+  The hash chains use SHA-256.
+  The audit service can do a check of these chains without a secret.
+
+- **Support cases.** To open a case, request disclosure, give a refund or close a case, the caller supplies a token for Sam.
+  The token goes in the request body.
+  The service `platform-svc` sends it to `identity-mock` for a check.
+  For an incorrect token, the result is HTTP 401 with `unverified_actor`.
+  For a different actor, the result is HTTP 403 with `support_agent_required`.
+  The service does not limit access to read a case.
+
+  The token identifies the actor `sam`.
+  The prototype does not authenticate the person.
+  On NodePort `30084`, `POST /v1/tokens` in `identity-mock` accepts all actor names without credentials.
+  Thus, a caller with access to the node can get a token for Sam.
+  The caller can open a case for each match and give one refund.
+
+  For a disclosure grant from the buyer, the coordinator supplies the ledger write token.
+  If `platform-svc` has no token, it accepts a grant without a token.
+  If it has a token, an incorrect or missing token gives HTTP 401 with `grant_token_required`.
+
+- **Need envelope.** The coordinator sends the JSON string. It does not parse the string.
+  The prototype does not encrypt this string.
+  The match environment reads the request and budget.
+  The order and the egress log include the context that the buyer supplies.
 - **Direct HTTP events, not NATS yet.** Order status flows by polling;
   s003.silence's offer-published event is a direct HTTP notify from
   seller-svc to the coordinator, sent from a detached thread so the two
@@ -148,27 +161,26 @@ them:
   dispatch the needs still open again, each in a new attested environment, so
   a resend can append attestation rows. The JetStream wiring stays a later
   step.
-- **Ephemeral match environments.** `slice-runtime` is a persistent edge
-  process; each request runs one attested created->attested->executed->destroyed
-  environment whose state drops at response time.
-- **Real edge required by default.** slice-runtime runs on `amisad-edge-a`
-  (resolved from its hostname or host service IP address file). An unresolved edge
-  stops the scenario unless `AMISAD_ALLOW_SINGLE_VM=1` explicitly permits
-  running it on the cluster VM. A resolved but unreachable edge still fails.
+- **Match environment.** For each correct request to `POST /v1/environments`, `slice-runtime` creates a match environment.
+  The attestation log gives the sequence `created`, `attested`, `executed` or `aborted`, then `destroyed`.
+  Before the response, `slice-runtime` destroys the match environment.
+  The process stays available for the next request.
+- **Edge VM.** By default, `slice-runtime` runs on `amisad-edge-a`.
+  The script gets the address from the host name or the address file on the host service.
+  If the address is unknown, the scenario stops unless `AMISAD_ALLOW_SINGLE_VM=1` lets the script use the cluster VM.
+  If the address is known but the script cannot connect to it, the scenario stops with an error.
 
 ## s002.fitting implementation notes
 
-s002.fitting adds manual approval on the same services: the match
-environment evaluates the extended constraints (required attributes,
-exclusions, fitting availability) and, for a manual need, returns a
-**shortlist** and commits nothing -- no match ID, no settlement instruction.
-The buyer's explicit booking (`buyer-client book`) is the commitment: the
-coordinator posts the settlement instruction (splits shared with the sealed
-auto path via `amisad-common`), creates the seller order with an
-**identity-free appointment** (slot id + day), and delivers the second of
-exactly two notifications (`shortlist`, `booking-confirmed`) on its per-handle
-log -- the buyer's only surface. Elena advancing the order to fulfilled settles
-the split as in s001.
+In `s002.fitting`, the match environment examines the necessary attributes, exclusions and available appointments.
+For manual approval, it gives a shortlist without a match ID or settlement instruction.
+The booking (`buyer-client book`) makes the commitment.
+
+The coordinator sends a settlement instruction and makes an order.
+The calculation in `amisad-common` is the same as for automatic closing.
+The appointment gives the slot ID and day without the name of the buyer.
+For this handle, the log gives 2 notifications, `shortlist` and `booking-confirmed`.
+When Elena sets the order state to `fulfilled`, the service records the settlement as in `s001`.
 
 ## s003.silence implementation notes
 
@@ -187,12 +199,15 @@ The target verification point asserts zero growth in the attestation log across 
 full grant -> revoke -> re-grant history on the verifying consent chain, and
 its rows in PostgreSQL.
 
-s003-specific deviations, deliberate: the coordinator's open needs are
-in-memory (a pod restart drops them while the consent chain persists);
-bookings still ride the handle as bearer and are not consent-gated (the
-booking step's consent check is future work); and the buyer pseudonym is an
-unsalted hash of the verified actor with a world-readable per-subject consent
-history -- pseudonymous, not anonymous.
+The coordinator keeps open requests in memory.
+After a restart, the coordinator no longer has these requests.
+The consent ledger keeps the consent history in PostgreSQL.
+The buyer pseudonym is a hash of the actor and class without a salt.
+All callers can read the consent history for that pseudonym.
+
+Before a new booking, the coordinator examines the participation consent for the subject of the shortlist.
+If the buyer revoked this consent, the coordinator rejects the new booking with HTTP 403.
+For a completed booking, a request with the same handle, offer and slot gives the previous result.
 
 ## s004.failover implementation notes
 
@@ -251,21 +266,27 @@ immediately. **Accept** also works without booking a fitting slot.
 
 ## s007.inventory implementation notes
 
-s007.inventory turns connect-svc real and makes external truth govern
-matching. Alex registers as a partner (sandbox only) and certifies a
-connector; Elena grants scoped credentials (catalog, inventory, orders) capped
-to exactly that scope. The connector syncs the ERP catalog into Elena's tenant
-and an inventory delta that zeroes the last unit of an item - a zeroed offer
-leaves the matchable catalog (seller-svc per-offer stock), so a buyer need
-matches only the in-stock alternative even though the zeroed item was cheaper.
-Order-lifecycle events mirror to the ERP idempotently (a replayed delivery is
-a no-op); an out-of-scope call is refused on credential scope and logged with
-nothing returned; and revocation kills the credentials while Elena's catalog
-stays intact. No buyer identity or need content crosses the integration
-surface. The seller->connect order webhook is sent from a detached thread and
-resent like the offer-published event; connect-svc drops a repeated
-(match id, state) delivery and never rolls back its ERP order replica, so a resend
-leaves the replica unchanged.
+In `s007.inventory`, Alex registers as a partner in the sandbox and certifies a connector.
+Elena grants access to the offer catalog, inventory and orders for one tenant.
+The connector sends the offer catalog from the ERP system to `connect-svc`.
+After a sale, it sends a stock of 0 for the lamp.
+The price of the lamp is less than the price of the clock. Only the clock is available for a match.
+
+The `delta_ts` field gives the inventory source version for an offer.
+The test uses the time in seconds for this value.
+The seller service accepts the same version again only if the stock is the same.
+It rejects a previous version or a different stock for the same version.
+
+A different thread in `seller-svc` sends each order event to `connect-svc`.
+After a transmission error, the thread sends the event again as for a new offer.
+For the ERP system, `connect-svc` keeps the order state.
+It ignores a duplicate event with the same match ID and state.
+The gateway does not set an order to a previous state.
+
+If the grant does not include a request, the gateway records and rejects the request without data.
+After Elena revokes the grant, the connector cannot use the credential.
+The offer catalog stays available to Elena.
+The test examines the audit and inventory responses for specified words and fields from the buyer request.
 
 ## s008.mediation implementation notes
 

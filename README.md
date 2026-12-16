@@ -3,40 +3,66 @@ AmisAd development
 
 ## Planning documents
 
-- [personas.md](plan/personas.md) -- Profiles of the eleven user roles the AmisAd ecosystem serves: motivations, responsibilities, and interaction points.
-- [applications.md](plan/applications.md) -- The application ecosystem: each application's business objective, core functionality, and architectural paradigms, plus the shared platform foundations.
-- [scenarios.md](plan/scenarios.md) -- Ten prioritized end-to-end verification sequences for the Yuruna framework, with full persona and component traceability.
-- [design.md](plan/design.md) -- Master POC design: stack decisions, lab VM topology, mock boundaries, and growth path, with Mermaid diagrams indexed in [plan/design/README.md](plan/design/README.md).
+- [personas.md](plan/personas.md) gives the 11 user roles and the work for each role.
+- [applications.md](plan/applications.md) gives the functions and design of each application and the services that it uses.
+- [scenarios.md](plan/scenarios.md) gives the 10 test scenarios in the sequence `P0`, `P1`, `P2`. It identifies the roles and components for each test.
+- [design.md](plan/design.md) gives the software, lab configuration, simulations, and plans for changes. See the [diagrams](plan/design/README.md).
 
 ## Proof of concept
 
-- [poc/](poc/README.md) -- POC implementation: Bazel/Cargo workspace, service contracts, deploy config, and the Yuruna lab setup for running the scenarios.
-- [poc/STATUS.s001.fulfillment.md](poc/STATUS.s001.fulfillment.md) -- Historical record (2026-07-19) of the s001.fulfillment unattended verification run. Current test automation and topology: [poc/test.md](poc/test.md).
+The [proof of concept](poc/README.md) includes the Bazel and Cargo workspace,
+service contracts, deployment configuration, and the Yuruna lab setup.
+The [test guide](poc/test.md) gives the automation and topology.
+The [test record](poc/STATUS.s001.fulfillment.md) gives the results for
+the automatic test of `s001.fulfillment` on 2026-07-19.
 
-On Hyper-V, [the storage admission policy](test/host-storage.requirements.json)
-reserves 20 GiB for the concurrent core and two edge VMs, a 64 GiB disk and
-checkpoint growth allowance (16 GiB per VM), and a 2 GiB volume reserve.
-A new topology sharing one storage volume therefore needs 86 GiB available.
-The growth allowance is a conservative policy, not a measured per-VM size or a
-guarantee against later growth. The build VM is stopped before the final
-topology starts, so it adds no concurrent runtime memory reservation.
-Sequential provisioning also needs a 12 GiB runtime reservation on Hyper-V's
-default configuration volume before VM storage is moved to its final location.
-When both paths share a volume, the larger runtime reservation applies; when
-they differ, each volume is checked separately.
+### Storage on Hyper-V
 
-Frameworks that support the policy check it before admitting a cycle.
-`Initialize-AmisAdLab.ps1` also checks before provisioning and rechecks runtime
-capacity before final starts, without charging already provisioned disk growth
-again. Checks use the VM storage volumes; spare space on another drive does not
-satisfy them. Older framework drivers remain supported and explicitly record
-that storage admission is unavailable. When a start fails, stage logs retain
-its storage evidence and separate diagnostic directories for each involved VM.
+The file [host-storage.requirements.json](test/host-storage.requirements.json)
+gives the storage admission policy. For a new topology on one volume,
+the minimum available space is **86 GiB**. The table gives the parts of this estimate.
+
+| Space | Function |
+| --- | --- |
+| 20 GiB | Memory for the core VM (12 GiB) and 2 edge VMs (4 GiB each) while they run together. |
+| 64 GiB | Space for disk and checkpoint growth on all 4 VMs (16 GiB each). |
+| 2 GiB | Reserve for the volume. |
+
+The 16 GiB for each VM is an estimate. Disk and checkpoint growth can be more than 16 GiB.
+The build VM stops before the other 3 VMs start together.
+Thus, the 20 GiB does not include memory for the build VM.
+
+During provisioning, Hyper-V starts one VM at a time.
+Before the VM files move to their destination, the default configuration volume
+must have 12 GiB available for memory.
+If the 2 paths use one volume, use the larger of the 2 memory requirements.
+
+If the paths use different volumes, each volume must have sufficient space.
+For each volume with a space requirement, the policy adds a reserve of 2 GiB.
+If the volume is only for provisioning, it must have 14 GiB available.
+This estimate includes 12 GiB for memory and the 2 GiB reserve.
+Space on a different drive cannot supply the difference.
+
+If the framework has the policy, it does a storage check before a cycle.
+Drivers without this function can run. They record that they cannot do the check.
+`Initialize-AmisAdLab.ps1` also does a check before provisioning.
+Before the last start, the script does the memory check again.
+It does not add the disk allowance again for VMs that the script prepared before.
+
+If a VM does not start, the stage logs keep the storage data.
+There is one directory for diagnostics for each applicable VM.
 
 ## Software inventory
 
-- [SBOM](docs/sbom/README.md) -- Repository, host, and guest inventories in SPDX, CycloneDX, and SWID formats, with automatic maintenance before commits.
-- Commit hook -- The tracked `tools/githooks/pre-commit` holds staged files to the framework's source-metadata contract and refreshes the inventories. It runs only in a clone that enabled it once with `git config core.hooksPath tools/githooks`; the framework's host installation scripts enable only the framework checkout's hook.
+The [SBOM](docs/sbom/README.md) gives the software inventories for the
+repository, host, and guest in SPDX, CycloneDX, and SWID formats.
+
+Before a commit, `tools/githooks/pre-commit` does a check of the source
+metadata in the Git index.
+If `pwsh` or `Test-SourceMetadata.ps1` is missing, the hook gives a warning and continues without this check.
+The hook also updates the inventories.
+The hook runs only in a clone with `git config core.hooksPath tools/githooks`.
+The host installation scripts enable the hook only in the framework repository.
 
 ---
 

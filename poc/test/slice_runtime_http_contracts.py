@@ -2,7 +2,7 @@
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2026 by Alisson Sol et al.
 # GUID: 42caa23b-3f0a-4068-85e7-f494511c81a9
-"""Real slice-runtime HTTP delivery contracts; build workspace binaries first."""
+"""Run the workspace build before these HTTP tests for slice-runtime."""
 import http.client
 import json
 import os
@@ -15,8 +15,8 @@ from service_contracts import BEARER, BIN, WRITE_TOKEN, call, peer, service
 
 
 def startup_stderr(**env):
-    """What slice-runtime writes to stderr from its start until it answers /health,
-    started with `env` and no LEDGER_WRITE_TOKEN from this process."""
+    """Read stderr until slice-runtime sends a response to /health.
+    Only env can supply LEDGER_WRITE_TOKEN to the child process."""
     with socket.socket() as port_socket:
         port_socket.bind(('127.0.0.1', 0))
         port = port_socket.getsockname()[1]
@@ -132,12 +132,12 @@ class SliceRuntimeHttp(unittest.TestCase):
             self.assertIsNone(headers.get('Authorization'), path)
 
     def test_runtime_says_once_on_stderr_when_it_has_no_write_token(self):
-        # Without the token the runtime still serves, and a ledger that has one
-        # refuses its appends with 401, so its start names the missing token.
+        # The service starts without a token. If a token is necessary,
+        # the ledger rejects these requests with HTTP 401.
         for token in ({}, {'LEDGER_WRITE_TOKEN': ''}):
             stderr = startup_stderr(**token)
             lines = [line for line in stderr.splitlines() if 'LEDGER_WRITE_TOKEN' in line]
-            self.assertEqual(lines, ['slice-runtime: LEDGER_WRITE_TOKEN is not set; ledger appends go without a ledger write token'], stderr)
+            self.assertEqual(lines, ['slice-runtime: LEDGER_WRITE_TOKEN is not set. Requests to add entries to the ledger have no ledger write token.'], stderr)
         stderr = startup_stderr(LEDGER_WRITE_TOKEN=WRITE_TOKEN)
         self.assertNotIn('LEDGER_WRITE_TOKEN', stderr)
         self.assertNotIn(WRITE_TOKEN, stderr)

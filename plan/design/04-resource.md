@@ -25,7 +25,11 @@ flowchart TD
 **POC notes**
 
 - **Jurisdiction is enforced at allocation time:** the coordinator asks resource-svc for a placement per match. The default is capacity-greedy across all regions, and the allocation policy is what overrides it -- s004.failover asserts both halves, that the restricted buyer lands on the compliant region and that the roomier non-compliant one was excluded rather than merely unlucky. A jurisdiction with no compliant edge in capacity gets no placement at all, not a fallback.
-- **The edge registry is the desired state,** and the POC converges it from outside: each slice VM's `slice-runtime` is delivered and started per scenario run, then registered here with its region, endpoint, and capacity. A controller reconciling that registry -- starting, stopping, and health-checking runtimes, reporting drift -- is the growth-path step; nothing in the POC drives an edge VM from this service.
+- **The edge registry** gives the necessary configuration.
+  If a scenario uses an edge VM, a script copies `slice-runtime` to the VM and starts it.
+  The script registers the edge with its region, endpoint, and capacity.
+  The service does not control the VM.
+  The plan includes a controller to start and stop processes, do health checks, and report differences from the registry.
 - **Registrations can carry a lease.** An edge registered with `lease_secs` lapses unless it registers again within the lease, and a lapsed edge gets no placement; a registration without one stays until it is replaced, which is how the scenario scripts register. A `slice-runtime` started with `ADVERTISE_URL`, `REGION`, and `RESOURCE_URL` registers itself under a 30-second lease and renews it every 10 seconds; no scenario starts it that way yet.
 - **Policies outlive a restart.** A jurisdiction with no policy is placed on any region, so a policy lost in a restart would fail open once edges registered again. With `DATABASE_URL`, resource-svc writes each policy to PostgreSQL before it applies and reloads them on start; the edge registry, telemetry, and incidents stay in memory.
 - **Failure is handled by fail-safe plus retry, not by drift detection:** an isolation fault makes the environment self-terminate before it opens the envelope, its abort telemetry raises an incident here, and the coordinator retries into the same compliant placement (three attempts) -- so recovery is the fabric's job and safety is the environment's.

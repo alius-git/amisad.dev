@@ -2,7 +2,7 @@
 # Copyright (c) 2019-2026 by Alisson Sol et al.
 # GUID: 42b2c21a-083d-4386-b042-8e818bbf8b18
 name: amisad_buyer
-description: AmisAd buyer app POC skeleton - offline-first vault, private matching.
+description: The AmisAd buyer app sends a request and a budget to AmisAd. Use test data only.
 publish_to: "none"
 version: 0.1.0
 
@@ -12,6 +12,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.1.0
 
 dev_dependencies:
   flutter_test:

@@ -230,7 +230,7 @@
 <section class="slide divider current">
   <div class="kicker">A live walkthrough - 30 minutes</div>
   <h1>AmisAd</h1>
-  <p class="lead">Matching what a buyer needs with sellers who have it -- in complete privacy.</p>
+  <p class="lead">How AmisAd selects an offer for a buyer</p>
   <p class="quote">Buyer served, seller found, network rewarded, platform credited -- and not one secret spent.</p>
   <div class="notes"><b>Setup before the audience arrives:</b> Start-AmisAdByActDemo.ps1 running; demo console open in a second window (the host-ip URL the script prints), persona = overview; topology chip green in the console header. Click "Reset demo state" for a fresh notebook. Everything you will click is a real API call against the live system -- say that early and often.</div>
   <div class="footer">AmisAd demo</div>
@@ -238,15 +238,18 @@
 
 <!-- 2 -->
 <section class="slide">
-  <div class="kicker">The promise</div>
-  <h1>Nothing about the buyer leaves. Ever.</h1>
+  <div class="kicker">Data from the buyer</div>
+  <h1>Data for the seller</h1>
   <ul>
-    <li>A buyer states a need <b>once, in her own words</b> -- budget, timing, place, taste.</li>
-    <li>Matching happens in a <b>sealed, attested environment</b> in a network slice near her -- created for the match, destroyed when it is done.</li>
-    <li>Only offers that fit come back. <b>Silence</b> when nothing does.</li>
-    <li>Every match settles value across <b>four parties</b> -- and every promise is verifiable by an independent auditor.</li>
+    <li>Maya sends a request and budget in a <b>need envelope</b>.</li>
+    <li>On an edge VM, a <b>match environment</b> compares the request with the offers.</li>
+    <li>If there is a match, the order includes the <b>context</b> that Maya gives.</li>
+    <li>If no offer agrees with the request, Maya receives no notification.</li>
   </ul>
-  <div class="notes">This is the one slide of pure narrative. The next 25 minutes are the system doing it, live. No mock data in the responses -- the ledgers you'll see verify are real hash chains.</div>
+  <div class="notes">The prototype uses JSON for the envelope. It does not encrypt the envelope.
+    The coordinator sends the envelope to the edge without a change.
+    The match environment stops after one request.
+    The ledger records the settlement for 4 parties. The auditor can examine the hash chains.</div>
   <div class="footer">AmisAd demo</div>
 </section>
 
@@ -307,13 +310,17 @@
   <div class="kicker">Act I - scene 1 - s001.fulfillment</div>
   <h1>The gift</h1>
   <ul>
-    <li>Elena publishes a standing offer -- <b>her catalog, her words, her terms</b>.</li>
-    <li>Maya states the need once. It travels as an <b>opaque envelope</b>; upstream services carry it, never read it.</li>
-    <li>The match environment matches, attests its lifecycle, <b>destroys itself</b> -- and the offer closes automatically.</li>
-    <li>Elena ships to a delivery point. Maya sees <b>delivered</b>. Elena never sees Maya.</li>
+    <li>Elena adds a standing offer to the <b>offer catalog</b>.</li>
+    <li>Maya sends a <b>need envelope</b> with a budget and a time limit.</li>
+    <li>The match environment selects the offer. The offer closes automatically.</li>
+    <li>Elena sends the gift to the delivery point. Maya can see the order status.</li>
   </ul>
-  <div class="proof"><b>Watch for:</b> the need request contains no name, no address, no identifier -- and the match still lands.</div>
-  <div class="notes"><b>Console:</b> Elena -> "Publish the standing offer". Switch to <b>Maya</b> -> "Submit" -- open the response, point at handle + match id, then open the call log entry and show the envelope: nothing personal in it. Switch to <b>Elena</b> -> "Ship it", then "Confirm fulfilled -> settled". Switch to <b>Maya</b> -> "Check delivery" (status: delivered). ~3 min. If the response mentions degraded/fallback mode, the edge was unreachable -- the flow and the privacy story are unchanged.</div>
+  <div class="proof">The order includes the context that Maya supplies.</div>
+  <div class="notes">Elena uses "Publish the standing offer". Maya uses "Submit".
+    The response gives the handle and the match ID.
+    The call log shows the need envelope.
+    Elena uses "Ship it (provisioning)" and "Confirm fulfilled -> settled".
+    Maya uses "Check delivery".</div>
   <div class="footer">Act I -- The Buyer Loop</div>
 </section>
 
@@ -405,12 +412,15 @@
   <div class="kicker">Act II - scene 6 - s007.inventory</div>
   <h1>The stockroom</h1>
   <ul>
-    <li>Alex certifies a connector in a <b>sandbox</b> before touching anything real; Elena grants <b>exactly three scopes</b>.</li>
-    <li>The ERP is the truth: a counter sale zeroes the last unit, and the item <b>silently leaves the matchable catalog</b>.</li>
-    <li>The buyer's match lands on the in-stock item -- <b>not the cheaper one that is gone</b>. Orders mirror back idempotently.</li>
+    <li>Alex certifies a connector in a <b>sandbox</b>. Elena gives access to the offer catalog, inventory and orders.</li>
+    <li>After the last sale, the ERP system gives a stock of <b>0</b> for the lamp.</li>
+    <li>The match environment selects the clock. The seller and the ERP system show the same order state.</li>
   </ul>
-  <div class="proof"><b>Watch for:</b> no buyer identity or need content ever crosses the integration surface -- no such API exists to misuse.</div>
-  <div class="notes"><b>Console:</b> Alex -> "Register + certify". Switch to <b>Elena</b> -> "Grant scoped credentials". <b>Alex</b> -> "Sync the ERP catalog", "Stockroom sells the last lamp". Switch to <b>Maya</b> -> "Need a lamp" (matches the clock, not the zeroed 8000c lamp). <b>Alex</b> -> "The ERP order replica agrees". ~1.5 min. Optional: the out-of-scope query -> 403.</div>
+  <div class="proof">The connector receives no buyer identity or need envelope.</div>
+  <div class="notes">Alex selects "Register + certify the connector". Elena selects "Grant scoped credentials".
+    Alex selects "Send the offer catalog". Then Alex selects "Stockroom sells the last lamp".
+    Maya selects "Need a lamp". Alex selects "The ERP order replica agrees".<br />
+    For the optional refusal test, Alex selects "Try an out-of-scope query" (HTTP 403).</div>
   <div class="footer">Act II -- The Economy</div>
 </section>
 
@@ -485,13 +495,13 @@
 
 <!-- 19 -->
 <section class="slide divider">
-  <div class="kicker">The loop, closed</div>
-  <h1>Not one secret spent</h1>
+  <div class="kicker">Results</div>
+  <h1>Data for the audit</h1>
   <ul style="list-style:none;padding:0">
-    <li><b style="color:#f0a795">Buyer served</b> -- gift delivered, dress fitted, silence honored, delegate bounded.</li>
-    <li><b style="color:#f0a795">Seller found</b> -- real intent, an ERP that governs matching, no data to secure or disclose.</li>
-    <li><b style="color:#f0a795">Network rewarded</b> -- sovereign slices, safe failure, hosting revenue on the chain.</li>
-    <li><b style="color:#f0a795">Platform credited</b> -- operated, mediated, and certified without seeing anyone.</li>
+    <li><b style="color:#f0a795">Buyer</b> - The consent ledger shows the grant for the delegate.</li>
+    <li><b style="color:#f0a795">Seller</b> - The order includes the context from the buyer.</li>
+    <li><b style="color:#f0a795">Network</b> - The attestation log gives the region for each match.</li>
+    <li><b style="color:#f0a795">Platform</b> - The auditor can examine the hash chains.</li>
   </ul>
   <div class="notes">Q&A. Useful pivots: the persona card's vault-backed logins (these are real accounts on the core VM); the ledger verify from scene 1 vs. Ingrid's independent recomputation in scene 10; "what would it take to break this?" -> point at the tamper localization.</div>
   <div class="footer">AmisAd demo</div>

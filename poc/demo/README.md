@@ -1,10 +1,12 @@
 # AmisAd -- the demos
 
-Two ways to show the same live system, on the topology a green
-[`test/amisad.end-to-end.yml`](../../test/amisad.end-to-end.yml) run leaves
-behind. Both are half an hour, both drive the real NodePort APIs from a
-browser, and both change nothing on the VMs beyond the calls the operator
-clicks.
+Before a demonstration, make sure that [`test/amisad.end-to-end.yml`](../../test/amisad.end-to-end.yml) completed without an error.
+The time for each demonstration is 30 minutes.
+The browser sends requests to the NodePort APIs through the demonstration server.
+
+At startup, each console examines the consent for Maya.
+If the state for participation or contribution is `revoked`, the console sends a new grant for that operation.
+The Data page reads the results.
 
 | | [`by-act/`](by-act/) | [`data-view/`](data-view/) |
 |---|---|---|
@@ -14,18 +16,16 @@ clicks.
 | **Port** | 8091 | 8092 |
 | **Start** | `pwsh poc/demo/by-act/Start-AmisAdByActDemo.ps1` | `pwsh poc/demo/data-view/Start-AmisAdDataViewDemo.ps1` |
 
-Pick `by-act` to walk a first audience through the capabilities; pick
-`data-view` when the room's real question is privacy, because it puts a
-machine-checked answer on screen for the whole half hour.
+For a demonstration of the functions, select `by-act`.
+To see the data from the services, select `data-view`.
+The [counters](data-view/README.md#the-privacy-strip) show specified names and words in the responses that the Data page examines.
 
-Run them one at a time. They use different ports and different browser
-storage so they *can* coexist, but two consoles writing to one lab during a
-presentation muddies both stories.
+Use one console at a time.
+The ports and browser storage are different, but the 2 consoles can change data in the same lab.
 
-Both run one scenario script, [`common/scenario-script.js`](common/scenario-script.js):
-the cast, the acts and every step with the API calls it makes. Each console
-renders it its own way and runs its steps through its own proxy and browser
-notebook; both servers serve the file at `/common/scenario-script.js`.
+The consoles use the same [scenario script](common/scenario-script.js) for the user roles, acts, steps and API calls.
+The 2 servers supply the file at `/common/scenario-script.js`.
+Each console has a different proxy and uses different browser storage.
 
 ## The scenario script
 

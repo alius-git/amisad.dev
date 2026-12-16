@@ -3,7 +3,7 @@
 // GUID: 427a1d43-d2f9-4650-8db9-4e01a1f71024
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:amisad_buyer/main.dart';
 
@@ -17,6 +17,7 @@ void main() {
         return {'handle': 'h', 'offer': {'title': 'Gift'}};
       },
     )));
+    expect(find.text('This app sends your request and budget to AmisAd. Use test data only.'), findsOneWidget);
     expect(find.text('Buyer budget'), findsOneWidget);
     await tester.enterText(find.byType(TextField).first, 'Gift');
     await tester.enterText(find.byType(TextField).last, '12.34');
@@ -36,6 +37,7 @@ void main() {
     })));
     await tester.tap(find.text('Submit'));
     await tester.pump();
+    expect(find.text('Wait for a match...'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     token.complete({'token': 't'});
     await tester.pump();

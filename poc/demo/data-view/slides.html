@@ -189,11 +189,11 @@
 <!-- 1 -->
 <section class="slide divider current">
   <div class="kicker">AmisAd</div>
-  <h1>Advertising that never<br />learns who you are</h1>
+  <h1>Data from the buyer<br />and the seller</h1>
   <ul>
-    <li>Buyer served, seller found</li>
-    <li>Network rewarded, platform credited</li>
-    <li>Not one secret spent</li>
+    <li>The buyer sends a request.</li>
+    <li>The seller receives an order.</li>
+    <li>The ledger records the settlement.</li>
   </ul>
   <div class="footer">AmisAd demo</div>
   <div class="notes"><b>Before the audience arrives:</b> Start-AmisAdDataViewDemo.ps1 running; projector on
@@ -205,19 +205,18 @@
 
 <!-- 2 -->
 <section class="slide">
-  <div class="kicker">The promise</div>
-  <h2>Nothing about her leaves. Ever.</h2>
+  <div class="kicker">Data from the buyer</div>
+  <h2>Data for the seller</h2>
   <ul>
-    <li>Nothing about her leaves</li>
-    <li>Matched in match environments</li>
-    <li>Silence when nothing fits</li>
+    <li>Maya sends a need envelope.</li>
+    <li>The match environment reads it.</li>
+    <li>The order includes the context from Maya.</li>
   </ul>
   <div class="footer">AmisAd demo</div>
-  <div class="notes">The one minute of pure narrative -- the next 25 are the system doing it live.
-    Maya states a need once, in her own words. It travels as an opaque envelope. It is opened only
-    inside a match environment that is created, attested, and destroyed per match. Sellers meet real
-    intent instead of buying audiences. If nothing fits, nothing happens -- and that silence is a
-    feature, not an outage. <b>Do not linger:</b> the audience will believe the screens, not you.</div>
+  <div class="notes">The need envelope includes the request and budget.
+    The prototype uses JSON without encryption.
+    On the edge VM, the match environment stops after one request.
+    If there is no match, Maya receives no notification.</div>
 </section>
 
 <!-- 3 -->
@@ -232,13 +231,12 @@
   <div class="watch"><b>watch: data</b> -- three VM cards green - the privacy strip: her identity
     <b>0 hits</b>, her shared words <b>0 places</b> - every box waiting</div>
   <div class="footer">AmisAd demo</div>
-  <div class="notes">Thirty-second tour of the data view. Top strip, left to right: the pseudonym the
-    whole system knows her by; a live scanner that reads every response the lab returns and counts
-    appearances of her identity; and a second counter for the one-line context she chose to share.
-    Below: three VM cards -- core with ten service lights, and the two edge slices. Then the live data
-    structures, grouped by machine. At the bottom, the same swimlane diagram the Actions window shows.
-    <b>Say it plainly:</b> the identity counter is machine-checked, continuously, for the next half
-    hour. If it ever leaves zero, I have a problem and you will see it before I do.</div>
+  <div class="notes">The top of the page shows the buyer pseudonym.
+    The first counter gives the number of responses with specified login names or fields for personal data.
+    The second counter gives the number of locations with specified words from the buyer context.
+    Below the counters are the core VM with 10 services and the 2 edge VMs.
+    The page groups the data by VM.
+    The Actions window also shows the diagram at the bottom of this page.</div>
 </section>
 
 <!-- 4 -->
@@ -282,19 +280,17 @@
   <div class="kicker">Act I - scene 1 - s001.fulfillment</div>
   <h2>The gift</h2>
   <ul>
-    <li>Need travels sealed</li>
-    <li>Match, ship, delivered</li>
-    <li>Elena never sees Maya</li>
+    <li>Maya sends a need envelope.</li>
+    <li>The offer closes automatically.</li>
+    <li>Elena receives the order.</li>
   </ul>
-  <div class="watch"><b>watch: data</b> -- order board and hash chains grow - egress records climb -
-    identity stays <b>0</b> while <b>her words</b> ticks to 1</div>
+  <div class="watch"><b>Data</b> - The context counter can increase while the identity counter stays at <b>0</b>.</div>
   <div class="footer">Act I</div>
-  <div class="notes">Elena: <b>Publish the standing offer</b>. Switch to Maya: <b>Submit</b> -- open the response and read the envelope aloud: a category, a budget, a deadline, one
-    sentence she wrote. No name, no address. Then Elena: <b>Ship it</b>, <b>Confirm fulfilled</b>.
-    Maya: <b>Check delivery</b> -- her only surface is a handle. <b>The moment:</b> point at the
-    privacy strip. Her identity count is still zero; the "what she chose to share" counter just moved
-    to one, because the seller can read her one-line context -- the half of the envelope she wrote to
-    be read. That distinction is the whole product. Say it slowly.</div>
+  <div class="notes">Elena uses <b>Publish the standing offer</b>. Maya uses <b>Submit</b>.
+    The need envelope includes a category, a budget, a time limit and the context from Maya.
+    Elena uses <b>Ship it (provisioning)</b> and <b>Confirm fulfilled -> settled</b>.
+    Maya uses <b>Check delivery</b>.
+    The seller can read the context in the order.</div>
 </section>
 
 <!-- 7 -->
@@ -358,20 +354,15 @@
   <div class="kicker">Act II - scene 4 - s005.attribution</div>
   <h2>The campaign</h2>
   <ul>
-    <li>Aggregates, never individuals</li>
-    <li>Boost happens inside seal</li>
-    <li>Five-way split on close</li>
+    <li>The campaign data includes a region and a category.</li>
+    <li>The match environment adds the creative asset to the shortlist.</li>
+    <li>The settlement includes 5 parties.</li>
   </ul>
-  <div class="watch"><b>watch: data</b> -- campaign budget ticks down - <b>ingress</b> records the
-    creative entering the seal - attribution credits without a tracker</div>
+  <div class="watch"><b>Data</b> - The ingress log shows the creative asset.</div>
   <div class="footer">Act II</div>
-  <div class="notes">The longest chain, five persona switches -- announce each one, the switching IS
-    the point. Marcel: create campaign, send brief. Kai: open <b>Briefs</b>, deliver asset. Marcel: activate.
-    Elena: publish the summer offer. Maya: state the need, then choose <b>Accept</b>. Elena: fulfill.
-    <b>The moment:</b> the ingress box on edge-a. That is the only thing that ever enters a match
-    environment from the ad economy -- a creative. The campaign targeted a region and a category, and
-    it never saw her. Marcel's five-way split and Kai's Attribution view both settle on IDs, not
-    people.</div>
+  <div class="notes">Marcel starts a campaign and sends the brief. Kai supplies the creative asset.
+    Marcel selects <b>Activate the campaign</b>. Elena adds an offer. Maya accepts it.
+    Elena completes the order.</div>
 </section>
 
 <!-- 11 -->
@@ -398,18 +389,16 @@
   <div class="kicker">Act II - scene 6 - s007.inventory</div>
   <h2>The stockroom</h2>
   <ul>
-    <li>The ERP is truth</li>
-    <li>Sold out vanishes silently</li>
-    <li>Out of scope: refused</li>
+    <li>The ERP system supplies the stock.</li>
+    <li>The stock for the lamp is 0.</li>
+    <li>The clock is available.</li>
   </ul>
-  <div class="watch"><b>watch: data</b> -- the lamp is gone from the matchable catalog - the
-    refused-calls counter moves</div>
+  <div class="watch">The offer catalog does not show the lamp. The number of rejected requests increases.</div>
   <div class="footer">Act II</div>
-  <div class="notes">~1.5 min, three persona switches. Alex: register + certify in the sandbox. Elena:
-    grant exactly three scopes. Alex: sync the ERP catalog, then <b>Stockroom sells the last lamp</b>.
-    Maya: <b>Need a lamp</b> -- the match lands on the clock, not the cheaper lamp, because the ERP
-    said it was gone. Then Alex's <b>out-of-scope query</b>: refused and logged. <b>Keep that step
-    even when running late</b> -- it is the only place the scope ceiling is visible.</div>
+  <div class="notes">Alex selects <b>Register + certify the connector</b>. Elena selects <b>Grant scoped credentials</b>.
+    Alex selects <b>Send the offer catalog</b>. Then Alex selects <b>Stockroom sells the last lamp</b>.<br />
+    Maya selects <b>Need a lamp</b>. The match is the clock.<br />
+    Alex selects <b>Try an out-of-scope query</b>. The gateway records the request and rejects it.</div>
 </section>
 
 <!-- 13 -->
@@ -509,21 +498,18 @@
 
 <!-- 18 -->
 <section class="slide divider">
-  <div class="kicker">The loop, closed</div>
-  <h1>Not one secret spent</h1>
+  <div class="kicker">Results</div>
+  <h1>Data for the audit</h1>
   <ul>
-    <li>Buyer served, seller found</li>
-    <li>Nobody ever saw anyone</li>
-    <li>Verify it yourself</li>
+    <li>The identity counter shows matches for specified names and fields.</li>
+    <li>The context counter shows where the page found specified words.</li>
+    <li>The diagram shows the sequence of actions.</li>
   </ul>
   <div class="footer">AmisAd demo</div>
-  <div class="notes">Leave both windows up for questions. <b>Pivots:</b> the identity counter has read
-    zero for thirty minutes, across every response the lab returned -- point at it. The swimlane diagram is the
-    whole session, eleven people, in the order it really happened. Useful follow-ups: the persona
-    logins are real vault-backed accounts on the core VM; the ledgers are PostgreSQL-backed and
-    survive reboots; Ingrid's certification recomputed the chains rather than trusting any service's
-    self-report. If asked "what about the context line?" -- that is the honest answer to give: she
-    wrote it, she chose to send it, and it is the only thing about her that moved.</div>
+  <div class="notes">The identity counter applies only to responses that the Data page examines.
+    A count of 0 does not show that the buyer sent no data.
+    The buyer sends the need envelope to the coordinator.
+    The seller receives the context with the order.</div>
 </section>
 
 <script>

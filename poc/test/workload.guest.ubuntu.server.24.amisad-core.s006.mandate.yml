@@ -2,14 +2,13 @@
 # Copyright (c) 2019-2026 by Alisson Sol et al.
 # yaml-language-server: $schema=../../../yuruna/test/schemas/sequence.schema.yml
 #
-# AmisAd POC - s006.mandate (The delegate):
-# restore amisad-core, start slice-runtime on amisad-edge-a, and run the full
-# delegation lifecycle.
+# The snapshot sets the initial state for each scenario.
+# The test starts slice-runtime with SSH on the edge VM (amisad-edge-a).
 
 sequenceGuid: 42c436f1-875b-452c-80b5-e8cff1ce93c4
 sequenceRevision: 3
 
-description: "AmisAd s006.mandate — The delegate: restore amisad-core, run delegated procurement under a mandate (in-scope close, over-cap approval, out-of-scope refusal, revocation), check every target verification point."
+description: "AmisAd s006.mandate — The delegate. Restore amisad-core. The test includes a purchase below the limit, approval above the limit, refusal and revocation."
 keystrokeMechanism: ssh
 # --- REGION: guestPrerequisites
 guestPrerequisites:
@@ -21,36 +20,33 @@ variables:
   username: amisad-core-admin
   hostname: amisad-core
 
-# The retry covers putting amisad-core in position -- restore, SSH, a cluster
-# whose pods and NodePort rules are the live ones -- and stops there. Those steps
-# are idempotent and every attempt starts from the snapshot again. The workload
-# below is deliberately outside it: a scenario that passes only on a second run
-# is reporting a defect, and replaying it would file the report in the bin.
+# Each retry starts from the same snapshot. Only the preparation steps can
+# run again. If the workload gives an error, that result must stay in the report.
 # --- REGION: component
 component:
   - action: retry
-    description: "Put amisad-core in position for s006.mandate: restore, SSH, cluster live"
+    description: "Prepare amisad-core for s006.mandate."
     steps:
       - action: loadDiskSnapshot
         id: "amisad-core"
-        description: "Restore the deployed AmisAd cluster VM (per-scenario state reset)"
+        description: "Restore the amisad-core snapshot to set the initial state."
 
       - action: sshWaitReady
         timeoutSeconds: 300
-        description: "SSH up after the restore"
+        description: "Wait for SSH after the restore."
 
       - action: sshFetchAndExecute
         command: "/usr/local/lib/yuruna/fetch-and-execute.sh project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.ready.sh"
         timeoutSeconds: 900
-        description: "Bring the restored cluster to a known-live state (deployments restarted, every NodePort answering)"
+        description: "Restart the deployments. Make sure that each NodePort gives a response."
 
 # --- REGION: workload
 workload:
   - action: sshFetchAndExecute
     command: "/usr/local/lib/yuruna/fetch-and-execute.sh project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s006.mandate.sh"
     timeoutSeconds: 1800
-    description: "Run s006.mandate delegated-procurement flow (edge on amisad-edge-a), check every target verification point"
+    description: "Run s006.mandate for the mandate with the edge on amisad-edge-a. Examine each test result."
 
   - action: saveSystemDiagnostic
     id: "amisad.s006.mandate"
-    description: "Capture diagnostics after the s006.mandate run"
+    description: "After s006.mandate, save the diagnostics."

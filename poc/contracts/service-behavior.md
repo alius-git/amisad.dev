@@ -33,18 +33,22 @@ one busy with a slow database statement. The charts' liveness probe reads
 
 ## Ownership and retries
 
-- Connector catalog and inventory calls use the tenant attached to the authorized
-  credential. Catalog batches with a different tenant are rejected before forwarding.
-  Seller offer ownership cannot be changed by an upsert, including at the SQL boundary.
-  Seller inventory updates require `tenant` as well as `offer_id` and `stock`.
-  `delta_ts` is a nonnegative monotonic source version (omission means legacy version
-  zero). Older versions and equal-version/different-stock updates return 409
-  `inventory_conflict`; identical replays return 200. Connector forwarding preserves
-  the version. With `DATABASE_URL`, stock and version commit atomically in
-  `seller.inventory` and reload after restart. Apply the additive `db/schema.sql`
-  migration before restarting an existing seller deployment.
-  Seller's direct API remains an internal lab interface; this does not add authentication
-  to every internal service endpoint.
+- For the offer catalog and inventory, the connector uses the tenant from the grant.
+  If the tenant is different, the gateway rejects the offer catalog before it sends the offers.
+  An update cannot change the tenant of an offer. The same limit applies in SQL.
+  Only the lab uses the internal API for `seller-svc`.
+  Some internal endpoints do not use authentication.
+- For an inventory update, send `tenant`, `offer_id`, and `stock` to `seller-svc`.
+  The field `delta_ts` gives the **inventory source version** for the offer.
+  This number must be 0 or more. If the field is missing, the version is 0.
+  The connector sends this number without a change.
+- If the version and stock are the same, the service accepts the update again (HTTP 200).
+  If the version is less than the last version, the service rejects the update (HTTP 409, `inventory_conflict`).
+  If the stock changes without an increase in version, the service gives the same error.
+  The stock does not change after an error.
+- With `DATABASE_URL`, the service saves the stock and version together in `seller.inventory`.
+  After a restart, the service reads these 2 values from this table.
+  Before you restart `seller-svc` after an upgrade, run `db/schema.sql` to add the table.
 - An instruction replay with identical match ID, value, and splits returns 200;
   conflicting contents return 409. Order creation behaves the same way for the
   match ID, offer, tenant, need context, and appointment. A new write returns 201.
@@ -203,18 +207,26 @@ Running additional replicas outside these charts is unsupported. Container build
 copy the committed Cargo lock and use `--locked`; dependency changes must update
 that lock explicitly.
 
-With `DATABASE_URL`, resource-svc writes each allocation policy to
-`resource.allocation_policies` before applying it and reloads the policies on
-start, so a restart cannot let a restricted jurisdiction fall back to any
-region; a refused write answers 503 `store_unavailable` and changes nothing.
-Edge registrations stay in memory. A registration may carry `lease_secs`, an
-integer from 1 to 3600 (anything else answers 400 `invalid_request`): the edge
-lapses unless it registers again within that time, a lapsed edge gets no
-placement, and `GET /v1/edges` reports `lease_remaining_secs`, 0 once lapsed. A
-registration without a lease never lapses; the scenario scripts and demos
-register that way. slice-runtime registers itself under a 30-second lease,
-renewed every 10 seconds, only when started with `ADVERTISE_URL`, `REGION` and
-`RESOURCE_URL`; no lab script sets `ADVERTISE_URL`.
+If you set `DATABASE_URL`, `resource-svc` saves each allocation policy in
+`resource.allocation_policies` before it uses the policy.
+At startup, the service reads the policies again.
+Thus, a restart does not remove the limits on regions for a jurisdiction.
+If the database write fails, the service returns HTTP 503
+(`store_unavailable`). It does not change the policy in memory.
+
+The service keeps edge registrations in memory.
+For a lease, set `lease_secs` to an integer from 1 to 3600.
+For other values, the service returns HTTP 400 (`invalid_request`).
+Before the lease ends, the edge must register again to keep its registration.
+After the lease ends, the service does not select that edge.
+The response to `GET /v1/edges` gives 0 for `lease_remaining_secs` for that lease.
+
+Without a lease, the registration has no time limit.
+The scenario scripts and demonstrations use this type of registration.
+If `ADVERTISE_URL`, `REGION` and `RESOURCE_URL` have values at startup,
+`slice-runtime` registers the edge for 30 seconds.
+It renews the lease each 10 seconds.
+The lab scripts do not set `ADVERTISE_URL`.
 
 The Flutter buyer imposes a 20-second total HTTP deadline including response body
 reads. It closes the transport on timeout, ignores responses from earlier actions,

@@ -1,33 +1,34 @@
 # AmisAd POC -- running the demo by hand
 
-How to get the deployed AmisAd topology ("prebuild", via the Yuruna framework)
-and then drive the demo manually. Full test automation lives in
-[test.md](test.md); the browser-driven 30-minute walkthroughs live in
-[demo/README.md](demo/README.md).
+This procedure uses the lab that the Yuruna framework prepares.
+The [test guide](test.md) gives the automatic tests.
+The time for each [browser demonstration](demo/README.md) is 30 minutes.
 
 ## Prebuild
 
-With the [one-time setup](test.md#one-time-setup) done, run the automation once
-from `pwsh` (**elevated** on a Hyper-V host -- see [test.md](test.md#run)):
+**CAUTION** If you must keep a VM with one of these prefixes, do not run this command.
+The command removes VMs with names that start with `amisad-`, `amisad.` or `test-`.
+It also removes their files.
+
+1. Do the [initial setup](test.md#one-time-setup).
+2. On a Hyper-V host, start PowerShell with [administrator permissions](test.md#run).
+3. From the repository root, run this command.
 
 ```powershell
 pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -SkipPreCycleConfigCheck
 ```
 
-A green run leaves the demo environment **live**: `amisad-core` (the ten
-services, NodePorts exposed) and both edge VMs (`amisad-edge-a`/`-b`,
-running `slice-runtime` with their region identity from the last scenario).
-`amisad-build` is kept on disk stopped.
+If the run ends without an error, `amisad-core` runs 10 services on NodePorts.
+The edge VMs `amisad-edge-a` and `amisad-edge-b` run `slice-runtime`.
+The build VM (`amisad-build`) stops. Its files stay on disk.
 
-Console logins on `amisad-core` ([usernames.md](usernames.md)):
-- **demo personas** (non-admin): `maya`, `elena`, `tom`, `priya`, `marcel`, `kai`, `pat`, `alex`, `sam`, `dana`, `ingrid`
-- **administrator**: `amisad-core-admin`
+The [user guide](usernames.md) gives the accounts for `amisad-core`.
+The administrator is `amisad-core-admin`.
+The demonstration accounts are `maya`, `elena`, `tom`, `priya`, `marcel`, `kai`, `pat`, `alex`, `sam`, `dana` and `ingrid`.
+The host vault (`<yuruna-root>/vault/current/vault.yml`) contains the passwords.
 
-Passwords are in the host vault,
-`<yuruna-root>/vault/current/vault.yml`.
-
-The last scenario's state is still live after a run -- you can inspect it, or
-re-arm below for a fresh walkthrough.
+The lab keeps the state from the last scenario.
+You can examine that state or prepare the lab for a new demonstration.
 
 ## Driving the demo
 
@@ -215,9 +216,18 @@ target/release/buyer-client delegate-need pat dresses 20000          # out of sc
 target/release/buyer-client revoke-mandate pat                       # revoke -> workspace clears, next attempt fails
 ```
 
-**s007.inventory** -- Alex (integration partner) connects Elena's ERP;
-inventory truth governs matching, the ERP order replica tracks order state, and the
-credential scope is a hard ceiling:
+**s007.inventory**
+
+Alex connects the ERP system for Elena.
+The connector sends the offer catalog and stock.
+The stock for the lamp decreases to 0, and the match environment selects the clock.
+The gateway keeps a copy of the order state for the ERP system.
+The grant limits access to the offer catalog, inventory and orders.
+
+The inventory source version (`delta_ts`) identifies the version for one offer.
+This example uses `date +%s` for the version.
+The seller service accepts the same version again only if the stock is the same.
+It rejects a previous version.
 
 ```bash
 curl -sf -X POST http://$NODE_IP:30088/v1/partners -d '{"name":"alex-erp"}'    # sandbox only; capture <partner_id>
@@ -279,9 +289,16 @@ curl -s -X POST http://$NODE_IP:30089/v1/certify/tamper --data-binary @tampered.
 curl -s http://$NODE_IP:30089/v1/access-log                          # all GET: read-only, no personal data
 ```
 
-**Mobile (manual demo):** build and side-load the buyer app against the VM's
-LAN address, state a need on the needs screen, and refresh its status while
-advancing the order as above:
+**Android buyer app**
+
+Use test data only.
+The app sends the request and budget to the coordinator.
+The URLs in these commands use HTTP without encryption.
+
+1. For the first build, use the [instructions for the Android app](components/apps/buyer-flutter/README.md) to prepare the Android files.
+2. In the commands that follow, replace `<vm-ip>` with the LAN address of `amisad-core`.
+3. From `poc/`, build the app for this address.
+4. Install the APK on the test device.
 
 ```bash
 cd components/apps/buyer-flutter
@@ -290,6 +307,12 @@ flutter build apk --debug \
   --dart-define=IDENTITY_URL=http://<vm-ip>:30084
 adb install build/app/outputs/flutter-apk/app-debug.apk
 ```
+
+5. In **What do you need?**, enter the request.
+6. In **Buyer budget**, enter the amount in dollars.
+7. Select **Submit**.
+8. For a match, change the order state as in `s001.fulfillment`.
+9. Select **Refresh status** to see the order status.
 
 ---
 

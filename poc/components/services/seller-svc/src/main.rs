@@ -428,8 +428,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 ]),
             )
         }
-        // s007.inventory: an external inventory delta sets an offer's stock;
-        // 0 removes it from the matchable catalog within the sync window.
+        // If the stock is 0, this offer cannot be a match.
+        // For the same inventory source version (delta_ts), the stock must agree.
         ("POST", "/v1/offers/inventory") => {
             let body = match json::parse(&req.body) {
                 Ok(b) => b,

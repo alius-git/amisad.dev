@@ -283,7 +283,7 @@ async function boot() {
   }
   sel.onchange = () => selectPersona(sel.value);
   $("#reset-state").onclick = () => {
-    if (!confirm("Forget captured IDs and check-marks? (The lab itself is untouched.)")) return;
+    if (!confirm("This reset clears the saved IDs and check marks in this browser. It does not change the lab records.")) return;
     for (const k of Object.keys(state)) delete state[k];
     for (const k of Object.keys(done)) delete done[k];
     save();

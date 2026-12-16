@@ -2,16 +2,19 @@
 
 # Android buyer app (AmisAd POC)
 
-Flutter app, Android-first (side-loaded onto test devices). Source of truth is
-`pubspec.yaml`, `lib/`, and `assets/`; the `android/` platform scaffolding is
-hydrated by `build.sh` (`flutter create --platforms=android .`) on first build
-and is intentionally not checked in.
+The Flutter app runs on Android test devices.
+The app sends your request and budget to the AmisAd coordinator in a JSON string.
+The app does not encrypt this string.
+The default URLs use HTTP. Use test data only.
 
-Build: `bazel run //components/apps/buyer-flutter:build` (or `./build.sh`).
-Output: `build/app/outputs/flutter-apk/app-debug.apk`, side-loadable via
-`adb install`.
+The source files are in `pubspec.yaml`, `lib/`, and `assets/`.
+The icon in `assets/` is a copy from `components/art/`.
+On the first build, `build.sh` runs `flutter create --platforms=android --project-name amisad_buyer .`.
+This command creates the `android/` directory. Git ignores this directory.
 
-Brand assets come from `components/art/` (icon copied into `assets/`).
+1. From `poc/`, run `bazel run //components/apps/buyer-flutter:build`.
+   Or, from the application directory, run `./build.sh`.
+2. From the application directory, run `adb install build/app/outputs/flutter-apk/app-debug.apk`.
 
 ---
 

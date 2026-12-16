@@ -4,7 +4,7 @@
 openapi: 3.0.3
 info:
   title: connect-svc
-  description: "Supply-side integration gateway: partner registration+certification, scoped credentials, catalog/inventory sync, order-event mirroring with idempotent replay, scope-refusal audit, and revocation (s007.inventory surface)"
+  description: "The gateway registers partners and certifies connectors. It limits access to the offer catalog, inventory and orders. It records refusals. A seller can revoke access. The gateway keeps one record of each order event for the ERP system (s007.inventory)."
   version: 0.1.0
 paths:
   /health:
@@ -58,7 +58,7 @@ paths:
         "404": { description: "unknown partner" }
   /v1/grants:
     post:
-      summary: "Seller grants scoped access; credential capped to the granted scopes (body: tenant, partner_id, scopes[])"
+      summary: "Set access for one tenant and partner. Supply tenant, partner_id and scopes[]."
       requestBody:
         required: true
         content:
@@ -69,7 +69,7 @@ paths:
         "403": { description: "partner not certified" }
   /v1/grants/revoke:
     post:
-      summary: "Revoke a grant; the credential dies immediately (body: credential)"
+      summary: "Revoke a grant with the credential field. Access stops immediately."
       requestBody:
         required: true
         content:
@@ -79,7 +79,7 @@ paths:
         "200": { description: "revoked" }
   /v1/sync/catalog:
     post:
-      summary: "Sync the ERP catalog into the tenant (scope catalog; body: credential, offers[])"
+      summary: "Send the offer catalog from the ERP system. Use the catalog scope with credential and offers[]."
       requestBody:
         required: true
         content:
@@ -88,24 +88,24 @@ paths:
       responses:
         "200": { description: "synced" }
         "401": { description: "invalid/revoked" }
-        "403": { description: "Outside credential scope or tenant; no cross-tenant mutation" }
+        "403": { description: "The scope or tenant is incorrect. Other tenants keep their data." }
   /v1/sync/inventory:
     post:
-      summary: "Apply an inventory delta (scope inventory; body: credential, offer_id, stock, delta_ts)"
+      summary: "Set the stock for an offer. Use the inventory scope with credential, offer_id, stock and optional delta_ts."
       requestBody:
         required: true
         content:
           application/json:
             schema: { type: object }
-      description: "delta_ts is a nonnegative monotonic source version (default 0). Identical replay is accepted; stale or equal-version conflicting stock is rejected."
+      description: "The field delta_ts gives the inventory source version for this offer. The minimum and default are 0. The service accepts the same version again only if the stock is the same. It rejects previous versions."
       responses:
-        "409": { description: "inventory_conflict; current stock is preserved" }
+        "409": { description: "The service gives the error inventory_conflict and keeps the stock unchanged." }
         "200": { description: "offer_id, stock" }
         "401": { description: "invalid/revoked" }
-        "403": { description: "Outside credential scope or tenant; no cross-tenant mutation" }
+        "403": { description: "The scope or tenant is incorrect. Other tenants keep their data." }
   /v1/orders/events:
     post:
-      summary: "Order-lifecycle event from seller-svc; mirror to the ERP idempotently (body: match_id, tenant, state)"
+      summary: "Record each order event from seller-svc one time for the ERP system. Supply match_id, tenant and state."
       requestBody:
         required: true
         content:
@@ -115,7 +115,7 @@ paths:
         "200": { description: "mirrored, duplicate" }
   /v1/webhooks/replay:
     post:
-      summary: "Replay a delivery; no duplicate effect (body: match_id, state)"
+      summary: "Send a delivery again with match_id and state. The service ignores a duplicate."
       requestBody:
         required: true
         content:
@@ -125,7 +125,7 @@ paths:
         "200": { description: "duplicate" }
   /v1/query:
     post:
-      summary: "Scoped query; granted scope returns ok, else refused+logged (body: credential, resource)"
+      summary: "Send a query with credential and resource. If the grant does not include the request, the gateway records and rejects it."
       requestBody:
         required: true
         content:
@@ -135,4 +135,6 @@ paths:
         "200": { description: "ok" }
         "401": { description: "invalid/revoked" }
         "403": { description: "out of scope, logged" }
-  # GET /v1/deltas -> inventory deltas; GET /v1/audit -> refused calls; GET /v1/erp/orders/{match_id} -> ERP order replica state
+  # GET /v1/deltas gives the inventory updates.
+  # GET /v1/audit gives the requests that the gateway rejected.
+  # GET /v1/erp/orders/{match_id} gives the order state in the ERP system.

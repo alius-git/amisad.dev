@@ -1,22 +1,20 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 42b99bce-3cb7-4303-b6d5-2d5e0ad5c7b8
-// Android buyer app - s001.fulfillment manual demo.
-// The needs-list screen drives the same APIs as the buyer CLI:
-// obtain a token, submit the need as an opaque envelope, show the match, and
-// follow the pseudonymous order status. UI automation is out of scope; the
-// automated sequence uses buyer-client instead.
+// The Android app and the buyer CLI use the same API.
+// For the automated tests, Yuruna uses the CLI.
 
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const amisadNavy = Color(0xFF2B3A67);
 const amisadTerracotta = Color(0xFFE2725B);
 
-// 10.0.2.2 is the Android emulator's alias for the host machine; the ports
-// are the NodePorts the scenario deploy exposes. Override at build time:
+// The Android emulator uses 10.0.2.2 for the host.
+// The ports are the NodePorts for the test services.
+// To use a different address, set the URL at build time.
 //   flutter build apk --dart-define=COORDINATOR_URL=http://<vm-ip>:30080 ...
 const coordinatorUrl =
     String.fromEnvironment('COORDINATOR_URL', defaultValue: 'http://10.0.2.2:30080');
@@ -46,7 +44,7 @@ Future<Map<String, dynamic>> requestJson(String url,
       return jsonDecode(text) as Map<String, dynamic>;
     })().timeout(timeout);
   } finally {
-    // Also abort the transport when the total deadline expires mid-body.
+    // The time limit also applies while the client reads the response body.
     client.close(force: true);
   }
 }
@@ -130,7 +128,7 @@ class _NeedsScreenState extends State<NeedsScreen> {
       final result = await widget.post('$coordinatorUrl/v1/needs', {
         'token': tokenReply['token'],
         'jurisdiction': 'region-a',
-        // Opaque envelope: only the match environment opens it.
+        // The coordinator does not parse this JSON string. It sends the string to the match environment.
         'envelope': jsonEncode(need),
       });
       if (!mounted || generation != _generation) return;
@@ -178,7 +176,7 @@ class _NeedsScreenState extends State<NeedsScreen> {
               const SizedBox(width: 12),
               const Expanded(
                 child: Text(
-                  'Say what you need once, in private. Nothing about you leaves this device.',
+                  'This app sends your request and budget to AmisAd. Use test data only.',
                   style: TextStyle(color: amisadNavy),
                 ),
               ),
@@ -207,7 +205,7 @@ class _NeedsScreenState extends State<NeedsScreen> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: amisadTerracotta),
             onPressed: _busy ? null : _submit,
-            child: Text(_busy ? 'Matching privately...' : 'Submit'),
+            child: Text(_busy ? 'Wait for a match...' : 'Submit'),
           ),
           if (_error != null) ...[
             const SizedBox(height: 12),

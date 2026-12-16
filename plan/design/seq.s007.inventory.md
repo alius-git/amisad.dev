@@ -23,11 +23,12 @@ sequenceDiagram
     Note over ConnectSvc,Priya: Promotion beyond sandbox belongs to Priya's participant registry - not built in the POC, so sandbox and certification are tracked in connect-svc
     Elena->>ConnectSvc: Grant scoped access - catalog, inventory, orders
     ConnectSvc-->>ERP: Credential capped to exactly that scope
-    ERP->>ConnectSvc: Sync catalog into Elena's tenant
+    ERP->>ConnectSvc: Send the offer catalog to the tenant for Elena
     ConnectSvc->>SellerSvc: Offers for the credential tenant - existing ownership must match
     Note over ERP: Counter sale in the shop - last unit of the item sells externally
     ERP->>ConnectSvc: Inventory delta
-    ConnectSvc->>SellerSvc: Authorized tenant, stock zero, and delta_ts - seller checks ownership and version before durable mutation
+    ConnectSvc->>SellerSvc: Tenant from the grant, stock of 0 and inventory source version (delta_ts)
+    Note over SellerSvc: Before a change, examine the owner and version. Accept the same version only for the same stock.
     Coordinator->>SellerSvc: Fetch offers for the seeded buyer need
     SellerSvc-->>Coordinator: Only the in-stock alternative, though the zeroed item was cheaper
     Coordinator->>SellerSvc: Committed order for the in-stock match

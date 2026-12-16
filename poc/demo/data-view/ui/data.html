@@ -134,24 +134,21 @@
   <main>
     <div class="strip">
       <div class="sc" id="sc-subject">
-        <h3>The buyer on the wire</h3>
+        <h3>Buyer pseudonym</h3>
         <div class="big" id="subject-hash">...</div>
-        <div class="cap">sha256("maya|person|subject")[:16] -- the coordinator, the ledger and every
-          box below know her only as this.</div>
+        <div class="cap">The consent ledger uses this value for Maya. The first 16 characters of the hash give the pseudonym.</div>
       </div>
       <div class="sc green" id="sc-identity">
-        <h3>Her identity, anywhere</h3>
+        <h3>Identity counter</h3>
         <div class="big" id="identity-count">0 hits</div>
         <div class="sub" id="identity-sub">0 responses scanned</div>
-        <div class="cap">Every lab response is scanned for her login and for personal-data fields.
-          Seller tenant and creator credits are public catalog data, not buyer data.</div>
+        <div class="cap">This page counts responses from the lab that include the login for Maya or Pat, or specified fields for personal data.</div>
       </div>
       <div class="sc" id="sc-context">
-        <h3>What she chose to share</h3>
+        <h3>Context counter</h3>
         <div class="big" id="context-count">0 places</div>
-        <div class="sub" id="context-sub">her one-line context</div>
-        <div class="cap">The context summary she wrote does travel -- to the seller's order and the
-          egress log. That half of the envelope is hers to share; her name is not in it.</div>
+        <div class="sub" id="context-sub">Context from Maya</div>
+        <div class="cap">This page looks for words from the context that Maya supplies. The order and the egress log include this context.</div>
       </div>
     </div>
 
