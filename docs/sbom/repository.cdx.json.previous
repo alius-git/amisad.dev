@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:cab827a4-5a05-543b-80ce-b829a67b2df9",
+  "serialNumber": "urn:uuid:c46e39a0-d33b-53f4-bbf9-4347b7d8ab13",
   "version": 1,
   "metadata": {
     "component": {
@@ -11,7 +11,7 @@
       "properties": [
         {
           "name": "yuruna:source-inputs-sha256",
-          "value": "669276fc5ea1b5f07e7017f8409d07f8be51cf3be72ca37c5d3b9181f3770855"
+          "value": "8f9b4d4db1374f69df97cc948647ba5ee8d62f5983eb0ff473007a48cb906b29"
         },
         {
           "name": "yuruna:inventory-kind",
@@ -1832,7 +1832,7 @@
       "properties": [
         {
           "name": "yuruna:declaration",
-          "value": "{\"completeness\": \"unresolved\", \"ecosystem\": \"flutter-sdk\", \"evidence\": [{\"detail\": \"Declared dependency\", \"line\": 17, \"path\": \"poc/components/apps/buyer-flutter/pubspec.yaml\"}], \"notes\": [\"Declared Dart constraint: SDK flutter.\", \"No tracked pub lockfile was resolved.\"], \"scope\": \"test\"}"
+          "value": "{\"completeness\": \"unresolved\", \"ecosystem\": \"flutter-sdk\", \"evidence\": [{\"detail\": \"Declared dependency\", \"line\": 18, \"path\": \"poc/components/apps/buyer-flutter/pubspec.yaml\"}], \"notes\": [\"Declared Dart constraint: SDK flutter.\", \"No tracked pub lockfile was resolved.\"], \"scope\": \"test\"}"
         }
       ]
     },
@@ -3830,7 +3830,18 @@
       "properties": [
         {
           "name": "yuruna:declaration",
-          "value": "{\"completeness\": \"unresolved\", \"ecosystem\": \"pub\", \"evidence\": [{\"detail\": \"Declared dependency\", \"line\": 19, \"path\": \"poc/components/apps/buyer-flutter/pubspec.yaml\"}], \"notes\": [\"Declared Dart constraint: ^6.0.0.\", \"No tracked pub lockfile was resolved.\"], \"scope\": \"test\", \"versionConstraint\": \"^6.0.0\"}"
+          "value": "{\"completeness\": \"unresolved\", \"ecosystem\": \"pub\", \"evidence\": [{\"detail\": \"Declared dependency\", \"line\": 20, \"path\": \"poc/components/apps/buyer-flutter/pubspec.yaml\"}], \"notes\": [\"Declared Dart constraint: ^6.0.0.\", \"No tracked pub lockfile was resolved.\"], \"scope\": \"test\", \"versionConstraint\": \"^6.0.0\"}"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "component-9d6fc4bf88739a2ee6a1",
+      "name": "material_ui",
+      "properties": [
+        {
+          "name": "yuruna:declaration",
+          "value": "{\"completeness\": \"unresolved\", \"ecosystem\": \"pub\", \"evidence\": [{\"detail\": \"Declared dependency\", \"line\": 15, \"path\": \"poc/components/apps/buyer-flutter/pubspec.yaml\"}], \"notes\": [\"Declared Dart constraint: ^1.1.0.\", \"No tracked pub lockfile was resolved.\"], \"scope\": \"runtime\", \"versionConstraint\": \"^1.1.0\"}"
         }
       ]
     },
@@ -3985,6 +3996,7 @@
         "component-97041d09cf5f0ef0d825",
         "component-97c0013c7f80dd934325",
         "component-9a80b5573e82d7ca0b45",
+        "component-9d6fc4bf88739a2ee6a1",
         "component-9e01adac92e1d6f47da8",
         "component-a079f6bcf24ee4687846",
         "component-a68ac7c18b30cb6e67fe",
@@ -5107,6 +5119,7 @@
     {
       "ref": "component-ba46c8f92f85702f810e",
       "dependsOn": [
+        "component-9d6fc4bf88739a2ee6a1",
         "component-d0cdcd40646345021d5c",
         "component-d5062ca320f644722703",
         "component-f2f86d61567c5542f0f4"

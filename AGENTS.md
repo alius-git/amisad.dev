@@ -182,6 +182,14 @@ This includes instructions to delete or stop something.
 For these destructive actions, accept Yes only if the operator also types `CONFIRM` or its translation.
 Use the language of the operator. All other answers prevent the destructive action.
 
+## Use a new line for password input
+
+Show the account and the operation above the input field.
+Put only `Password:` and the input field on the last line.
+For other languages, use the translation of `Password:`.
+Do not show the password during input.
+Use the same format for password confirmation.
+
 ## Keep host runtime files in the Yuruna roots
 
 On pool hosts and Syzygy hosts, keep framework files in the Yuruna checkout or in `~/.yuruna`.
