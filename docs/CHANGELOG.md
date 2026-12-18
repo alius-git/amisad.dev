@@ -3,7 +3,7 @@
 The Yuruna framework deploys the AmisAd demonstration and proof of concept as a project.
 The version for each entry identifies the applicable Yuruna release for the tests.
 AmisAd does not have a different release sequence.
-See [yuruna/CHANGELOG.md](https://github.com/alissonsol/yuruna/blob/main/CHANGELOG.md) for changes to the framework.
+See [yuruna/docs/CHANGELOG.md](https://github.com/alissonsol/yuruna/blob/main/docs/CHANGELOG.md) for changes to the framework.
 
 ## 2026.12.18
 
