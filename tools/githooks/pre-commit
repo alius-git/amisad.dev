@@ -11,7 +11,7 @@ framework=${YURUNA_FRAMEWORK_ROOT:-$repo_root/../yuruna}
 # framework checkout beside this repository, or where YURUNA_FRAMEWORK_ROOT
 # points; without that checkout or pwsh the check is skipped with a warning.
 run_metadata_gate() {
-    metadata_gate="$framework/tools/Test-SourceMetadata.ps1"
+    metadata_gate="$framework/framework/tools/Test-SourceMetadata.ps1"
     if [ ! -f "$metadata_gate" ] || ! command -v pwsh >/dev/null 2>&1; then
         echo 'pre-commit: WARNING: the source-metadata check did not run; it needs pwsh and the framework checkout beside this repository (or YURUNA_FRAMEWORK_ROOT).' >&2
         return 0
@@ -19,7 +19,7 @@ run_metadata_gate() {
     if ! NO_COLOR=1 pwsh -NoProfile -ExecutionPolicy Bypass -File "$metadata_gate" -Staged -Quiet -Root "$repo_root" >&2; then
         echo 'pre-commit: the source-metadata gate failed (see above); the commit is blocked.' >&2
         echo "  Add the lines it shows, or declare a generated or vendored path in the framework's" >&2
-        echo '  tools/source-metadata.exemptions.json. git commit --no-verify skips the check (discouraged).' >&2
+        echo '  framework/tools/source-metadata.exemptions.json. git commit --no-verify skips the check (discouraged).' >&2
         return 1
     fi
 }

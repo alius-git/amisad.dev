@@ -24,7 +24,7 @@
 .DESCRIPTION
     See https://yuruna.link/42010605-00b0.
 .PARAMETER YurunaRoot
-    Path to the Yuruna framework checkout that holds test/. Optional.
+    Path to the Yuruna checkout that contains operate/. Optional.
     The runner exports YURUNA_ROOT for in-cycle discovery. See
     Resolve-YurunaRoot for the rest of the discovery order.
 .EXAMPLE
@@ -64,7 +64,7 @@ $LabVMPrefix = 'amisad-'
 # --- REGION: Refuse concurrent runner
 # See https://yuruna.link/42010605-00af
 if (-not $env:YURUNA_CYCLE_CONTEXT) {
-    $runnerPidFile = Join-Path $YurunaRoot 'test/status/runtime/runner.pid'
+    $runnerPidFile = Join-Path $YurunaRoot 'data/runtime/runner.pid'
     if (Test-Path -LiteralPath $runnerPidFile) {
         $runnerPid = 0
         try { $runnerPid = [int]((Get-Content -LiteralPath $runnerPidFile -Raw).Trim()) } catch { $runnerPid = 0 }
@@ -82,7 +82,7 @@ Stop-LabConsole -HostPlatform $HostPlatform
 # this is the whole teardown. Its non-zero exit means a VM survived; that
 # is propagated rather than swallowed, because the next stage would then be
 # building on top of a stale VM whose disk no longer matches its definition.
-$sweepScript = Join-Path $YurunaRoot 'test/Remove-TestVM.ps1'
+$sweepScript = Join-Path $YurunaRoot 'operate/Remove-TestVM.ps1'
 if (-not (Test-Path -LiteralPath $sweepScript)) {
     throw "Remove-TestVM.ps1 not found at '$sweepScript' (set -YurunaRoot)."
 }

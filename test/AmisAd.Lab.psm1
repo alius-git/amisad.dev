@@ -485,7 +485,7 @@ function Write-AmisAdLabFailure {
         # Host actions run in a child process, so the parent's loaded builders
         # are not inherited even though its log directory is.
         foreach ($moduleName in 'Test.SequenceFailureState.psm1', 'Test.StateFile.psm1', 'Test.InnerRunner.psm1') {
-            Import-Module (Join-Path $YurunaRoot "test/modules/$moduleName") -Global -DisableNameChecking -ErrorAction Stop
+            Import-Module (Join-Path $YurunaRoot "framework/runner/modules/$moduleName") -Global -DisableNameChecking -ErrorAction Stop
         }
         $rows = @($DependencyFailures)
         if ($StartupFailure.Count) {
@@ -884,7 +884,7 @@ function Sync-AmisAdDemoKey {
 
     if (-not $InvokeGuest) {
         if (-not (Get-Command Invoke-GuestSsh -ErrorAction SilentlyContinue)) {
-            Import-Module (Join-Path $YurunaRoot 'test/modules/Test.Ssh.psm1') -Global -DisableNameChecking -Verbose:$false
+            Import-Module (Join-Path $YurunaRoot 'framework/runner/modules/Test.Ssh.psm1') -Global -DisableNameChecking -Verbose:$false
         }
         $InvokeGuest = {
             param([string]$VMName, [string]$User, [string]$Command, [int]$TimeoutSeconds, [string]$Address)

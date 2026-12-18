@@ -138,7 +138,7 @@ if ! command -v bazel >/dev/null 2>&1; then
     esac
     BAZELISK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/amisad-bazelisk.XXXXXX")
     # A GitHub release fetch gets the retry library's release window: 30 minutes
-    # with each backoff capped at two minutes (automation/yuruna-retry.sh,
+    # with each backoff capped at two minutes (framework/automation/yuruna-retry.sh,
     # _yuruna_retry_release_bounds), so a release outage is waited out.
     YURUNA_RETRY_WINDOW_SECONDS="${YURUNA_RETRY_WINDOW_SECONDS:-1800}" \
     YURUNA_RETRY_MAX_DELAY_SECONDS="${YURUNA_RETRY_MAX_DELAY_SECONDS:-120}" \

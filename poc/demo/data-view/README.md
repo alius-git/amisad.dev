@@ -25,7 +25,7 @@ the swimlane diagram will show only half the story.
 - A Yuruna checkout directory -- the persona passwords are read from its authentication
   vault, and VM power state and IPs come from its host driver. It is discovered
   automatically (`-YurunaRoot` -> `YURUNA_ROOT` -> `YURUNA_CONFIG_PATH` -> the
-  `<root>/project` clone layout -> `~/git/yuruna`, where the bootstrap
+  `<root>/data/work/project` clone layout -> `~/git/yuruna`, where the bootstrap
   installers clone on every platform); pass `-YurunaRoot` for anything else.
   Without it the windows, the
   proxy and the slides all still work; only the passwords and the VM power states

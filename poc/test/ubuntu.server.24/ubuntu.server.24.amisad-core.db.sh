@@ -113,7 +113,7 @@ amisad_verify_download() {
 AMISAD_WORK=$(mktemp -d "${TMPDIR:-/tmp}/amisad-fetch.XXXXXX")
 trap 'rm -rf -- "$AMISAD_WORK"' EXIT
 SCHEMA="$AMISAD_WORK/amisad-schema.sql"
-amisad_host_fetch "$SCHEMA" "yuruna-repo/project/poc/db/schema.sql?nocache=${RANDOM}"
+amisad_host_fetch "$SCHEMA" "yuruna-repo/data/work/project/poc/db/schema.sql?nocache=${RANDOM}"
 amisad_verify_download "$SCHEMA" "${AMISAD_SCHEMA_SHA256:-}" \
     "the database schema (poc/db/schema.sql)" AMISAD_SCHEMA_SHA256 || exit 7
 

@@ -18,7 +18,7 @@
 .DESCRIPTION
     See https://yuruna.link/42010605-00b7.
 .PARAMETER YurunaRoot
-    Yuruna framework checkout that holds test/Debug-TestSequence.ps1. Optional
+    Yuruna framework checkout that holds operate/Debug-TestSequence.ps1. Optional
     -- see Resolve-YurunaRoot for the discovery order.
 .PARAMETER LogDir
     Per-stage Debug-TestSequence logs. Default: <temp>/amisad-tests.
@@ -57,7 +57,7 @@ Write-Information "Test driver on '$HostPlatform' (framework: $YurunaRoot)."
 # names the computer but not the fix.
 if (-not (Test-HostRequirement -HostPlatform $HostPlatform)) { exit 1 }
 
-$sequenceScript = Join-Path $YurunaRoot 'test/Debug-TestSequence.ps1'
+$sequenceScript = Join-Path $YurunaRoot 'operate/Debug-TestSequence.ps1'
 if (-not (Test-Path -LiteralPath $sequenceScript)) { Write-Error "Debug-TestSequence.ps1 not found at $sequenceScript"; exit 1 }
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $stageContext = @{ HostPlatform = $HostPlatform; SequenceScript = $sequenceScript; LogDir = $LogDir }
@@ -81,14 +81,14 @@ $Scenarios = @(
 # YURUNA_VIRTUAL_DISPLAY is truthy - see poc/test.md). The host platform is the
 # DETECTED one -- hard-coding Hyper-V would leave KVM/UTM (headless servers, the
 # likeliest to need it) without the virtual display.
-Import-Module (Join-Path $YurunaRoot 'test/modules/Test.HostCondition.psm1') -Force -DisableNameChecking -ErrorAction SilentlyContinue
+Import-Module (Join-Path $YurunaRoot 'framework/runner/modules/Test.HostCondition.psm1') -Force -DisableNameChecking -ErrorAction SilentlyContinue
 if (Get-Command Initialize-HostDisplay -ErrorAction SilentlyContinue) {
     Initialize-HostDisplay -HostPlatform $HostPlatform
 }
 
 # --- REGION: Refuse concurrent runner
 # Refuse to sweep VMs out from under an active Yuruna test runner.
-$runnerPidFile = Join-Path $YurunaRoot 'test/status/runtime/runner.pid'
+$runnerPidFile = Join-Path $YurunaRoot 'data/runtime/runner.pid'
 if (Test-Path -LiteralPath $runnerPidFile) {
     $runnerPid = 0
     try { $runnerPid = [int]((Get-Content -LiteralPath $runnerPidFile -Raw).Trim()) } catch { $runnerPid = 0 }
@@ -101,7 +101,7 @@ if (Test-Path -LiteralPath $runnerPidFile) {
 # --- REGION: Clean start
 # See https://yuruna.link/42010605-00b6
 Stop-LabConsole -HostPlatform $HostPlatform
-$sweepScript = Join-Path $YurunaRoot 'test/Remove-TestVM.ps1'
+$sweepScript = Join-Path $YurunaRoot 'operate/Remove-TestVM.ps1'
 if (-not (Test-Path -LiteralPath $sweepScript)) {
     Write-Error "Remove-TestVM.ps1 not found at '$sweepScript' (set -YurunaRoot)."
     exit 1
@@ -176,7 +176,7 @@ Write-Information "Starting amisad-edge-a + amisad-edge-b."
 # The log-upload sink writes under YURUNA_LOG_DIR when overridden; resolve the
 # same way the server does, and anchor freshness to THIS start (a stale file
 # from a prior run/boot must not count).
-$logRoot = if ($env:YURUNA_LOG_DIR) { $env:YURUNA_LOG_DIR } else { Join-Path $YurunaRoot 'test/status/log' }
+$logRoot = if ($env:YURUNA_LOG_DIR) { $env:YURUNA_LOG_DIR } else { Join-Path $YurunaRoot 'data/log' }
 $edges = 'amisad-edge-a', 'amisad-edge-b'
 # Start both first (they boot in parallel), then wait on both IP address files -
 # a serial start would add a full edge boot to the stage for nothing.

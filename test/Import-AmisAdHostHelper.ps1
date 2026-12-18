@@ -44,18 +44,18 @@ function Resolve-YurunaRoot {
     if (-not [string]::IsNullOrWhiteSpace($Explicit))           { [void]$candidates.Add($Explicit) }
     if (-not [string]::IsNullOrWhiteSpace($env:YURUNA_ROOT))    { [void]$candidates.Add($env:YURUNA_ROOT) }
     if (-not [string]::IsNullOrWhiteSpace($env:YURUNA_CONFIG_PATH)) {
-        $testDir = Split-Path -Parent $env:YURUNA_CONFIG_PATH
-        if ($testDir) { [void]$candidates.Add((Split-Path -Parent $testDir)) }
+        $currentDir = Split-Path -Parent $env:YURUNA_CONFIG_PATH
+        if ($currentDir) { [void]$candidates.Add((Join-Path $currentDir '../..')) }
     }
-    [void]$candidates.Add((Join-Path -Path $PSScriptRoot -ChildPath '..' -AdditionalChildPath '..'))
+    [void]$candidates.Add((Join-Path $PSScriptRoot '../../../..'))
     [void]$candidates.Add((Join-Path -Path $HOME -ChildPath 'git' -AdditionalChildPath 'yuruna'))
 
     foreach ($candidate in $candidates) {
         if ([string]::IsNullOrWhiteSpace($candidate)) { continue }
         # Join-Path with forward slashes resolves on every platform; a literal
-        # 'test\modules\...' would be one filename containing backslashes on
+        # 'framework\runner\modules\...' would be one filename containing backslashes on
         # Linux/macOS and silently never match.
-        $marker = Join-Path $candidate 'test/modules/Test.HostContract.psm1'
+        $marker = Join-Path $candidate 'framework/runner/modules/Test.HostContract.psm1'
         if (Test-Path -LiteralPath $marker) {
             return (Resolve-Path -LiteralPath $candidate).Path
         }
@@ -83,7 +83,7 @@ function Initialize-AmisAdHost {
     [OutputType([string])]
     param([Parameter(Mandatory)][string]$YurunaRoot)
 
-    Import-Module (Join-Path $YurunaRoot 'test/modules/Test.HostContract.psm1') -Global -Force -DisableNameChecking
+    Import-Module (Join-Path $YurunaRoot 'framework/runner/modules/Test.HostContract.psm1') -Global -Force -DisableNameChecking
     $hostPlatform = Get-HostPlatform
     if (-not $hostPlatform) { throw "Could not detect a supported host platform." }
     $null = Initialize-YurunaHost -RepoRoot $YurunaRoot -HostPlatform $hostPlatform

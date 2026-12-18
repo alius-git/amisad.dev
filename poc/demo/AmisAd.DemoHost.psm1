@@ -366,7 +366,7 @@ function Resolve-DemoVMIP([string]$Name, [string]$YurunaRoot) {
         }
     }
     $logRoot = if ($env:YURUNA_LOG_DIR) { $env:YURUNA_LOG_DIR }
-               elseif ($YurunaRoot)     { Join-Path $YurunaRoot 'test/status/log' }
+               elseif ($YurunaRoot)     { Join-Path $YurunaRoot 'data/log' }
                else                     { '' }
     if (-not $logRoot) { return '' }
     $ipFile = Join-Path $logRoot "handoff/$Name.ip.txt"
@@ -397,7 +397,7 @@ function Get-DemoPersonaSecret {
     if (-not $YurunaRoot) {
         $vaultError = 'framework checkout not located; pass -YurunaRoot or set YURUNA_ROOT'
     } else {
-        try { Import-Module (Join-Path $YurunaRoot 'test/extension/authentication/default.psm1') -Force -ErrorAction Stop }
+        try { Import-Module (Join-Path $YurunaRoot 'framework/runner/extension/authentication/default.psm1') -Force -ErrorAction Stop }
         catch { $vaultError = $_.Exception.Message }
     }
     $list = foreach ($u in $Usernames) {

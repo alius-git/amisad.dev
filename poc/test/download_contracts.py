@@ -500,9 +500,9 @@ class LaunchCommandsCarryTheDigests(Contract):
 
     def test_db_step_carries_the_schema_digest_of_a_file_that_exists(self):
         command = self.command_for('workload.guest.ubuntu.server.24.amisad-core.k8s.yml', 'amisad-core.db.sh')
-        self.contains("AMISAD_SCHEMA_SHA256='${ext:digest.GetFileSha256(project/poc/db/schema.sql)}'", command,
+        self.contains("AMISAD_SCHEMA_SHA256='${ext:digest.GetFileSha256(data/work/project/poc/db/schema.sql)}'", command,
                       'the db command does not carry the schema digest')
-        # Relative to the checkout root, where this repository is cloned as project/.
+        # Relative to the checkout root, where this repository is cloned as data/work/project/.
         self.assertTrue((ROOT / 'db/schema.sql').is_file())
 
     def test_every_digest_variable_a_script_reads_is_set_by_every_command_that_runs_it(self):

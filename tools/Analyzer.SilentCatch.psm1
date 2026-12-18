@@ -35,6 +35,11 @@
 # against the settings file, so the settings are used from the repository
 # root; from anywhere else the analyzer stops on the missing rule.
 
+$script:RuleRoot = Split-Path -Parent $PSScriptRoot
+if ((Split-Path -Leaf $script:RuleRoot) -eq 'framework') {
+    $script:RuleRoot = Split-Path -Parent $script:RuleRoot
+}
+
 # --- REGION: Find-SilentCatchClause
 function Find-SilentCatchClause {
     <#
@@ -90,9 +95,11 @@ function Get-SilentCatchAllowance {
 
     $list = if ($RelativePath.StartsWith('dev-only/', [StringComparison]::Ordinal)) {
         'dev-only/tools/silent-catch.allowance.json'
-    } else { 'tools/silent-catch.allowance.json' }
+    } else {
+        [IO.Path]::GetRelativePath($script:RuleRoot, (Join-Path $PSScriptRoot 'silent-catch.allowance.json')).Replace('\', '/')
+    }
     $count = 0
-    $path = Join-Path -Path (Split-Path -Parent $PSScriptRoot) -ChildPath $list
+    $path = Join-Path -Path $script:RuleRoot -ChildPath $list
     # A list that is absent allows nothing. The private one is absent from the
     # public tree, which carries none of the files it names.
     if (Test-Path -LiteralPath $path -PathType Leaf) {
@@ -138,7 +145,7 @@ function Measure-SilentCatch {
 
     $relative = $null
     if ($file) {
-        $relative = [IO.Path]::GetRelativePath((Split-Path -Parent $PSScriptRoot), $file) -replace '\\', '/'
+        $relative = [IO.Path]::GetRelativePath($script:RuleRoot, $file) -replace '\\', '/'
         if ($relative -eq '..' -or $relative.StartsWith('../', [StringComparison]::Ordinal) -or
             [IO.Path]::IsPathRooted($relative)) { $relative = $null }
     }

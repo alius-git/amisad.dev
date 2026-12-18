@@ -13,7 +13,7 @@ login. Seed every username keystroke-safe (letters+digits) before its first
 cold run, from the Yuruna checkout directory in `pwsh`:
 
 ```powershell
-Import-Module ./test/extension/authentication/default.psm1
+Import-Module ./framework/runner/extension/authentication/default.psm1
 Set-Password -Username <name> -NewPassword '<alphanumeric>'
 ```
 
@@ -79,7 +79,7 @@ machine that can reach its port, so a file it serves is readable by the whole LA
 a design that parks the private key where guests can download it publishes the
 key, and a "trusted lab LAN" does not bound who can read a served file. So nothing
 here creates, copies or serves a private key under a directory the host service
-serves (`test/status`, its `runtime/` and `log/` mounts, or the
+serves (`framework/runner/status`, its `runtime/` and `log/` mounts, or the
 checkout it serves as `yuruna-repo/`), and the framework's listener also refuses
 private-key file names wherever they sit. The public key is not secret and travels over SSH. The edge VMs' IP address files
 (`<hostname>.ip.txt` under the host service's `log/handoff/`, which is how the cluster VM

@@ -26,6 +26,36 @@ BeforeAll {
     [void](New-Item -ItemType Directory -Path $script:Logs)
 }
 
+Describe 'Yuruna checkout discovery' {
+    It 'finds the checkout from <Source> without a fixed directory name' -ForEach @(
+        @{ Source = 'config/current/test.config.yml' }
+        @{ Source = 'data/work/project' }
+    ) {
+        $root = Join-Path $TestDrive 'lab checkout'
+        $contract = Join-Path $root 'framework/runner/modules/Test.HostContract.psm1'
+        $helper = Join-Path $root "$Source/test/Import-AmisAdHostHelper.ps1"
+        $savedRoot = $env:YURUNA_ROOT
+        $savedConfig = $env:YURUNA_CONFIG_PATH
+        try {
+            $env:YURUNA_ROOT = $null
+            $env:YURUNA_CONFIG_PATH = $null
+            if ($Source -like '*.yml') {
+                $env:YURUNA_CONFIG_PATH = Join-Path $root $Source
+                New-Item -ItemType File -Path $env:YURUNA_CONFIG_PATH -Force | Out-Null
+                $helper = Join-Path $TestDrive 'separate checkout/test/Import-AmisAdHostHelper.ps1'
+            }
+            New-Item -ItemType File -Path $contract -Force | Out-Null
+            New-Item -ItemType Directory -Path (Split-Path -Parent $helper) -Force | Out-Null
+            Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Import-AmisAdHostHelper.ps1') -Destination $helper
+            . $helper
+            Resolve-YurunaRoot | Should -Be $root
+        } finally {
+            $env:YURUNA_ROOT = $savedRoot
+            $env:YURUNA_CONFIG_PATH = $savedConfig
+        }
+    }
+}
+
 Describe 'AmisAd guest deployment contracts' {
     BeforeAll {
         $script:ContractPython = $null
@@ -531,7 +561,7 @@ Describe 'AmisAd edge failure classification' {
 Describe 'AmisAd lab failure record' {
     BeforeAll {
         $script:RecordFramework = Join-Path $TestDrive 'record-framework'
-        $modulesDir = Join-Path $script:RecordFramework 'test/modules'
+        $modulesDir = Join-Path $script:RecordFramework 'framework/runner/modules'
         New-Item -ItemType Directory -Path $modulesDir -Force | Out-Null
         foreach ($name in 'Test.SequenceFailureState', 'Test.StateFile') {
             "function Get-$($name -replace '\.', '')Marker { return '$name' }`nExport-ModuleMember -Function Get-$($name -replace '\.', '')Marker" |
@@ -680,8 +710,8 @@ Describe 'AmisAd topology entry points' {
         $script:EntryProject = Join-Path $TestDrive 'entry-project'
         $script:EntryFramework = Join-Path $TestDrive 'entry-framework'
         foreach ($directory in 'test', 'poc/build') { New-Item -ItemType Directory -Path (Join-Path $script:EntryProject $directory) -Force | Out-Null }
-        New-Item -ItemType Directory -Path (Join-Path $script:EntryFramework 'test') -Force | Out-Null
-        foreach ($file in 'Debug-TestSequence.ps1', 'Remove-TestVM.ps1') { Set-Content -LiteralPath (Join-Path $script:EntryFramework "test/$file") -Value '# fixture' }
+        New-Item -ItemType Directory -Path (Join-Path $script:EntryFramework 'operate') -Force | Out-Null
+        foreach ($file in 'Debug-TestSequence.ps1', 'Remove-TestVM.ps1') { Set-Content -LiteralPath (Join-Path $script:EntryFramework "operate/$file") -Value '# fixture' }
         foreach ($file in 'test/Initialize-AmisAdLab.ps1', 'poc/build/Invoke-AmisAdScenarioSuite.ps1') { Copy-Item -LiteralPath (Join-Path $script:RepoRoot $file) -Destination (Join-Path $script:EntryProject $file) }
         @'
 function Resolve-YurunaRoot { param($Explicit) return $Explicit }
@@ -853,7 +883,7 @@ Describe 'AmisAd control snapshot' {
 
 Describe 'AmisAd demo module inputs' {
     BeforeAll {
-        $vaultDir = Join-Path $script:FixtureRoot 'test/extension/authentication'
+        $vaultDir = Join-Path $script:FixtureRoot 'framework/runner/extension/authentication'
         [void](New-Item -ItemType Directory -Path $vaultDir -Force)
         @'
 function Get-Password {
@@ -896,7 +926,7 @@ Export-ModuleMember -Function Get-Password
 
     It 'uses the explicit root handoff when no host driver or environment override exists' {
         Mock Get-Command -ModuleName AmisAd.DemoHost -ParameterFilter { $Name -eq 'Get-VMIP' } -MockWith { $null }
-        $handoff = Join-Path $script:FixtureRoot 'test/status/log/handoff'
+        $handoff = Join-Path $script:FixtureRoot 'data/log/handoff'
         [void](New-Item -ItemType Directory -Path $handoff -Force)
         Set-Content -LiteralPath (Join-Path $handoff 'fixture-vm.ip.txt') -Value '192.0.2.15'
         $previous = $env:YURUNA_LOG_DIR
@@ -1990,14 +2020,14 @@ Describe 'Stash dependency failure evidence' {
     BeforeAll {
         Import-Module (Join-Path $PSScriptRoot 'AmisAd.StashService.psm1') -Force -DisableNameChecking
         $script:StashFramework = Join-Path $TestDrive 'stash-framework'
-        $extensionDir = Join-Path $script:StashFramework 'test/extension/stash-service'
+        $extensionDir = Join-Path $script:StashFramework 'framework/runner/extension/stash-service'
         New-Item -ItemType Directory -Path $extensionDir -Force | Out-Null
         @'
 function Test-StashServiceHost { param([string]$Address) return $Address -eq '10.0.0.10' }
 function Publish-StashServiceHost { param([string]$Address) $env:AMISAD_TEST_STASH_PUBLISHED = $Address }
 Export-ModuleMember -Function Test-StashServiceHost, Publish-StashServiceHost
 '@ | Set-Content -LiteralPath (Join-Path $extensionDir 'default.psm1')
-        $modulesDir = Join-Path $script:StashFramework 'test/modules'
+        $modulesDir = Join-Path $script:StashFramework 'framework/runner/modules'
         New-Item -ItemType Directory -Path $modulesDir -Force | Out-Null
         @'
 function Get-ExtensionHostAddress {

@@ -17,7 +17,7 @@ nome de usuário com uma senha segura para digitação (letras e dígitos),
 a partir da raiz do checkout do Yuruna em `pwsh`:
 
 ```powershell
-Import-Module ./test/extension/authentication/default.psm1
+Import-Module ./framework/runner/extension/authentication/default.psm1
 Set-Password -Username <name> -NewPassword '<alphanumeric>'
 ```
 
@@ -94,7 +94,7 @@ pode ser lido por toda a LAN: um projeto que coloca a chave privada onde os
 convidados podem baixá-la publica essa chave, e uma LAN de laboratório
 considerada confiável não limita quem pode ler um arquivo servido. Por isso,
 nada aqui cria, copia ou serve uma chave privada sob um diretório servido pelo
-serviço do hospedeiro (`test/status`, suas montagens `runtime/` e `log/`, ou o
+serviço do hospedeiro (`framework/runner/status`, suas montagens `runtime/` e `log/`, ou o
 checkout servido como `yuruna-repo/`), e o listener do framework também
 recusa nomes de arquivos de chave privada, onde quer que estejam. A chave
 pública não é secreta e trafega por SSH. Os arquivos de endereço IP das VMs de borda

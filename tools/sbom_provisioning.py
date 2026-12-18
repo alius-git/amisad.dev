@@ -36,7 +36,7 @@ _DOWNLOAD = re.compile(r"(?<![\w.-])(?:curl(?:_retry)?|wget(?:_try)?|Invoke-WebR
 _URL = re.compile(r"https?://[^\s\"'<>`]+")
 _VARIABLE = re.compile(r"\$\{([^}]+)\}|\$\(([A-Za-z_][\w]*)\)|\$([A-Za-z_][\w]*)")
 _DIAGNOSTIC = re.compile(r"^(?:echo|printf|log|warn|die|err|note_issue|Write-[A-Za-z]+|Add-InstallIssue)\b", re.I)
-_IGNORED_PARTS = {"docs", "dev-only", "globalization", ".git", "node_modules", "vendor", "fixtures", "fixture", "tests", "__pycache__"}
+_IGNORED_PARTS = {"docs", "dev-only", "localization", ".git", "node_modules", "vendor", "fixtures", "fixture", "tests", "__pycache__"}
 _VALUE_OPTIONS = {"-o", "-c", "--config-file", "--target-release", "-t", "--index-url", "--extra-index-url", "--trusted-host", "--prefix", "--target", "--python", "--cache-dir", "--registry", "--workspace", "--userconfig", "--root", "--releasever", "--enablerepo", "--disablerepo", "--installroot", "--setopt", "--source", "--scope", "--location", "--architecture", "--version", "--tag", "--git", "--branch", "--features", "--profile", "--default-toolchain", "--toolchain", "--package", "--arch"}
 
 
@@ -47,17 +47,17 @@ def _eligible(path: str) -> bool:
         return False
     if any(token in lower for token in (".tests.", ".test.", "_test.", "test_", "fixture")):
         return False
-    # Only 2 scripts in tools/ supply software for the installation.
+    # Only 2 scripts in framework/tools/ supply software for the installation.
     # Each example guest uses example-workload.sh to start its registry.
     # Each host installer uses Install-TestModule.ps1 to install Pester and PSScriptAnalyzer.
-    if lower.startswith("tools/") and lower not in {"tools/example-workload.sh", "tools/install-testmodule.ps1"}:
+    if lower.startswith(("framework/tools/", "tools/")) and lower not in {"tools/example-workload.sh", "framework/tools/install-testmodule.ps1"}:
         return False
-    if lower.startswith("test/") and not (
-        lower.startswith("test/service/") or lower.startswith("test/lab/")
+    if lower.startswith(("test/", "operate/", "framework/runner/")) and not (
+        lower.startswith("operate/service/") or lower.startswith("operate/lab/")
         or PurePosixPath(lower).name in {"initialize-amisadlab.ps1", "amisad.lab.psm1", "import-amisadhosthelper.ps1"}
         # This module installs optional prerequisites for SMB on the host.
         # The inventory for provisioning does not include the other test modules.
-        or lower == "test/modules/test.locallabstorage.psm1"
+        or lower == "framework/runner/modules/test.locallabstorage.psm1"
     ):
         return False
     return (lower.endswith((".sh", ".ps1", ".psm1", ".yml", ".yaml", ".tf", ".user-data"))
@@ -289,7 +289,7 @@ def _literal(value: str) -> bool:
 
 def _target(path: str, command: str = "") -> tuple[str, str]:
     lower = path.lower()
-    if "curtin in-target" in command or "vmconfig/" in lower or lower.startswith("guest/"):
+    if "curtin in-target" in command or "vmconfig/" in lower or lower.startswith("framework/guest/"):
         bucket = "guests"
     elif PurePosixPath(lower).name == "dockerfile" or any(part in lower for part in ("/workloads/", "/components/", "/resources/")):
         bucket = "guests"
@@ -774,9 +774,9 @@ def collect_provisioning(files: dict[str, bytes], repo_name: str) -> dict:
         text = data.decode("utf-8", errors="replace")
         if "\ufffd" in text:
             collector.note(path, 1, "source is not valid UTF-8; some installer declarations may be unavailable", "unparsed")
-        if path == "automation/Yuruna.Requirement.yml":
+        if path == "framework/automation/Yuruna.Requirement.yml":
             collector.requirements(path, text)
-        if path == "automation/yuruna-versions.sh":
+        if path == "framework/automation/yuruna-versions.sh":
             collector.guest_pins(path, text)
         collector.scan(path, text, common)
     return collector.result()

@@ -84,7 +84,7 @@ os arquivos de execução do Bazel nem a cadeia de ferramentas das imagens de co
 2. **Aponte o Yuruna para o AmisAd.** Na pasta `yuruna`:
 
    ```powershell
-   pwsh test/Test-RunnerConfig.ps1
+   pwsh operate/Test-RunnerConfig.ps1
    ```
 
    O comando cria `config/current/test.config.yml` a partir do modelo, com
@@ -97,7 +97,7 @@ os arquivos de execução do Bazel nem a cadeia de ferramentas das imagens de co
      `vault:github-token`.
 
      ```powershell
-     Import-Module ./test/extension/authentication/default.psm1
+     Import-Module ./framework/runner/extension/authentication/default.psm1
      Set-Password -Username github-token -NewPassword (Read-Host -MaskInput 'GitHub PAT')
      ```
    - O ciclo executa as sequências listadas em `test/test.runner.yml` deste repositório
@@ -106,7 +106,7 @@ os arquivos de execução do Bazel nem a cadeia de ferramentas das imagens de co
 3. **Preencha o cofre.** Na pasta `yuruna`, em `pwsh`:
 
    ```powershell
-   Import-Module ./test/extension/authentication/default.psm1
+   Import-Module ./framework/runner/extension/authentication/default.psm1
    # Guest PAT for the production clone path (lab mode does not use it):
    Set-UserVaultKey -LogicalUser amisad-pat -VaultKey amisad-pat
    Set-Password -Username amisad-pat -NewPassword '<the PAT>'
@@ -137,7 +137,7 @@ os arquivos de execução do Bazel nem a cadeia de ferramentas das imagens de co
    a esse laboratório, e um endereço literal aqui ficaria desatualizado assim que o serviço fosse movido.
    Qualquer uma destas opções é suficiente:
 
-   - execute um neste hospedeiro: `test/service/Start-StashVM.ps1`, na pasta `yuruna`;
+   - execute um neste hospedeiro: `operate/service/Start-StashVM.ps1`, na pasta `yuruna`;
    - entre em um grupo que execute um -- o serviço se anuncia ao
      agregador do grupo e este hospedeiro obtém o endereço de volta (não há nada para
      configurar além do proxy de cache que este hospedeiro já usa);
@@ -149,7 +149,7 @@ os arquivos de execução do Bazel nem a cadeia de ferramentas das imagens de co
    publica o endereço que respondeu para o restante do ciclo e
    **interrompe a execução imediatamente** quando nenhum responde -- ele nunca adivinha um endereço.
 
-5. **Valide.** Execute `test/Test-RunnerConfig.ps1` na pasta `yuruna`.
+5. **Valide.** Execute `operate/Test-RunnerConfig.ps1` na pasta `yuruna`.
 
 <a id="the-automation-model"></a>
 
@@ -232,7 +232,7 @@ está sendo renderizada. Para execuções sem supervisão, habilite uma vez a te
 caso contrário, mantenha uma sessão ativa de console/RDP no hospedeiro durante o provisionamento.
 
 **Entrega do repositório.** Os convidados baixam o arquivo de código-fonte do projeto
-(`/yuruna-project-archive.tar.gz`) do serviço do hospedeiro. Ele arquiva o HEAD do clone `<RepoRoot>/project` do framework,
+(`/yuruna-project-archive.tar.gz`) do serviço do hospedeiro. Ele arquiva o HEAD do clone `<RepoRoot>/data/work/project` do framework,
 com `poc/`, `test/` e o restante do projeto na raiz do arquivo. O
 executor preenche esse clone a partir de `repositories.projectUrl`; edições sem commit
 são excluídas. Tanto o [script de compilação](../../../poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh)
@@ -318,7 +318,7 @@ oferece apenas HTTP, portanto não há outro transporte a preferir.
 | Entrada | Script | Variável no comando de inicialização | De onde o hospedeiro a obtém |
 | --- | --- | --- | --- |
 | Arquivo de código-fonte do projeto | compile, deploy | `AMISAD_PROJECT_ARCHIVE_SHA256` | `${ext:digest.GetArchiveSha256(project)}`: o arquivo tar é solicitado ao host service por loopback, e os bytes da resposta são submetidos ao hash. |
-| `poc/db/schema.sql` | db | `AMISAD_SCHEMA_SHA256` | `${ext:digest.GetFileSha256(project/poc/db/schema.sql)}`: o arquivo servido pelo serviço. |
+| `poc/db/schema.sql` | db | `AMISAD_SCHEMA_SHA256` | `${ext:digest.GetFileSha256(data/work/project/poc/db/schema.sql)}`: o arquivo servido pelo serviço. |
 | Arquivo de binários específico da arquitetura | deploy | `AMISAD_BINARIES_SHA256` | `${ext:digest.GetPublishedSha256(amisad-binaries)}`: logo após a compilação enviar os binários, a etapa `callExtension` da sequência de compilação solicita à **VM de compilação** o SHA-256 do arquivo que ela criou, pelo canal SSH do harness. |
 
 Cada script verifica o download, exclui-o quando há divergência e falha de forma segura com
@@ -337,7 +337,7 @@ e o commit. Gerar novamente o arquivo de um mesmo commit produz bytes idênticos
 hora do commit e valores fixos de proprietário, e o cabeçalho gzip não contém timestamp, como verifica a
 suíte de arquivos do framework -- e o serviço também guarda o arquivo criado por
 commit, para que o download posterior ao hash receba os bytes sobre os quais o hash foi calculado. Se
-o HEAD do clone mudar entre as duas operações (um `git pull` em `project/` no meio da etapa), o
+o HEAD do clone mudar entre as duas operações (um `git pull` em `data/work/project/` no meio da etapa), o
 convidado rejeita o download; execute a etapa novamente.
 
 **O arquivo de binários específico da arquitetura é selecionado pelo digest, não pela data mais recente.** O stash é compartilhado

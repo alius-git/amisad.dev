@@ -1,6 +1,6 @@
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2019-2026 by Alisson Sol et al.
-# yaml-language-server: $schema=../../../yuruna/test/schemas/sequence.schema.yml
+# yaml-language-server: $schema=../../../yuruna/framework/runner/schemas/sequence.schema.yml
 #
 # AmisAd POC - amisad-build compile run: restore the build snapshot, build
 # every release binary over SSH, and upload the tarball to the stash service
@@ -43,7 +43,7 @@ workload:
   # step time, from the bytes the host service serves) and the script checks
   # it before extracting. See poc/test.md "Verified nested downloads".
   - action: sshFetchAndExecute
-    command: "STASH_HOST='${stashHost}' AMISAD_PROJECT_ARCHIVE_SHA256='${ext:digest.GetArchiveSha256(project)}' /usr/local/lib/yuruna/fetch-and-execute.sh project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh"
+    command: "STASH_HOST='${stashHost}' AMISAD_PROJECT_ARCHIVE_SHA256='${ext:digest.GetArchiveSha256(project)}' /usr/local/lib/yuruna/fetch-and-execute.sh data/work/project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh"
     timeoutSeconds: 3600
     # Safe to re-run after a dropped SSH transport: the script wipes and
     # re-fetches the project tree before building, and the stash upload

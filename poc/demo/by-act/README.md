@@ -14,7 +14,7 @@ The requests can change the lab data.
 - A Yuruna checkout directory -- the persona passwords are read from its authentication
   vault, and VM IPs fall back to the host service's IP address files when the host driver
   reports none. It is discovered automatically (`-YurunaRoot` -> `YURUNA_ROOT` ->
-  `YURUNA_CONFIG_PATH` -> the `<root>/project` clone layout -> `~/git/yuruna`,
+  `YURUNA_CONFIG_PATH` -> the `<root>/data/work/project` clone layout -> `~/git/yuruna`,
   where the bootstrap installers clone on every platform); pass `-YurunaRoot`
   for anything else.
 

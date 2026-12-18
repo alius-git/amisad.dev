@@ -48,7 +48,7 @@ questions.
   The lab topology left by a green `test/amisad.end-to-end.yml` run is used
   as-is.
 - **Repository discipline:** all work in `/home/ytest/git/amisad.dev` (never
-  in the per-cycle clone under `yuruna/project/`). Never `git commit` or
+  in the per-cycle clone under `yuruna/data/work/project/`). Never `git commit` or
   `git push` -- leave the diff for operator review.
 - **The data window is strictly read-only.** It may only issue GET requests
   to the lab (through the proxy). It must never call POST endpoints -- not

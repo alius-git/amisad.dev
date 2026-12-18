@@ -23,7 +23,7 @@ in the workspace**, also for a task that changes only one repository.
 Complete synchronization in all repositories before you edit, make or stage files or run a command that generates code.
 
 If a repository at a workspace root contains a nested checkout at
-`project/`, do not change that checkout. Include it only if the task
+`data/work/project/`, do not change that checkout. Include it only if the task
 names that checkout as a target or the checkout is a workspace root.
 For this exception, operator confirmation is not necessary.
 Its branch, upstream and working tree do not prevent work in other repositories.
@@ -99,7 +99,7 @@ If the signed hashes do not pass the check, do not commit the installers.
 - If the operator gave the location of the release signing key, use that
   location without a question. Do the same if the agent has that location
   in its records on this machine.
-  Run `tools/Update-YurunaReleaseManifest.ps1` with `-PrivateKeyPath`.
+  Run `framework/tools/Update-YurunaReleaseManifest.ps1` with `-PrivateKeyPath`.
   If the release pins must stay the same, add `-SkipPins`.
   Make sure that the tool shows "Signed + self-verified" for the signature.
 - If the location is unknown, generate the manifest again with `-SkipSign`.

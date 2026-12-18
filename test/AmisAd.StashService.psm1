@@ -55,7 +55,7 @@ function Resolve-StashService {
     $failures = [System.Collections.Generic.List[hashtable]]::new()
     $result = @{ Address = ''; Lines = @(); Failures = $failures }
 
-    $module = Join-Path $YurunaRoot 'test/extension/stash-service/default.psm1'
+    $module = Join-Path $YurunaRoot 'framework/runner/extension/stash-service/default.psm1'
     Import-Module $module -Force -Global -DisableNameChecking -ErrorAction Stop
     if (-not (Get-Command Test-StashServiceHost -ErrorAction SilentlyContinue) -or
         -not (Get-Command Publish-StashServiceHost -ErrorAction SilentlyContinue)) {
@@ -69,7 +69,7 @@ function Resolve-StashService {
     }
     # The framework's extension-host lookup: with no address of our own, this is
     # how an unpinned pass finds a stash at all.
-    $extensionModule = Join-Path $YurunaRoot 'test/modules/Test.Extension.psm1'
+    $extensionModule = Join-Path $YurunaRoot 'framework/runner/modules/Test.Extension.psm1'
     if (Test-Path -LiteralPath $extensionModule) {
         Import-Module $extensionModule -Force -Global -DisableNameChecking -ErrorAction SilentlyContinue
     }
@@ -195,7 +195,7 @@ function Write-AmisAdStashFailure {
         # Host actions run in a child process, so the parent's loaded builders
         # are not inherited even though its log directory is.
         foreach ($moduleName in 'Test.SequenceFailureState.psm1', 'Test.StateFile.psm1', 'Test.InnerRunner.psm1') {
-            Import-Module (Join-Path $YurunaRoot "test/modules/$moduleName") -Global -DisableNameChecking -ErrorAction Stop
+            Import-Module (Join-Path $YurunaRoot "framework/runner/modules/$moduleName") -Global -DisableNameChecking -ErrorAction Stop
         }
         $message = if ($Result.Failures.Count -gt 0) {
             $last = $Result.Failures[-1]

@@ -71,7 +71,7 @@ Bazel runfiles, or the pinned container image toolchain.
 2. **Point Yuruna at AmisAd.** From the `yuruna` folder:
 
    ```powershell
-   pwsh test/Test-RunnerConfig.ps1
+   pwsh operate/Test-RunnerConfig.ps1
    ```
 
    This creates `config/current/test.config.yml` from its template with
@@ -83,7 +83,7 @@ Bazel runfiles, or the pinned container image toolchain.
      commands on the host and set `repositories.ghToken` to `vault:github-token`.
 
      ```powershell
-     Import-Module ./test/extension/authentication/default.psm1
+     Import-Module ./framework/runner/extension/authentication/default.psm1
      Set-Password -Username github-token -NewPassword (Read-Host -MaskInput 'GitHub PAT')
      ```
    - The cycle runs the sequences listed in this repository's `test/test.runner.yml`
@@ -92,7 +92,7 @@ Bazel runfiles, or the pinned container image toolchain.
 3. **Seed the vault.** From the `yuruna` folder in `pwsh`:
 
    ```powershell
-   Import-Module ./test/extension/authentication/default.psm1
+   Import-Module ./framework/runner/extension/authentication/default.psm1
    # Guest PAT for the production clone path (lab mode does not use it):
    Set-UserVaultKey -LogicalUser amisad-pat -VaultKey amisad-pat
    Set-Password -Username amisad-pat -NewPassword '<the PAT>'
@@ -123,7 +123,7 @@ Bazel runfiles, or the pinned container image toolchain.
    lab's, and a literal here would go stale the first time the service moved.
    Any one of these is enough:
 
-   - run one on this host: `test/service/Start-StashVM.ps1` from the `yuruna`
+   - run one on this host: `operate/service/Start-StashVM.ps1` from the `yuruna`
      folder;
    - join a pool that runs one -- the service announces itself to the
      pool aggregator and this host reads the address back (nothing to
@@ -136,7 +136,7 @@ Bazel runfiles, or the pinned container image toolchain.
    starts, publishes the one that answered for the rest of the cycle, and
    **stops the run immediately** when none does -- it never guesses an address.
 
-5. **Validate.** `test/Test-RunnerConfig.ps1` from the `yuruna` folder.
+5. **Validate.** `operate/Test-RunnerConfig.ps1` from the `yuruna` folder.
 
 ## The automation model
 
@@ -215,7 +215,7 @@ is painting. For unattended runs, opt into the framework's virtual display once
 otherwise keep an active console/RDP session on the host during provisioning.
 
 **Repo delivery.** Guests fetch the project source archive (`/yuruna-project-archive.tar.gz`)
-from the host service. It archives HEAD of the framework's `<RepoRoot>/project` clone,
+from the host service. It archives HEAD of the framework's `<RepoRoot>/data/work/project` clone,
 with `poc/`, `test/`, and the rest of the project at the archive root. The
 runner populates that clone from `repositories.projectUrl`; uncommitted edits
 are excluded. Both the [compile script](test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh)
@@ -301,7 +301,7 @@ listener offers HTTP only, so there is no transport to prefer.
 | Input | Script | Variable in the launch command | Where the host gets it |
 | --- | --- | --- | --- |
 | Project source archive | compile, deploy | `AMISAD_PROJECT_ARCHIVE_SHA256` | `${ext:digest.GetArchiveSha256(project)}`: the host service is asked for the tarball over loopback and the bytes it answers are hashed. |
-| `poc/db/schema.sql` | db | `AMISAD_SCHEMA_SHA256` | `${ext:digest.GetFileSha256(project/poc/db/schema.sql)}`: the file the service serves. |
+| `poc/db/schema.sql` | db | `AMISAD_SCHEMA_SHA256` | `${ext:digest.GetFileSha256(data/work/project/poc/db/schema.sql)}`: the file the service serves. |
 | Architecture-specific binary archive | deploy | `AMISAD_BINARIES_SHA256` | `${ext:digest.GetPublishedSha256(amisad-binaries)}`: right after the build uploads, the compile sequence's `callExtension` step asks the **build VM** for the SHA-256 of the file it built, over the harness SSH channel. |
 
 Each script verifies, deletes the download on a mismatch, and fails closed with
@@ -320,7 +320,7 @@ and the commit. A re-cut of one commit is byte-identical -- tar entries carry th
 commit time and fixed ownership, and the gzip header has no timestamp, which the
 framework's archive suite holds -- and the service also keeps what it cut per
 commit, so the download that follows the hash gets the bytes that were hashed. If
-the clone's HEAD moves between the two (a `git pull` in `project/` mid-step), the
+the clone's HEAD moves between the two (a `git pull` in `data/work/project/` mid-step), the
 guest refuses the download; re-run the step.
 
 **The architecture-specific binary archive is selected by digest, not by recency.** The stash is shared

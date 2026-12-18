@@ -24,7 +24,7 @@
 .DESCRIPTION
     See https://yuruna.link/42010605-00b3.
 .PARAMETER YurunaRoot
-    Yuruna framework checkout that holds test/Debug-TestSequence.ps1. Optional --
+    Yuruna framework checkout that holds operate/Debug-TestSequence.ps1. Optional --
     see Resolve-YurunaRoot for the discovery order.
 .PARAMETER LogDir
     Per-stage Debug-TestSequence logs. Defaults to a folder inside the running
@@ -70,7 +70,7 @@ Write-Information "Warm-up on '$HostPlatform' (framework: $YurunaRoot)."
 # the hypervisor with a raw message that names the computer but not the fix.
 if (-not (Test-HostRequirement -HostPlatform $HostPlatform)) { exit 1 }
 
-$sequenceScript = Join-Path $YurunaRoot 'test/Debug-TestSequence.ps1'
+$sequenceScript = Join-Path $YurunaRoot 'operate/Debug-TestSequence.ps1'
 if (-not (Test-Path -LiteralPath $sequenceScript)) { Write-Error "Debug-TestSequence.ps1 not found at $sequenceScript"; exit 1 }
 
 # --- REGION: Resolve-StageLogDirectory
@@ -107,7 +107,7 @@ if (-not $storage.allowed) { Write-Error "Topology storage admission refused: $(
 # provisioning chains (no-op unless YURUNA_VIRTUAL_DISPLAY is truthy). The host
 # platform is the DETECTED one -- hard-coding Hyper-V would leave KVM/UTM (headless
 # servers, the likeliest to need it) without the virtual display.
-Import-Module (Join-Path $YurunaRoot 'test/modules/Test.HostCondition.psm1') -Force -DisableNameChecking -ErrorAction SilentlyContinue
+Import-Module (Join-Path $YurunaRoot 'framework/runner/modules/Test.HostCondition.psm1') -Force -DisableNameChecking -ErrorAction SilentlyContinue
 if (Get-Command Initialize-HostDisplay -ErrorAction SilentlyContinue) {
     Initialize-HostDisplay -HostPlatform $HostPlatform
 }
@@ -166,7 +166,7 @@ if (-not $storage.allowed) { Write-Error "Topology storage admission refused: $(
 # file from a prior run must not count, so delete first and anchor freshness to
 # THIS start. Only s004.failover needs region-B live; the rest ignore it.
 Write-Information "Starting amisad-edge-a + amisad-edge-b."
-$logRoot = if ($env:YURUNA_LOG_DIR) { $env:YURUNA_LOG_DIR } else { Join-Path $YurunaRoot 'test/status/log' }
+$logRoot = if ($env:YURUNA_LOG_DIR) { $env:YURUNA_LOG_DIR } else { Join-Path $YurunaRoot 'data/log' }
 $edges = 'amisad-edge-a', 'amisad-edge-b'
 $edgeStartup = Start-AmisAdEdge -Name $edges -LogRoot $logRoot -Confirm:$false
 foreach ($line in $edgeStartup.Lines) { Write-Information $line }
