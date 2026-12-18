@@ -6,8 +6,9 @@ repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 1
 framework=${YURUNA_FRAMEWORK_ROOT:-$repo_root/../yuruna}
 # --- REGION: run_metadata_gate
 # The framework's source-metadata gate holds the staged files to the header
-# contract: the license pointer, the copyright line and a unique 42-prefixed
-# GUID (the framework's CONTRIBUTING.md, "Source metadata"). It runs from the
+# contract. The contract is the license pointer, the copyright line and a unique
+# 42-prefixed GUID. The framework file .github/CONTRIBUTING.md gives the rules in
+# "Source metadata". It runs from the
 # framework checkout beside this repository, or where YURUNA_FRAMEWORK_ROOT
 # points; without that checkout or pwsh the check is skipped with a warning.
 run_metadata_gate() {
