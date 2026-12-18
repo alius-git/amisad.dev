@@ -224,6 +224,44 @@ If the caller loaded a module, the script can call it only after a check for ava
 The script must also have a full local alternative.
 If messages change, use the documented procedure for the message catalog to generate the embedded messages again.
 
+## Use Simplified Technical English for new and changed text
+
+Use ASD-STE100 Issue 9 (STE) for each new or changed English sentence.
+Include documents, comments, help, labels, messages, and other text.
+Examine the full sentence and its paragraph. Do not change other text.
+Keep code, paths, placeholders, and external names accurate.
+
+- Use the full Issue 9 dictionary. Examine the part of speech, meaning,
+  and form of each word. Use other words only as technical nouns
+  (rule 1.5) or technical verbs (rule 1.12) in the applicable category.
+  Use the same term for the same item.
+- Use a maximum of 3 words in a noun group. For a long technical name,
+  give the full name first. Then give a short form.
+- Use the active voice and simple tenses. In descriptions, use the passive
+  voice only when the person or system that did the work is unknown.
+  Do not use contractions or semicolons.
+- Use a maximum of 20 words in each procedure or safety sentence.
+  Put a necessary condition first. Give one command in each sentence
+  unless the steps occur at the same time. Give the risk after a safety
+  command.
+- Use a maximum of 25 words in each sentence in descriptions and notes.
+  Give one topic in each paragraph with a maximum of 6 sentences.
+  Do not put instructions in notes.
+
+In copies with `dev-only`, do these steps.
+
+1. Before you write, read `dev-only/docs/GUIDANCE.md`. Obey its rules.
+   Use `dev-only/docs/ASD-STE100_ISSUE9.pdf` for the dictionary and rules.
+2. Before you complete the task, run `python3 dev-only/tools/Test-Writing.py`
+   from the repository root. Use `--stdin` for text that the tool cannot read.
+3. Correct each error. Examine each word that the tool identifies for review.
+   After a change, do the check again.
+4. Always do the manual review in the guide, also when the exit code is `0`.
+
+In copies without `dev-only`, obey the rules in this section manually.
+Include the results, new technical terms, and checks that you cannot do
+in the report. Do not give a satisfactory result for a missing check.
+
 ## Write durable comments and documentation
 
 In comments, give the requirements that make the structure of the code necessary.
