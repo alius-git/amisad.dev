@@ -5,9 +5,9 @@ The version for each entry identifies the applicable Yuruna release for the test
 AmisAd does not have a different release sequence.
 See [yuruna/docs/CHANGELOG.md](https://github.com/alissonsol/yuruna/blob/main/docs/CHANGELOG.md) for changes to the framework.
 
-## 2026.12.18
+## 2026.12.20
 
-- The script versions and software inventories agree with Yuruna `2026.12.18`.
+- The script versions and software inventories agree with Yuruna `2026.12.20`.
 
 ## 2026.11.08
 
@@ -75,6 +75,6 @@ LICENSEURI https://yuruna.link/license
 
 Copyright (c) 2019-2026 by Alisson Sol et al.
 
-Last review: 2026.12.18
+Last review: 2026.12.20
 
 Back to [Yuruna](https://yuruna.com)
