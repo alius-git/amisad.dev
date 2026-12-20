@@ -197,15 +197,16 @@ whichever applies to the detected host before it touches a VM):
 pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -SkipPreCycleConfigCheck
 ```
 
-`Invoke-AmisAdScenarioSuite.ps1` removes every amisad lab VM and leftover `test-*` VM
-(enforcing the clean start), deletes a demo key found in the host service's
-served tree, resolves the stash service and stops at once if
-none answers (see [one-time setup](#one-time-setup) step 4), builds the
-topology, hands the edges amisad-core's public demo key (see
-[usernames.md](usernames.md#core-edge-access)), then runs each scenario from its
-registry in order. Green ends with `ALL SCENARIOS PASSED`,
-leaving `amisad-core` and both edge VMs live as the demo environment. Stage
-logs land under `<temp>/amisad-tests/` (override with `-LogDir`); watch live progress at
+`Invoke-AmisAdScenarioSuite.ps1` removes all amisad lab VMs and the `test-*` VMs
+of previous runs for a clean start. It finds the stash service. If no stash service is available,
+it stops immediately (see [one-time setup](#one-time-setup) step 4). It builds the
+topology and gives the public demo key of amisad-core to the edges (see
+[usernames.md](usernames.md#core-edge-access)). Then it runs the scenarios of its
+list in sequence. Green ends with `ALL SCENARIOS PASSED`,
+leaving `amisad-core` and both edge VMs live as the demo environment.
+
+The stage logs go to `amisad-tests` in the `work/tmp` folder of the Yuruna data folder.
+To use a different folder, use `-LogDir`. To monitor the progress, open
 `http://localhost:8080/status/`. Expect ~15 min for the build, ~15 min per
 edge, ~20 min for the cluster VM, and a few minutes per scenario.
 
@@ -215,10 +216,12 @@ is painting. For unattended runs, opt into the framework's virtual display once
 otherwise keep an active console/RDP session on the host during provisioning.
 
 **Repo delivery.** Guests fetch the project source archive (`/yuruna-project-archive.tar.gz`)
-from the host service. It archives HEAD of the framework's `<RepoRoot>/data/work/project` clone,
-with `poc/`, `test/`, and the rest of the project at the archive root. The
-runner populates that clone from `repositories.projectUrl`; uncommitted edits
-are excluded. Both the [compile script](test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh)
+from the host service. The archive contains HEAD of the project clone in the `work/project` folder
+of the Yuruna data folder. The archive root contains `poc/`, `test/`, and the other project files. The
+runner clones the project from `repositories.projectUrl`. The archive does not
+include uncommitted edits.
+
+Both the [compile script](test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh)
 and the [deploy script](test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh)
 use this endpoint, and verify what it returns before extracting it (see
 [Verified nested downloads](#verified-nested-downloads)). The production path (kept for later) git-clones with the
@@ -319,9 +322,9 @@ cut on demand from the project clone's HEAD, with two sidecars carrying the orig
 and the commit. A re-cut of one commit is byte-identical -- tar entries carry the
 commit time and fixed ownership, and the gzip header has no timestamp, which the
 framework's archive suite holds -- and the service also keeps what it cut per
-commit, so the download that follows the hash gets the bytes that were hashed. If
-the clone's HEAD moves between the two (a `git pull` in `data/work/project/` mid-step), the
-guest refuses the download; re-run the step.
+commit, so the download that follows the hash gets the bytes that were hashed.
+If HEAD of the project clone changes between the 2 operations, the guest does not accept the download.
+For example, a `git pull` in the project clone during the step changes HEAD. Then do the step again.
 
 **The architecture-specific binary archive is selected by digest, not by recency.** The stash is shared
 by the whole lab, so another pass or host can upload the same label after this

@@ -30,8 +30,8 @@
 .EXAMPLE
     pwsh test/Clear-AmisAdLab.ps1
 .EXAMPLE
-    # Only needed for a checkout somewhere discovery would not look;
-    # $HOME/git/yuruna is already the conventional fallback.
+    # Use -YurunaRoot when the framework checkout is not in the workspace
+    # of this project.
     pwsh test/Clear-AmisAdLab.ps1 -YurunaRoot /srv/lab/yuruna-checkout
 #>
 
@@ -64,7 +64,7 @@ $LabVMPrefix = 'amisad-'
 # --- REGION: Refuse concurrent runner
 # See https://yuruna.link/42010605-00af
 if (-not $env:YURUNA_CYCLE_CONTEXT) {
-    $runnerPidFile = Join-Path $YurunaRoot 'data/runtime/runner.pid'
+    $runnerPidFile = Join-Path (Resolve-AmisAdLocation -YurunaRoot $YurunaRoot -Name 'work/runtime') 'runner.pid'
     if (Test-Path -LiteralPath $runnerPidFile) {
         $runnerPid = 0
         try { $runnerPid = [int]((Get-Content -LiteralPath $runnerPidFile -Raw).Trim()) } catch { $runnerPid = 0 }

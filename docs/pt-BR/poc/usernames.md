@@ -105,10 +105,9 @@ trafegam por essa rota.
 **Rotação (operador).** Um hospedeiro que executou uma versão anterior deste
 laboratório gerou o par em `test/status/handoff/` e fez os convidados
 baixarem ambas as metades pelo serviço do hospedeiro, portanto pode ter servido
-a chave privada para a LAN: trate-a como exposta. `Initialize-AmisAdLab.ps1`
-e `Invoke-AmisAdScenarioSuite.ps1` excluem `test/status/handoff/amisad-demo-key` e seu
-`.pub` quando os encontram e informam a exclusão; toda VM criada a partir
-de então confia em uma chave nova. Uma VM persistente criada antes ainda
+a chave privada para a LAN: trate-a como exposta. Se `test/status/handoff/amisad-demo-key`
+ou seu arquivo `.pub` estiver no hospedeiro, exclua-os manualmente. Cada VM que o laboratório cria com os scripts atuais confia em
+uma chave nova. Uma VM persistente criada antes ainda
 confia na antiga: reconstrua-a ou remova a linha de `authorized_keys`
 terminada em `amisad-demo`
 (`sed -i '/ amisad-demo$/d' ~/.ssh/authorized_keys`) e deixe o controlador

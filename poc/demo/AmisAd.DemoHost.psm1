@@ -32,6 +32,12 @@ Imported with -Force by each serve script; nothing here touches the lab.
 $script:personaCache = $null
 $script:personaCacheKey = ''
 
+# Resolve-DemoVMIP gets the hand-off folder from the shared helper. The
+# helper sets strict mode for this module. The functions of this module
+# do not use strict mode. Thus the next line sets strict mode to off.
+. (Join-Path $PSScriptRoot '../../test/Import-AmisAdHostHelper.ps1')
+Set-StrictMode -Off
+
 # --- REGION: Get-DemoHostAddress
 function Get-DemoHostAddress {
     <#
@@ -356,6 +362,8 @@ function Resolve-DemoVMIP([string]$Name, [string]$YurunaRoot) {
     <#
     .SYNOPSIS
     Resolve the demo VM's reachable IP, then try the explicitly supplied root's IP address file.
+    .DESCRIPTION
+    The IP address file is in log/cycle/handoff of the data folder of the root.
     #>
     if (Get-Command -Name 'Get-VMIP' -ErrorAction SilentlyContinue) {
         try {
@@ -365,11 +373,14 @@ function Resolve-DemoVMIP([string]$Name, [string]$YurunaRoot) {
             Write-Verbose "Get-VMIP '$Name' failed: $($_.Exception.Message); trying the IP address file."
         }
     }
-    $logRoot = if ($env:YURUNA_LOG_DIR) { $env:YURUNA_LOG_DIR }
-               elseif ($YurunaRoot)     { Join-Path $YurunaRoot 'data/log' }
-               else                     { '' }
-    if (-not $logRoot) { return '' }
-    $ipFile = Join-Path $logRoot "handoff/$Name.ip.txt"
+    if (-not $YurunaRoot) { return '' }
+    try {
+        $handoff = Resolve-AmisAdLocation -YurunaRoot $YurunaRoot -Name 'log/cycle/handoff'
+    } catch {
+        Write-Warning "The hand-off folder of '$YurunaRoot' is not available: $($_.Exception.Message)"
+        return ''
+    }
+    $ipFile = Join-Path $handoff "$Name.ip.txt"
     if (Test-Path -LiteralPath $ipFile) { return (Get-Content -LiteralPath $ipFile -Raw).Trim() }
     return ''
 }

@@ -89,9 +89,9 @@ that route.
 **Rotation (operator).** A host that ran an older version of this lab generated
 the pair under `test/status/handoff/` and had the guests download both halves
 from the host service, so it may have served the private key to the LAN: treat
-it as exposed. `Initialize-AmisAdLab.ps1` and
-`Invoke-AmisAdScenarioSuite.ps1` delete `test/status/handoff/amisad-demo-key` and its `.pub` when they
-find them and say so, and every VM built from then on trusts a new key. A
+it as exposed. If `test/status/handoff/amisad-demo-key` or its `.pub` file
+is on the host, delete them manually. Each VM that the lab builds with the
+current scripts trusts a new key. A
 long-lived VM built earlier still trusts the old one: rebuild it, or remove the
 `authorized_keys` line ending in `amisad-demo`
 (`sed -i '/ amisad-demo$/d' ~/.ssh/authorized_keys`) and let the driver add the new

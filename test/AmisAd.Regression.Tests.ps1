@@ -24,34 +24,112 @@ BeforeAll {
     [void](New-Item -ItemType Directory -Path $script:FixtureRoot)
     $script:Logs = Join-Path $script:FixtureRoot 'logs'
     [void](New-Item -ItemType Directory -Path $script:Logs)
+    # A stand-in for the location function of the framework. It gives the
+    # folders that the AmisAd host scripts use in the fixture checkout. It does
+    # not accept other locations.
+    $script:LocationStandIn = @'
+function Resolve-YurunaProcessLocation {
+    param([string]$Name, [string]$RepoRoot)
+    if ($Name -cnotin @('work/runtime', 'work/tmp', 'log/cycle', 'log/cycle/handoff')) { throw "unexpected location $Name" }
+    return (Join-Path $RepoRoot "data/$Name")
+}
+Export-ModuleMember -Function Resolve-YurunaProcessLocation
+'@
 }
 
 Describe 'Yuruna checkout discovery' {
-    It 'finds the checkout from <Source> without a fixed directory name' -ForEach @(
-        @{ Source = 'data/host/config/current/test.config.yml' }
-        @{ Source = 'data/work/project' }
-    ) {
-        $root = Join-Path $TestDrive 'lab checkout'
-        $contract = Join-Path $root 'framework/runner/modules/Test.HostContract.psm1'
-        $helper = Join-Path $root "$Source/test/Import-AmisAdHostHelper.ps1"
-        $savedRoot = $env:YURUNA_ROOT
-        $savedConfig = $env:YURUNA_CONFIG_PATH
-        try {
-            $env:YURUNA_ROOT = $null
-            $env:YURUNA_CONFIG_PATH = $null
-            if ($Source -like '*.yml') {
-                $env:YURUNA_CONFIG_PATH = Join-Path $root $Source
-                New-Item -ItemType File -Path $env:YURUNA_CONFIG_PATH -Force | Out-Null
-                $helper = Join-Path $TestDrive 'separate checkout/test/Import-AmisAdHostHelper.ps1'
+    BeforeAll {
+        # A framework checkout for discovery has the host contract and the
+        # module with the location function.
+        function Initialize-DiscoveryCheckout {
+            param([Parameter(Mandatory)][string]$Path)
+            foreach ($marker in 'framework/runner/modules/Test.HostContract.psm1', 'framework/automation/Yuruna.Common.psm1') {
+                New-Item -ItemType File -Path (Join-Path $Path $marker) -Force | Out-Null
             }
-            New-Item -ItemType File -Path $contract -Force | Out-Null
+            return (Resolve-Path -LiteralPath $Path).Path
+        }
+        function Copy-DiscoveryHelper {
+            param([Parameter(Mandatory)][string]$ProjectRoot)
+            $helper = Join-Path $ProjectRoot 'test/Import-AmisAdHostHelper.ps1'
             New-Item -ItemType Directory -Path (Split-Path -Parent $helper) -Force | Out-Null
             Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Import-AmisAdHostHelper.ps1') -Destination $helper
-            . $helper
-            Resolve-YurunaRoot | Should -Be $root
+            return $helper
+        }
+    }
+    BeforeEach {
+        $script:SavedRoot = $env:YURUNA_ROOT
+        $script:SavedConfig = $env:YURUNA_CONFIG_PATH
+        $env:YURUNA_ROOT = $null
+        $env:YURUNA_CONFIG_PATH = $null
+        $script:Workspace = Join-Path $TestDrive ('discovery ' + [guid]::NewGuid().ToString('N'))
+    }
+    AfterEach {
+        $env:YURUNA_ROOT = $script:SavedRoot
+        $env:YURUNA_CONFIG_PATH = $script:SavedConfig
+    }
+
+    It 'finds the checkout that contains this project in <DataFolder>/work/project without a variable' -ForEach @(
+        @{ DataFolder = 'data' }
+        @{ DataFolder = 'data.nosync' }
+    ) {
+        $root = Initialize-DiscoveryCheckout -Path (Join-Path $script:Workspace 'lab checkout')
+        . (Copy-DiscoveryHelper -ProjectRoot (Join-Path $root "$DataFolder/work/project"))
+        Resolve-YurunaRoot | Should -Be $root
+    }
+
+    It 'finds the yuruna checkout next to this project without a variable' {
+        $root = Initialize-DiscoveryCheckout -Path (Join-Path $script:Workspace 'yuruna')
+        . (Copy-DiscoveryHelper -ProjectRoot (Join-Path $script:Workspace 'amisad.dev'))
+        Resolve-YurunaRoot | Should -Be $root
+    }
+
+    It 'stops at a workspace with more than one framework checkout' {
+        $nested = Initialize-DiscoveryCheckout -Path (Join-Path $script:Workspace 'lab checkout')
+        $null = Initialize-DiscoveryCheckout -Path (Join-Path $nested 'data/work/yuruna')
+        . (Copy-DiscoveryHelper -ProjectRoot (Join-Path $nested 'data/work/project'))
+        { Resolve-YurunaRoot } | Should -Throw '*more than one Yuruna framework checkout*'
+    }
+
+    It 'uses the explicit root before YURUNA_ROOT and the workspace' {
+        $explicit = Initialize-DiscoveryCheckout -Path (Join-Path $script:Workspace 'explicit checkout')
+        $env:YURUNA_ROOT = Initialize-DiscoveryCheckout -Path (Join-Path $script:Workspace 'variable checkout')
+        $null = Initialize-DiscoveryCheckout -Path (Join-Path $script:Workspace 'yuruna')
+        . (Copy-DiscoveryHelper -ProjectRoot (Join-Path $script:Workspace 'amisad.dev'))
+        Resolve-YurunaRoot -Explicit $explicit | Should -Be $explicit
+        Resolve-YurunaRoot | Should -Be $env:YURUNA_ROOT
+    }
+
+    It 'stops at an explicit root or a YURUNA_ROOT that is not a framework checkout' {
+        $null = Initialize-DiscoveryCheckout -Path (Join-Path $script:Workspace 'yuruna')
+        $incomplete = Join-Path $script:Workspace 'incomplete checkout'
+        New-Item -ItemType File -Path (Join-Path $incomplete 'framework/runner/modules/Test.HostContract.psm1') -Force | Out-Null
+        . (Copy-DiscoveryHelper -ProjectRoot (Join-Path $script:Workspace 'amisad.dev'))
+        { Resolve-YurunaRoot -Explicit $incomplete } | Should -Throw '*is not a Yuruna framework checkout*'
+        $env:YURUNA_ROOT = $incomplete
+        { Resolve-YurunaRoot } | Should -Throw '*is not a Yuruna framework checkout*'
+    }
+
+    It 'does not find the checkout from YURUNA_CONFIG_PATH' {
+        $root = Initialize-DiscoveryCheckout -Path (Join-Path $script:Workspace 'lab checkout')
+        $env:YURUNA_CONFIG_PATH = Join-Path $root 'data/host/config/current/test.config.yml'
+        New-Item -ItemType File -Path $env:YURUNA_CONFIG_PATH -Force | Out-Null
+        . (Copy-DiscoveryHelper -ProjectRoot (Join-Path $script:Workspace 'separate/amisad.dev'))
+        { Resolve-YurunaRoot } | Should -Throw '*Could not locate the Yuruna framework checkout*'
+    }
+
+    It 'uses the location function of the given checkout when a module with the same name is loaded' {
+        $roots = foreach ($name in 'first checkout', 'second checkout') {
+            $root = Initialize-DiscoveryCheckout -Path (Join-Path $script:Workspace $name)
+            Set-Content -LiteralPath (Join-Path $root 'framework/automation/Yuruna.Common.psm1') -Value $script:LocationStandIn
+            $root
+        }
+        . (Copy-DiscoveryHelper -ProjectRoot (Join-Path $script:Workspace 'amisad.dev'))
+        $loaded = Import-Module (Join-Path $roots[0] 'framework/automation/Yuruna.Common.psm1') -PassThru -DisableNameChecking
+        try {
+            Resolve-AmisAdLocation -YurunaRoot $roots[1] -Name 'work/runtime' | Should -Be (Join-Path $roots[1] 'data/work/runtime')
+            Resolve-AmisAdLocation -YurunaRoot $roots[0] -Name 'log/cycle' | Should -Be (Join-Path $roots[0] 'data/log/cycle')
         } finally {
-            $env:YURUNA_ROOT = $savedRoot
-            $env:YURUNA_CONFIG_PATH = $savedConfig
+            Remove-Module -ModuleInfo $loaded -Force -ErrorAction SilentlyContinue
         }
     }
 }
@@ -760,6 +838,11 @@ Describe 'AmisAd topology entry points' {
 function Resolve-YurunaRoot { param($Explicit) return $Explicit }
 function Initialize-AmisAdHost { param($YurunaRoot) return 'host.windows.hyper-v' }
 function Test-HostRequirement { param($HostPlatform) return $true }
+function Resolve-AmisAdLocation {
+    param($YurunaRoot, $Name)
+    if ($Name -cnotin @('work/runtime', 'work/tmp', 'log/cycle')) { throw "unexpected location $Name" }
+    return (Join-Path $YurunaRoot "data/$Name")
+}
 '@ | Set-Content -LiteralPath (Join-Path $script:EntryProject 'test/Import-AmisAdHostHelper.ps1')
         @'
 function Resolve-StashService { param($YurunaRoot, $StashServiceHost) return @{ Address = '192.0.2.1'; Lines = @() } }
@@ -770,17 +853,19 @@ function Add-Trace { param($Text) Add-Content -LiteralPath $env:AMISAD_FIXTURE_T
 function Get-AmisAdStorageAdmission {
     param($YurunaRoot, $HostPlatform, $LogDir, $Stage, [switch]$IncludeDiskGrowth)
     Add-Trace "admission:$Stage"
+    Add-Trace "logdir:$LogDir"
     return @{ allowed = $env:AMISAD_FIXTURE_BLOCK -ne $Stage; reason = 'fixture capacity shortage' }
 }
 function Invoke-AmisAdStage { param($Name) Add-Trace "stage:$Name"; return 0 }
 function Invoke-AmisAdCleanup { return 0 }
 function Stop-LabConsole { }
-function Remove-LegacyDemoKey { }
 function Stop-YurunaVMForce { return $true }
 function Remove-InstallMedia { }
 function Set-EdgeVMRam { }
 function Get-VMState { return 'stopped' }
 function Start-AmisAdEdge {
+    param($Name, $LogRoot)
+    Add-Trace "logroot:$LogRoot"
     Add-Trace 'start:edges'
     return @{ Ok = $true; Lines = @(); Address = @{}; ReportedAt = @{} }
 }
@@ -868,6 +953,106 @@ Export-ModuleMember -Function *
         $record.Address | Should -Be '192.168.7.188'
         $record.ProbeFailure.exitCode | Should -Be 255
         $record.ProbeFailure.output | Should -Be 'Connection timed out'
+    }
+
+    It '<Entry> writes stage logs to work/tmp and reads edge reports from log/cycle outside a cycle' -TestCases @(
+        @{ Entry = 'test/Initialize-AmisAdLab.ps1' }
+        @{ Entry = 'poc/build/Invoke-AmisAdScenarioSuite.ps1' }
+    ) {
+        param($Entry)
+        $savedContext = $env:YURUNA_CYCLE_CONTEXT
+        try {
+            $env:YURUNA_CYCLE_CONTEXT = $null
+            $env:AMISAD_FIXTURE_TRACE = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+            $env:AMISAD_FIXTURE_BLOCK = ''
+            Invoke-AmisAdScript -ScriptPath (Join-Path $script:EntryProject $Entry) -ScriptArguments @('-YurunaRoot', $script:EntryFramework) `
+                -OutputPath "$env:AMISAD_FIXTURE_TRACE.out" -ErrorPath "$env:AMISAD_FIXTURE_TRACE.err" | Should -Be 1
+            $trace = @(Get-Content -LiteralPath $env:AMISAD_FIXTURE_TRACE)
+            $trace | Should -Contain ('logdir:' + (Join-Path $script:EntryFramework 'data/work/tmp/amisad-tests'))
+            $trace | Should -Contain ('logroot:' + (Join-Path $script:EntryFramework 'data/log/cycle'))
+            Join-Path $script:EntryFramework 'data/work/tmp/amisad-tests' | Should -Exist
+        } finally {
+            $env:YURUNA_CYCLE_CONTEXT = $savedContext
+        }
+    }
+
+    It 'the scenario suite does not start while the runner in work/runtime/runner.pid is live' {
+        $pidFile = Join-Path $script:EntryFramework 'data/work/runtime/runner.pid'
+        New-Item -ItemType Directory -Path (Split-Path -Parent $pidFile) -Force | Out-Null
+        Set-Content -LiteralPath $pidFile -Value $PID
+        try {
+            $env:AMISAD_FIXTURE_TRACE = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+            $env:AMISAD_FIXTURE_BLOCK = ''
+            $arguments = @('-YurunaRoot', $script:EntryFramework, '-LogDir', $script:Logs)
+            Invoke-AmisAdScript -ScriptPath (Join-Path $script:EntryProject 'poc/build/Invoke-AmisAdScenarioSuite.ps1') -ScriptArguments $arguments `
+                -OutputPath "$env:AMISAD_FIXTURE_TRACE.out" -ErrorPath "$env:AMISAD_FIXTURE_TRACE.err" | Should -Be 1
+            Get-Content -LiteralPath "$env:AMISAD_FIXTURE_TRACE.err" -Raw | Should -Match "A Yuruna test runner \(PID $PID\) is active"
+            $env:AMISAD_FIXTURE_TRACE | Should -Not -Exist
+        } finally {
+            Remove-Item -LiteralPath $pidFile -Force
+        }
+    }
+}
+
+Describe 'AmisAd lab teardown' {
+    BeforeAll {
+        $script:ClearProject = Join-Path $TestDrive 'clear-project'
+        $script:ClearFramework = Join-Path $TestDrive 'clear-framework'
+        New-Item -ItemType Directory -Path (Join-Path $script:ClearProject 'test') -Force | Out-Null
+        foreach ($file in 'Clear-AmisAdLab.ps1', 'Import-AmisAdHostHelper.ps1') {
+            Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination (Join-Path $script:ClearProject "test/$file")
+        }
+        foreach ($directory in 'framework/runner/modules', 'framework/automation', 'operate') {
+            New-Item -ItemType Directory -Path (Join-Path $script:ClearFramework $directory) -Force | Out-Null
+        }
+        @'
+function Get-HostPlatform { return 'host.ubuntu.kvm' }
+function Initialize-YurunaHost { param($RepoRoot, $HostPlatform) return $true }
+function Test-HostRequirement { param($HostPlatform) return $true }
+Export-ModuleMember -Function Get-HostPlatform, Initialize-YurunaHost, Test-HostRequirement
+'@ | Set-Content -LiteralPath (Join-Path $script:ClearFramework 'framework/runner/modules/Test.HostContract.psm1')
+        Set-Content -LiteralPath (Join-Path $script:ClearFramework 'framework/automation/Yuruna.Common.psm1') -Value $script:LocationStandIn
+        @'
+param([string]$Prefix)
+Set-Content -LiteralPath (Join-Path $PSScriptRoot 'sweep.marker') -Value $Prefix
+exit 0
+'@ | Set-Content -LiteralPath (Join-Path $script:ClearFramework 'operate/Remove-TestVM.ps1')
+        $script:ClearPidFile = Join-Path $script:ClearFramework 'data/work/runtime/runner.pid'
+        $script:SweepMarker = Join-Path $script:ClearFramework 'operate/sweep.marker'
+    }
+    BeforeEach {
+        $script:SavedClearContext = $env:YURUNA_CYCLE_CONTEXT
+        $env:YURUNA_CYCLE_CONTEXT = $null
+        Remove-Item -LiteralPath $script:SweepMarker, $script:ClearPidFile -Force -ErrorAction SilentlyContinue
+        $script:ClearOutput = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+    }
+    AfterEach {
+        $env:YURUNA_CYCLE_CONTEXT = $script:SavedClearContext
+        Remove-Item -LiteralPath $script:ClearPidFile -Force -ErrorAction SilentlyContinue
+    }
+
+    It 'does not sweep while the runner in work/runtime/runner.pid is live' {
+        New-Item -ItemType Directory -Path (Split-Path -Parent $script:ClearPidFile) -Force | Out-Null
+        Set-Content -LiteralPath $script:ClearPidFile -Value $PID
+        Invoke-AmisAdScript -ScriptPath (Join-Path $script:ClearProject 'test/Clear-AmisAdLab.ps1') -ScriptArguments @('-YurunaRoot', $script:ClearFramework) `
+            -OutputPath "$script:ClearOutput.out" -ErrorPath "$script:ClearOutput.err" | Should -Not -Be 0
+        Get-Content -LiteralPath "$script:ClearOutput.err" -Raw | Should -Match "A Yuruna test runner \(PID $PID\) is active"
+        $script:SweepMarker | Should -Not -Exist
+    }
+
+    It 'sweeps the lab VMs when no runner PID file is present' {
+        Invoke-AmisAdScript -ScriptPath (Join-Path $script:ClearProject 'test/Clear-AmisAdLab.ps1') -ScriptArguments @('-YurunaRoot', $script:ClearFramework) `
+            -OutputPath "$script:ClearOutput.out" -ErrorPath "$script:ClearOutput.err" | Should -Be 0
+        (Get-Content -LiteralPath $script:SweepMarker -Raw).Trim() | Should -Be 'amisad-'
+    }
+
+    It 'skips the runner check in a cycle, because the runner of that cycle starts the teardown' {
+        New-Item -ItemType Directory -Path (Split-Path -Parent $script:ClearPidFile) -Force | Out-Null
+        Set-Content -LiteralPath $script:ClearPidFile -Value $PID
+        $env:YURUNA_CYCLE_CONTEXT = '{}'
+        Invoke-AmisAdScript -ScriptPath (Join-Path $script:ClearProject 'test/Clear-AmisAdLab.ps1') -ScriptArguments @('-YurunaRoot', $script:ClearFramework) `
+            -OutputPath "$script:ClearOutput.out" -ErrorPath "$script:ClearOutput.err" | Should -Be 0
+        (Get-Content -LiteralPath $script:SweepMarker -Raw).Trim() | Should -Be 'amisad-'
     }
 }
 
@@ -967,16 +1152,30 @@ Export-ModuleMember -Function Get-Password
         @(Get-Content -LiteralPath $script:VaultReads).Count | Should -Be 3
     }
 
-    It 'uses the explicit root handoff when no host driver or environment override exists' {
+    It 'reads the IP address file in log/cycle/handoff of the explicit root when no host driver is loaded' {
         Mock Get-Command -ModuleName AmisAd.DemoHost -ParameterFilter { $Name -eq 'Get-VMIP' } -MockWith { $null }
-        $handoff = Join-Path $script:FixtureRoot 'data/log/handoff'
+        $common = Join-Path $script:FixtureRoot 'framework/automation/Yuruna.Common.psm1'
+        [void](New-Item -ItemType Directory -Path (Split-Path -Parent $common) -Force)
+        Set-Content -LiteralPath $common -Value $script:LocationStandIn
+        $handoff = Join-Path $script:FixtureRoot 'data/log/cycle/handoff'
         [void](New-Item -ItemType Directory -Path $handoff -Force)
         Set-Content -LiteralPath (Join-Path $handoff 'fixture-vm.ip.txt') -Value '192.0.2.15'
-        $previous = $env:YURUNA_LOG_DIR
-        try {
-            $env:YURUNA_LOG_DIR = $null
-            Resolve-DemoVMIP -Name 'fixture-vm' -YurunaRoot $script:FixtureRoot | Should -Be '192.0.2.15'
-        } finally { $env:YURUNA_LOG_DIR = $previous }
+        # The folder from the previous layout must not supply an address.
+        $previousHandoff = Join-Path $script:FixtureRoot 'data/log/handoff'
+        [void](New-Item -ItemType Directory -Path $previousHandoff -Force)
+        Set-Content -LiteralPath (Join-Path $previousHandoff 'fixture-vm.ip.txt') -Value '192.0.2.99'
+        Resolve-DemoVMIP -Name 'fixture-vm' -YurunaRoot $script:FixtureRoot | Should -Be '192.0.2.15'
+        Resolve-DemoVMIP -Name 'other-vm' -YurunaRoot $script:FixtureRoot | Should -Be ''
+    }
+
+    It 'gives no address and a warning when the root has no location function' {
+        Mock Get-Command -ModuleName AmisAd.DemoHost -ParameterFilter { $Name -eq 'Get-VMIP' } -MockWith { $null }
+        $missing = Join-Path $script:FixtureRoot 'missing'
+        $address = Resolve-DemoVMIP -Name 'fixture-vm' -YurunaRoot $missing 3>&1
+        @($address | Where-Object { $_ -is [Management.Automation.WarningRecord] }).Count | Should -Be 1
+        $value = @($address | Where-Object { $_ -isnot [Management.Automation.WarningRecord] })
+        $value.Count | Should -Be 1
+        $value[0] | Should -BeExactly ''
     }
 }
 
@@ -1524,48 +1723,6 @@ Describe 'AmisAd demo key hand-off' {
                 Should -Be 'ssh -i "$HOME/.ssh/amisad-demo-key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 amisad-edge-a-admin@192.168.122.5 true'
             { Get-AmisAdEdgeLoginCommand -EdgeUser 'x; reboot' -EdgeAddress '192.168.122.5' } | Should -Throw
             { Get-AmisAdEdgeLoginCommand -EdgeUser 'amisad-edge-a-admin' -EdgeAddress '1.2.3.4; reboot' } | Should -Throw
-        }
-    }
-
-    Context 'the legacy key an earlier lab left in the served tree' {
-        It 'deletes the private and public file, says so, and leaves other files alone' {
-            $root = Join-Path $script:FixtureRoot ('legacy-' + [guid]::NewGuid().ToString('N'))
-            $handoff = Join-Path $root 'test/status/handoff'
-            [void](New-Item -ItemType Directory -Path $handoff -Force)
-            Set-Content -LiteralPath (Join-Path $handoff 'amisad-demo-key') -Value 'synthetic'
-            Set-Content -LiteralPath (Join-Path $handoff 'amisad-demo-key.pub') -Value 'synthetic'
-            Set-Content -LiteralPath (Join-Path $handoff 'keep.txt') -Value 'unrelated'
-            $lines = @(Remove-LegacyDemoKey -YurunaRoot $root)
-            $lines.Count | Should -Be 2
-            ($lines -join ' ') | Should -Match 'exposed'
-            ($lines -join ' ') | Should -Match 'amisad-demo-key'
-            Test-Path -LiteralPath (Join-Path $handoff 'amisad-demo-key') | Should -BeFalse
-            Test-Path -LiteralPath (Join-Path $handoff 'amisad-demo-key.pub') | Should -BeFalse
-            Test-Path -LiteralPath (Join-Path $handoff 'keep.txt') | Should -BeTrue
-        }
-
-        It 'removes the hand-off directory it emptied' {
-            $root = Join-Path $script:FixtureRoot ('legacy-' + [guid]::NewGuid().ToString('N'))
-            $handoff = Join-Path $root 'test/status/handoff'
-            [void](New-Item -ItemType Directory -Path $handoff -Force)
-            Set-Content -LiteralPath (Join-Path $handoff 'amisad-demo-key') -Value 'synthetic'
-            @(Remove-LegacyDemoKey -YurunaRoot $root).Count | Should -Be 1
-            Test-Path -LiteralPath $handoff | Should -BeFalse
-        }
-
-        It 'does nothing, and says nothing, on a host that never had one' {
-            $root = Join-Path $script:FixtureRoot ('legacy-' + [guid]::NewGuid().ToString('N'))
-            [void](New-Item -ItemType Directory -Path $root -Force)
-            @(Remove-LegacyDemoKey -YurunaRoot $root).Count | Should -Be 0
-        }
-
-        It 'deletes nothing under -WhatIf' {
-            $root = Join-Path $script:FixtureRoot ('legacy-' + [guid]::NewGuid().ToString('N'))
-            $handoff = Join-Path $root 'test/status/handoff'
-            [void](New-Item -ItemType Directory -Path $handoff -Force)
-            Set-Content -LiteralPath (Join-Path $handoff 'amisad-demo-key') -Value 'synthetic'
-            $null = Remove-LegacyDemoKey -YurunaRoot $root -WhatIf
-            Test-Path -LiteralPath (Join-Path $handoff 'amisad-demo-key') | Should -BeTrue
         }
     }
 

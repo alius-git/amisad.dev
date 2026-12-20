@@ -27,9 +27,10 @@
     Yuruna framework checkout that holds operate/Debug-TestSequence.ps1. Optional --
     see Resolve-YurunaRoot for the discovery order.
 .PARAMETER LogDir
-    Per-stage Debug-TestSequence logs. Defaults to a folder inside the running
-    cycle so the logs travel with the cycle's other artifacts, and to
-    <temp>/amisad-tests when this runs outside a cycle.
+    Per-stage Debug-TestSequence logs. In a cycle, the default is a folder of
+    that cycle. Thus the logs stay with the other artifacts of the cycle. Outside
+    a cycle, the default is the amisad-tests folder in work/tmp of the Yuruna
+    data folder.
 .PARAMETER SkipPreCycleConfigCheck
     Forwarded to each guest build (skip the pre-cycle Test-RunnerConfig.ps1 gate).
 .PARAMETER StashServiceHost
@@ -78,7 +79,7 @@ function Resolve-StageLogDirectory {
     <# See https://yuruna.link/42010605-00b2. #>
     [CmdletBinding()]
     [OutputType([string])]
-    param([string]$Explicit)
+    param([string]$Explicit, [Parameter(Mandatory)][string]$YurunaRoot)
     if (-not [string]::IsNullOrWhiteSpace($Explicit)) { return $Explicit }
     if (-not [string]::IsNullOrWhiteSpace($env:YURUNA_CYCLE_CONTEXT)) {
         try {
@@ -89,13 +90,13 @@ function Resolve-StageLogDirectory {
                 return (Join-Path $root 'Initialize-AmisAdLab.stage-logs')
             }
         } catch {
-            Write-Verbose "Resolve-StageLogDirectory: unreadable cycle context, falling back to temp: $($_.Exception.Message)"
+            Write-Verbose "Resolve-StageLogDirectory: unreadable cycle context, falling back to work/tmp: $($_.Exception.Message)"
         }
     }
-    return (Join-Path ([IO.Path]::GetTempPath()) 'amisad-tests')
+    return (Join-Path (Resolve-AmisAdLocation -YurunaRoot $YurunaRoot -Name 'work/tmp') 'amisad-tests')
 }
 
-$LogDir = Resolve-StageLogDirectory -Explicit $LogDir
+$LogDir = Resolve-StageLogDirectory -Explicit $LogDir -YurunaRoot $YurunaRoot
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $stageContext = @{ HostPlatform = $HostPlatform; SequenceScript = $sequenceScript; LogDir = $LogDir; NoProjectClone = $true }
 Write-Information "Per-stage logs: $LogDir"
@@ -111,13 +112,6 @@ Import-Module (Join-Path $YurunaRoot 'framework/runner/modules/Test.HostConditio
 if (Get-Command Initialize-HostDisplay -ErrorAction SilentlyContinue) {
     Initialize-HostDisplay -HostPlatform $HostPlatform
 }
-
-# --- REGION: Remove legacy demo key
-# The core->edge keypair is generated INSIDE the cluster VM and its private half never
-# leaves it (Authorize demo public key moves only the public half). A host that ran an older
-# version of this lab holds a pair under test/status/handoff, which the host
-# service serves to the whole LAN; it is deleted and said so.
-foreach ($line in (Remove-LegacyDemoKey -YurunaRoot $YurunaRoot -Confirm:$false)) { Write-Warning $line }
 
 # --- REGION: Resolve stash service
 # A stash is a requirement of this pass, not an optimization, and the project
@@ -166,7 +160,8 @@ if (-not $storage.allowed) { Write-Error "Topology storage admission refused: $(
 # file from a prior run must not count, so delete first and anchor freshness to
 # THIS start. Only s004.failover needs region-B live; the rest ignore it.
 Write-Information "Starting amisad-edge-a + amisad-edge-b."
-$logRoot = if ($env:YURUNA_LOG_DIR) { $env:YURUNA_LOG_DIR } else { Join-Path $YurunaRoot 'data/log' }
+# The host service writes each edge report to log/cycle/handoff.
+$logRoot = Resolve-AmisAdLocation -YurunaRoot $YurunaRoot -Name 'log/cycle'
 $edges = 'amisad-edge-a', 'amisad-edge-b'
 $edgeStartup = Start-AmisAdEdge -Name $edges -LogRoot $logRoot -Confirm:$false
 foreach ($line in $edgeStartup.Lines) { Write-Information $line }

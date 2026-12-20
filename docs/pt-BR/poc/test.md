@@ -214,15 +214,16 @@ o requisito aplicável ao hospedeiro detectado antes de acessar uma VM):
 pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -SkipPreCycleConfigCheck
 ```
 
-`Invoke-AmisAdScenarioSuite.ps1` remove todas as VMs de laboratório amisad e as VMs `test-*` remanescentes
-(para garantir um início limpo), exclui uma chave de demonstração encontrada na árvore servida pelo
-host service, resolve o endereço do stash service e interrompe a execução imediatamente se
-nenhum responder (veja a etapa 4 da [configuração inicial](#one-time-setup)), monta a
-topologia, entrega aos nós de borda a chave pública de demonstração do amisad-core (veja
-[usernames.md](usernames.md#core-edge-access)) e executa, em ordem, cada cenário de seu
-registro. Uma execução bem-sucedida termina com `ALL SCENARIOS PASSED`,
-deixando `amisad-core` e as duas VMs de borda em execução como ambiente da demonstração. Os logs das etapas
-ficam em `<temp>/amisad-tests/` (substitua com `-LogDir`); acompanhe o progresso em
+`Invoke-AmisAdScenarioSuite.ps1` remove todas as VMs de laboratório amisad e as VMs `test-*`
+de execuções anteriores, para um início limpo. Ele localiza o stash service. Se nenhum stash service estiver disponível,
+ele para imediatamente (veja a etapa 4 da [configuração inicial](#one-time-setup)). Ele monta a
+topologia e entrega aos nós de borda a chave pública de demonstração do amisad-core (veja
+[usernames.md](usernames.md#core-edge-access)). Depois, ele executa, em sequência, os cenários de sua
+lista. Uma execução bem-sucedida termina com `ALL SCENARIOS PASSED`,
+deixando `amisad-core` e as duas VMs de borda em execução como ambiente da demonstração.
+
+Os logs das etapas ficam em `amisad-tests`, na pasta `work/tmp` da pasta de dados do Yuruna.
+Para usar uma pasta diferente, use `-LogDir`. Para acompanhar o progresso, abra
 `http://localhost:8080/status/`. Espere ~15 min para a compilação, ~15 min por
 nó de borda, ~20 min para a VM do cluster e alguns minutos por cenário.
 
@@ -232,10 +233,12 @@ está sendo renderizada. Para execuções sem supervisão, habilite uma vez a te
 caso contrário, mantenha uma sessão ativa de console/RDP no hospedeiro durante o provisionamento.
 
 **Entrega do repositório.** Os convidados baixam o arquivo de código-fonte do projeto
-(`/yuruna-project-archive.tar.gz`) do serviço do hospedeiro. Ele arquiva o HEAD do clone `<RepoRoot>/data/work/project` do framework,
-com `poc/`, `test/` e o restante do projeto na raiz do arquivo. O
-executor preenche esse clone a partir de `repositories.projectUrl`; edições sem commit
-são excluídas. Tanto o [script de compilação](../../../poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh)
+(`/yuruna-project-archive.tar.gz`) do serviço do hospedeiro. O arquivo contém o HEAD do clone do projeto, na pasta `work/project`
+da pasta de dados do Yuruna. A raiz do arquivo contém `poc/`, `test/` e os outros arquivos do projeto. O
+executor clona o projeto a partir de `repositories.projectUrl`. O arquivo não
+inclui edições sem commit.
+
+Tanto o [script de compilação](../../../poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh)
 quanto o [script de implantação](../../../poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh)
 usam esse endpoint e verificam o conteúdo recebido antes de extraí-lo (veja
 [Downloads internos verificados](#verified-nested-downloads)). O caminho de produção (mantido para uso futuro) faz um clone Git com o
@@ -336,9 +339,9 @@ criado sob demanda a partir do HEAD do clone do projeto, com dois arquivos auxil
 e o commit. Gerar novamente o arquivo de um mesmo commit produz bytes idênticos -- as entradas tar contêm a
 hora do commit e valores fixos de proprietário, e o cabeçalho gzip não contém timestamp, como verifica a
 suíte de arquivos do framework -- e o serviço também guarda o arquivo criado por
-commit, para que o download posterior ao hash receba os bytes sobre os quais o hash foi calculado. Se
-o HEAD do clone mudar entre as duas operações (um `git pull` em `data/work/project/` no meio da etapa), o
-convidado rejeita o download; execute a etapa novamente.
+commit, para que o download posterior ao hash receba os bytes sobre os quais o hash foi calculado.
+Se o HEAD do clone do projeto mudar entre as 2 operações, o convidado rejeita o download.
+Por exemplo, um `git pull` no clone do projeto durante a etapa muda o HEAD. Depois, execute a etapa novamente.
 
 **O arquivo de binários específico da arquitetura é selecionado pelo digest, não pela data mais recente.** O stash é compartilhado
 por todo o laboratório; outra execução ou outro hospedeiro pode enviar o mesmo rótulo após a compilação

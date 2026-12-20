@@ -23,10 +23,11 @@ the swimlane diagram will show only half the story.
   `slice-runtime`. If a VM rebooted since, re-arm per
   [demo.md](../../demo.md#driving-the-demo) first.
 - A Yuruna checkout directory -- the persona passwords are read from its authentication
-  vault, and VM power state and IPs come from its host driver. It is discovered
-  automatically (`-YurunaRoot` -> `YURUNA_ROOT` -> `YURUNA_CONFIG_PATH` -> the
-  `<root>/data/work/project` clone layout -> `~/git/yuruna`, where the bootstrap
-  installers clone on every platform); pass `-YurunaRoot` for anything else.
+  vault, and VM power state and IPs come from its host driver. The script finds the
+  checkout from `-YurunaRoot`, then `YURUNA_ROOT`, then the workspace. The workspace
+  is the checkout that contains this project in `data/work/project` or
+  `data.nosync/work/project`, or a `yuruna` checkout in the same folder as this project.
+  Only one workspace checkout is permitted.
   Without it the windows, the
   proxy and the slides all still work; only the passwords and the VM power states
   are lost.

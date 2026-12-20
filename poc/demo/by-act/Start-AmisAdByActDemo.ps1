@@ -39,10 +39,10 @@ $demoRoot = $PSScriptRoot
 $artRoot = [IO.Path]::GetFullPath((Join-Path $demoRoot '../../components/art'))
 Import-Module ([IO.Path]::GetFullPath((Join-Path $demoRoot '../AmisAd.DemoHost.psm1'))) -Force
 
-# Resolve-YurunaRoot discovers the framework checkout (explicit param ->
-# YURUNA_ROOT -> YURUNA_CONFIG_PATH -> the clone layout -> a per-platform
-# conventional path); Initialize-AmisAdHost imports the host driver so the
-# unqualified Get-VMIP below reaches whichever hypervisor is running.
+# Resolve-YurunaRoot finds the framework checkout from the explicit parameter,
+# then YURUNA_ROOT, then the workspace of this project. Initialize-AmisAdHost
+# imports the host driver. Thus the unqualified Get-VMIP below uses the
+# hypervisor of this host.
 . ([IO.Path]::GetFullPath((Join-Path $demoRoot '../../../test/Import-AmisAdHostHelper.ps1')))
 try {
     $YurunaRoot = Resolve-YurunaRoot -Explicit $YurunaRoot

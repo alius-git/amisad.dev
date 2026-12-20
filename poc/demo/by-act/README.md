@@ -13,10 +13,10 @@ The requests can change the lab data.
   [demo.md](../../demo.md#driving-the-demo) first.
 - A Yuruna checkout directory -- the persona passwords are read from its authentication
   vault, and VM IPs fall back to the host service's IP address files when the host driver
-  reports none. It is discovered automatically (`-YurunaRoot` -> `YURUNA_ROOT` ->
-  `YURUNA_CONFIG_PATH` -> the `<root>/data/work/project` clone layout -> `~/git/yuruna`,
-  where the bootstrap installers clone on every platform); pass `-YurunaRoot`
-  for anything else.
+  reports none. The script finds the checkout from `-YurunaRoot`, then `YURUNA_ROOT`,
+  then the workspace. The workspace is the checkout that contains this project in
+  `data/work/project` or `data.nosync/work/project`, or a `yuruna` checkout in the same
+  folder as this project. Only one workspace checkout is permitted.
 
 ## Start
 

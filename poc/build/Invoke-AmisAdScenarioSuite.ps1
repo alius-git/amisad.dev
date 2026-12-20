@@ -21,7 +21,8 @@
     Yuruna framework checkout that holds operate/Debug-TestSequence.ps1. Optional
     -- see Resolve-YurunaRoot for the discovery order.
 .PARAMETER LogDir
-    Per-stage Debug-TestSequence logs. Default: <temp>/amisad-tests.
+    Per-stage Debug-TestSequence logs. Default: the amisad-tests folder in
+    work/tmp of the Yuruna data folder.
 .PARAMETER SkipPreCycleConfigCheck
     Forwarded to each stage (skip the pre-cycle Test-RunnerConfig.ps1 gate).
 .EXAMPLE
@@ -30,7 +31,7 @@
 
 param(
     [string]$YurunaRoot,
-    [string]$LogDir = (Join-Path ([IO.Path]::GetTempPath()) 'amisad-tests'),
+    [string]$LogDir = '',
     [switch]$SkipPreCycleConfigCheck
 )
 $ErrorActionPreference = 'Continue'
@@ -59,6 +60,7 @@ if (-not (Test-HostRequirement -HostPlatform $HostPlatform)) { exit 1 }
 
 $sequenceScript = Join-Path $YurunaRoot 'operate/Debug-TestSequence.ps1'
 if (-not (Test-Path -LiteralPath $sequenceScript)) { Write-Error "Debug-TestSequence.ps1 not found at $sequenceScript"; exit 1 }
+if (-not $LogDir) { $LogDir = Join-Path (Resolve-AmisAdLocation -YurunaRoot $YurunaRoot -Name 'work/tmp') 'amisad-tests' }
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $stageContext = @{ HostPlatform = $HostPlatform; SequenceScript = $sequenceScript; LogDir = $LogDir }
 
@@ -88,7 +90,7 @@ if (Get-Command Initialize-HostDisplay -ErrorAction SilentlyContinue) {
 
 # --- REGION: Refuse concurrent runner
 # Refuse to sweep VMs out from under an active Yuruna test runner.
-$runnerPidFile = Join-Path $YurunaRoot 'data/runtime/runner.pid'
+$runnerPidFile = Join-Path (Resolve-AmisAdLocation -YurunaRoot $YurunaRoot -Name 'work/runtime') 'runner.pid'
 if (Test-Path -LiteralPath $runnerPidFile) {
     $runnerPid = 0
     try { $runnerPid = [int]((Get-Content -LiteralPath $runnerPidFile -Raw).Trim()) } catch { $runnerPid = 0 }
@@ -116,14 +118,6 @@ Stop-LabConsole -HostPlatform $HostPlatform
 
 $storage = Get-AmisAdStorageAdmission -YurunaRoot $YurunaRoot -HostPlatform $HostPlatform -LogDir $LogDir -Stage 'BeforeProvisioning' -IncludeDiskGrowth
 if (-not $storage.allowed) { Write-Error "Topology storage admission refused: $($storage.reason)"; exit 1 }
-
-# --- REGION: Remove legacy demo key
-# The core->edge demo keypair is generated INSIDE amisad-core (its deploy chain);
-# the private half never leaves it and only the public half is handed to the
-# edges, after both exist (see Authorize demo public key below and poc/usernames.md). A host that ran
-# an older version of this driver holds a pair under test/status/handoff, which
-# the host service serves to the whole LAN; it is deleted and said so.
-foreach ($line in (Remove-LegacyDemoKey -YurunaRoot $YurunaRoot -Confirm:$false)) { Write-Warning $line }
 
 # --- REGION: Resolve stash service
 # A stash is a requirement of this pass, not an optimization: the build uploads
@@ -173,10 +167,10 @@ if (-not $storage.allowed) { Write-Error "Topology storage admission refused: $(
 # allocation must have a roomier non-compliant region to exclude); earlier
 # scenarios simply don't use it. Both stay live in the demo environment.
 Write-Information "Starting amisad-edge-a + amisad-edge-b."
-# The log-upload sink writes under YURUNA_LOG_DIR when overridden; resolve the
-# same way the server does, and anchor freshness to THIS start (a stale file
-# from a prior run/boot must not count).
-$logRoot = if ($env:YURUNA_LOG_DIR) { $env:YURUNA_LOG_DIR } else { Join-Path $YurunaRoot 'data/log' }
+# The host service writes each edge report to log/cycle/handoff. The location
+# function gives the same folder. Only a report from after THIS start counts.
+# A file from a previous run or boot must not count.
+$logRoot = Resolve-AmisAdLocation -YurunaRoot $YurunaRoot -Name 'log/cycle'
 $edges = 'amisad-edge-a', 'amisad-edge-b'
 # Start both first (they boot in parallel), then wait on both IP address files -
 # a serial start would add a full edge boot to the stage for nothing.

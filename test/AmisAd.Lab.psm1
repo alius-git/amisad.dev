@@ -677,40 +677,6 @@ function Save-AmisAdEdgeAddressEvidence {
     }
 }
 
-# --- REGION: Remove-LegacyDemoKey
-function Remove-LegacyDemoKey {
-    <#
-    .SYNOPSIS
-        Delete a core->edge demo key that an earlier lab run left in the host
-        service's served tree.
-    .DESCRIPTION
-        See https://yuruna.link/42010605-00ab.
-    .PARAMETER YurunaRoot
-        Yuruna framework checkout whose host service served the file.
-    .OUTPUTS
-        [string[]] progress lines to print; empty when nothing was found.
-    #>
-    [CmdletBinding(SupportsShouldProcess)]
-    [OutputType([string[]])]
-    param([Parameter(Mandatory)][string]$YurunaRoot)
-
-    $handoff = Join-Path $YurunaRoot 'test/status/handoff'
-    $lines = [System.Collections.Generic.List[string]]::new()
-    foreach ($name in 'amisad-demo-key', 'amisad-demo-key.pub') {
-        $path = Join-Path $handoff $name
-        if (-not (Test-Path -LiteralPath $path)) { continue }
-        if (-not $PSCmdlet.ShouldProcess($path, 'Delete the legacy served demo key')) { continue }
-        Remove-Item -LiteralPath $path -Force
-        $lines.Add("Removed the legacy demo key file '$path'. That directory is served to the whole LAN by the host service, so treat the key as exposed: a long-lived VM that still trusts it must be rebuilt, or have its authorized_keys line ending in 'amisad-demo' removed.")
-    }
-    if ((Test-Path -LiteralPath $handoff -PathType Container) -and -not (Get-ChildItem -LiteralPath $handoff -Force)) {
-        if ($PSCmdlet.ShouldProcess($handoff, 'Remove the empty legacy hand-off directory')) {
-            Remove-Item -LiteralPath $handoff -Force
-        }
-    }
-    return [string[]]$lines
-}
-
 # --- REGION: ConvertTo-AmisAdDemoPublicKey
 function ConvertTo-AmisAdDemoPublicKey {
     <#
@@ -978,6 +944,6 @@ function Sync-AmisAdDemoKey {
 Export-ModuleMember -Function Invoke-AmisAdScript, Invoke-AmisAdStage, Invoke-AmisAdCleanup,
     Get-AmisAdStorageAdmission,
     Remove-InstallMedia, Set-EdgeVMRam, Start-AmisAdVM, Start-AmisAdEdge, Get-AmisAdEdgeFailure, Write-AmisAdLabFailure, Save-AmisAdControlSnapshot,
-    Save-AmisAdEdgeAddressEvidence, Remove-LegacyDemoKey,
+    Save-AmisAdEdgeAddressEvidence,
     ConvertTo-AmisAdDemoPublicKey, Get-AmisAdKeyFingerprint, Get-AmisAdAuthorizeKeyCommand,
     Get-AmisAdEdgeLoginCommand, Sync-AmisAdDemoKey
