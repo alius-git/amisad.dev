@@ -87,8 +87,8 @@ os arquivos de execução do Bazel nem a cadeia de ferramentas das imagens de co
    pwsh operate/Test-RunnerConfig.ps1
    ```
 
-   O comando cria `config/current/test.config.yml` a partir do modelo, com
-   acesso restrito ao proprietário. Edite a cópia atual.
+   O comando cria `host/config/current/test.config.yml` na pasta de dados a partir
+   do modelo, com acesso restrito ao proprietário. Edite a cópia atual.
 
    - `repositories.projectUrl`: `https://github.com/alius-git/amisad.dev.git`
      (ou o caminho de um clone local) -- as sequências são descobertas em `poc/test/`.

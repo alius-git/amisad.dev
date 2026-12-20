@@ -25,7 +25,7 @@ The build VM (`amisad-build`) stops. Its files stay on disk.
 The [user guide](usernames.md) gives the accounts for `amisad-core`.
 The administrator is `amisad-core-admin`.
 The demonstration accounts are `maya`, `elena`, `tom`, `priya`, `marcel`, `kai`, `pat`, `alex`, `sam`, `dana` and `ingrid`.
-The host vault (`<yuruna-root>/vault/current/vault.yml`) contains the passwords.
+The host vault contains the passwords. It is `host/vault/current/vault.yml` in the data folder of the Yuruna checkout.
 
 The lab keeps the state from the last scenario.
 You can examine that state or prepare the lab for a new demonstration.

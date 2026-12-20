@@ -28,7 +28,7 @@ BeforeAll {
 
 Describe 'Yuruna checkout discovery' {
     It 'finds the checkout from <Source> without a fixed directory name' -ForEach @(
-        @{ Source = 'config/current/test.config.yml' }
+        @{ Source = 'data/host/config/current/test.config.yml' }
         @{ Source = 'data/work/project' }
     ) {
         $root = Join-Path $TestDrive 'lab checkout'

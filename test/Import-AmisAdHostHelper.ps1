@@ -44,8 +44,10 @@ function Resolve-YurunaRoot {
     if (-not [string]::IsNullOrWhiteSpace($Explicit))           { [void]$candidates.Add($Explicit) }
     if (-not [string]::IsNullOrWhiteSpace($env:YURUNA_ROOT))    { [void]$candidates.Add($env:YURUNA_ROOT) }
     if (-not [string]::IsNullOrWhiteSpace($env:YURUNA_CONFIG_PATH)) {
+        # The test configuration is in host/config/current of the data folder,
+        # and the data folder is directly in the checkout.
         $currentDir = Split-Path -Parent $env:YURUNA_CONFIG_PATH
-        if ($currentDir) { [void]$candidates.Add((Join-Path $currentDir '../..')) }
+        if ($currentDir) { [void]$candidates.Add((Join-Path $currentDir '../../../..')) }
     }
     [void]$candidates.Add((Join-Path $PSScriptRoot '../../../..'))
     [void]$candidates.Add((Join-Path -Path $HOME -ChildPath 'git' -AdditionalChildPath 'yuruna'))

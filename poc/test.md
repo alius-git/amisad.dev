@@ -74,8 +74,8 @@ Bazel runfiles, or the pinned container image toolchain.
    pwsh operate/Test-RunnerConfig.ps1
    ```
 
-   This creates `config/current/test.config.yml` from its template with
-   owner-only access. Edit the current copy.
+   The command makes `host/config/current/test.config.yml` in the data folder
+   from its template, with owner-only access. Edit the current copy.
 
    - `repositories.projectUrl`: `https://github.com/alius-git/amisad.dev.git`
      (or a local clone path) -- sequences are discovered under `poc/test/`.
