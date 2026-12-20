@@ -179,6 +179,49 @@ Describe 'AmisAd build wrappers' {
     }
 }
 
+Describe 'AmisAd project archive publisher' {
+    It 'writes the archive in work/transfer/archive of the data folder, not in the checkout root' {
+        $framework = Join-Path $TestDrive 'archive framework'
+        $project = Join-Path $TestDrive 'archive project'
+        New-Item -ItemType File -Path (Join-Path $framework 'framework/runner/modules/Test.HostContract.psm1') -Force | Out-Null
+        # The stand-in gives the archive folder of the fixture checkout, and
+        # refuses each other location.
+        $common = Join-Path $framework 'framework/automation/Yuruna.Common.psm1'
+        New-Item -ItemType Directory -Path (Split-Path -Parent $common) -Force | Out-Null
+        Set-Content -LiteralPath $common -Value @'
+function Resolve-YurunaLocation {
+    param([string]$Name, [string]$RepoRoot)
+    if ($Name -cne 'work/transfer/archive') { throw "unexpected location $Name" }
+    return (Join-Path $RepoRoot 'data/work/transfer/archive')
+}
+Export-ModuleMember -Function Resolve-YurunaLocation
+'@
+        foreach ($file in 'test/Import-AmisAdHostHelper.ps1', 'poc/build/Publish-ProjectArchive.ps1') {
+            $target = Join-Path $project $file
+            New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
+            Copy-Item -LiteralPath (Join-Path $script:RepoRoot $file) -Destination $target
+        }
+        & git -C $project init --quiet 2>&1 | Out-Null
+        & git -C $project add -A 2>&1 | Out-Null
+        & git -C $project -c user.name=fixture -c user.email=fixture@example.invalid commit --quiet -m fixture 2>&1 | Out-Null
+        $output = & (Get-Process -Id $PID).Path -NoProfile -NonInteractive -File (Join-Path $project 'poc/build/Publish-ProjectArchive.ps1') -YurunaRoot $framework 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output | Out-String)
+        $archive = Join-Path $framework 'data/work/transfer/archive/project-poc.tar.gz'
+        $archive | Should -Exist
+        Join-Path $framework 'project-poc.tar.gz' | Should -Not -Exist
+        # GNU tar reads the colon of a drive letter as a remote host.
+        Push-Location -LiteralPath (Split-Path -Parent $archive)
+        try { $names = @(& tar -tzf 'project-poc.tar.gz') } finally { Pop-Location }
+        $names | Should -Contain 'poc/build/Publish-ProjectArchive.ps1'
+    }
+
+    It 'names no URL for the archive' {
+        foreach ($file in 'poc/test.md', 'docs/pt-BR/poc/test.md', 'poc/build/Publish-ProjectArchive.ps1') {
+            Get-Content -Raw -LiteralPath (Join-Path $script:RepoRoot $file) | Should -Not -Match '/yuruna-repo/project-poc\.tar\.gz' -Because "$file must not name a URL that the host service does not give"
+        }
+    }
+}
+
 Describe 'AmisAd analyzer settings' {
     It 'report a catch block that discards the error through the repository''s own rule' {
         if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) {

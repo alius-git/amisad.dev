@@ -365,12 +365,13 @@ hold the lane.
 
 ## Project archive publisher
 
-[build/Publish-ProjectArchive.ps1](build/Publish-ProjectArchive.ps1) publishes this checkout's committed
-HEAD to `<yuruna-root>/project-poc.tar.gz`, served at
-`/yuruna-repo/project-poc.tar.gz`. Republish after a commit when using this
-manual archive; it excludes uncommitted changes. The active guest scripts use
-the project-archive endpoint described above, so normal test and demo runs
-do not need this helper.
+[build/Publish-ProjectArchive.ps1](build/Publish-ProjectArchive.ps1) writes the committed HEAD of this checkout
+to `project-poc.tar.gz` in the `work/transfer/archive` folder of the Yuruna data folder.
+The data folder is `<yuruna-root>/data`, or `<yuruna-root>/data.nosync` on macOS.
+The host service does not give this file. It is a local file for a manual copy.
+
+After a commit, run the script again. The archive does not contain changes without a commit.
+The guest scripts use the project archive endpoint above. Normal test and demo runs do not use this script.
 
 ## Snapshot page-cache flush
 

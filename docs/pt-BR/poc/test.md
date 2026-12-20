@@ -383,12 +383,13 @@ possa bloquear a fila.
 
 ## Publicador do arquivo do projeto
 
-[build/Publish-ProjectArchive.ps1](../../../poc/build/Publish-ProjectArchive.ps1) publica o
-HEAD com commit deste checkout em `<yuruna-root>/project-poc.tar.gz`, servido em
-`/yuruna-repo/project-poc.tar.gz`. Publique novamente após um commit quando usar esse
-arquivo manual; ele exclui alterações sem commit. Os scripts de convidado ativos usam
-o endpoint de arquivo do projeto descrito acima, portanto as execuções normais de teste e demonstração
-não precisam desse auxiliar.
+[build/Publish-ProjectArchive.ps1](../../../poc/build/Publish-ProjectArchive.ps1) grava o HEAD com commit deste checkout
+em `project-poc.tar.gz`, na pasta `work/transfer/archive` da pasta de dados do Yuruna.
+A pasta de dados é `<yuruna-root>/data`, ou `<yuruna-root>/data.nosync` no macOS.
+O serviço do host não fornece esse arquivo. Ele é um arquivo local para uma cópia manual.
+
+Após um commit, execute o script novamente. O arquivo não contém alterações sem commit.
+Os scripts de convidado usam o endpoint de arquivo do projeto descrito acima. As execuções normais de teste e demonstração não usam esse script.
 
 <a id="snapshot-page-cache-flush"></a>
 
