@@ -23,7 +23,7 @@ in the workspace**, also for a task that changes only one repository.
 Complete synchronization in all repositories before you edit, make or stage files or run a command that generates code.
 
 If a repository at a workspace root contains a nested checkout at
-`data/work/project/`, do not change that checkout. Include it only if the task
+`data/work/project/` or `data.nosync/work/project/`, do not change that checkout. Include it only if the task
 names that checkout as a target or the checkout is a workspace root.
 For this exception, operator confirmation is not necessary.
 Its branch, upstream and working tree do not prevent work in other repositories.
@@ -190,16 +190,20 @@ For other languages, use the translation of `Password:`.
 Do not show the password during input.
 Use the same format for password confirmation.
 
-## Keep host runtime files in the Yuruna roots
+## Keep host files in the Yuruna checkout
 
-On pool hosts and Syzygy hosts, keep framework files in the Yuruna checkout or in `~/.yuruna`.
-The usual checkout is `~/git/yuruna`.
-Use these locations for new runtime data, logs, caches, VM artifacts and local directories for SMB shares.
-On Windows, you can use the paths that are necessary for Hyper-V VM files.
+On pool hosts and Syzygy hosts, write files only in the Yuruna checkout. The usual checkout is `~/git/yuruna`.
+Write host data only in the data folder of the checkout. The data folder is `data`. On macOS, it is `data.nosync`.
 
-Use the operating system for mount points and system configuration.
-Use the configured network location for data on a NAS share.
-Do not give VM or SMB service accounts access to private host data.
+Do not put files in a hidden folder. A hidden folder has a name that starts with a period.
+Use a maximum of 6 folders with a fixed name in each folder of the data folder.
+
+To keep data on a different disk or on a NAS share, mount that location at a folder in the data folder.
+On Windows, you can use a drive letter for a remote folder.
+Use the operating system only for settings and programs that must be in a system location.
+On Windows, you can use the Hyper-V folders for VM files and `%ProgramData%\yuruna` for files that run with administrator rights.
+
+Give VM and SMB service accounts access only to their storage folders and necessary parent traversal.
 In a VM, the guest or the project in the test sets the file structure.
 
 ## Preserve standalone execution contracts
