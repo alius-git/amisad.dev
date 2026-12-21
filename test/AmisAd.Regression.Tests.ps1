@@ -241,6 +241,30 @@ Describe 'AmisAd guest deployment contracts' {
         $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
     }
 
+    # On Linux, Chrome writes crash reports below the configuration folder of
+    # the user, also with --user-data-dir. The browser check must keep these
+    # files in its profile, which it removes.
+    It 'keeps the browser files out of the configuration folder of the user' -Skip:(-not $IsLinux) {
+        $chrome = if ($env:CHROME_PATH) { $env:CHROME_PATH } else { (Get-Command chromium, google-chrome, chrome -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source }
+        $dist = Join-Path $script:RepoRoot 'poc/components/apps/web-spa/dist'
+        if (-not (Get-Command node -CommandType Application -ErrorAction SilentlyContinue) -or -not $chrome -or -not (Test-Path -LiteralPath $dist)) {
+            Set-ItResult -Skipped -Because 'needs Node.js, Chrome or Chromium, and the web SPA built into poc/components/apps/web-spa/dist'
+            return
+        }
+        $userConfig = Join-Path $TestDrive 'user-config'
+        [void](New-Item -ItemType Directory -Path $userConfig)
+        $savedConfig = $env:XDG_CONFIG_HOME
+        try {
+            $env:XDG_CONFIG_HOME = $userConfig
+            $output = & node (Join-Path $script:RepoRoot 'poc/test/low_browser_contracts.cjs') 2>&1
+            $exitCode = $LASTEXITCODE
+        } finally {
+            $env:XDG_CONFIG_HOME = $savedConfig
+        }
+        $exitCode | Should -Be 0 -Because ($output -join "`n")
+        @(Get-ChildItem -LiteralPath $userConfig -Recurse -Force).FullName | Should -BeNullOrEmpty -Because 'the browser must write its files only in its profile'
+    }
+
     It 'passes the host helper contracts' {
         $output = & (Get-Process -Id $PID).Path -NoProfile -NonInteractive -File (Join-Path $script:RepoRoot 'poc/test/Invoke-AmisAdHostContractTest.ps1') 2>&1
         $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")

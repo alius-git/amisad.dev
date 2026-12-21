@@ -94,8 +94,12 @@ async function checkLocale(cdp, baseUrl, userAgent, locale, title) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'amisad-browser-'));
   let browser, cdp;
   try {
+    // On Linux, Chrome writes crash reports below the configuration folder of
+    // the user, also with --user-data-dir. Thus that folder is in the profile,
+    // which the check removes.
+    const env = process.platform === 'linux' ? { ...process.env, XDG_CONFIG_HOME: path.join(profile, 'xdg-config') } : process.env;
     browser = spawn(findChrome(), ['--headless=new', '--no-sandbox', '--no-first-run', '--no-default-browser-check',
-      '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
+      '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore', env });
     const portFile = path.join(profile, 'DevToolsActivePort');
     const [port, browserPath] = (await waitFor(() => fs.existsSync(portFile) && fs.readFileSync(portFile, 'utf8').split('\n').length >= 2 && fs.readFileSync(portFile, 'utf8'), 'the DevTools port')).split('\n');
     cdp = connect(`ws://127.0.0.1:${port}${browserPath}`);
