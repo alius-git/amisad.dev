@@ -7,13 +7,36 @@ const fs = require('node:fs'), http = require('node:http'), os = require('node:o
 const assert = require('node:assert/strict'), { spawn, spawnSync } = require('node:child_process');
 
 // Node 20 exposes WebSocket only behind a flag; Node 22 and later expose it by default.
-if (typeof WebSocket === 'undefined') {
+if (require.main === module && typeof WebSocket === 'undefined') {
   const child = spawnSync(process.execPath, ['--experimental-websocket', __filename], { stdio: 'inherit' });
   process.exit(child.status === null ? 1 : child.status);
 }
 
 const root = path.resolve(__dirname, '../components/apps/web-spa/dist');
 const LOCALES = [['en-US', 'Page not found'], ['pt-BR', 'Página não encontrada'], ['zh-CN', '找不到页面'], ['he-IL', 'הדף לא נמצא']];
+
+// On Linux, Chrome writes crash reports below the configuration folder of the
+// user. When the home folder has no .pki/nssdb folder, Chrome also makes a
+// certificate database below the data folder of the user. This occurs also
+// with --user-data-dir. When Chrome stops, it does not remove all its folders
+// and files in TMPDIR. Thus these folders are in the profile, which the check
+// removes.
+//
+// This function makes the TMPDIR folder, because Chrome stops at start when
+// there is no TMPDIR folder. Chromium makes a socket below TMPDIR. The path of
+// that socket has 45 characters more than TMPDIR. Linux accepts a maximum of
+// 107 characters in a socket path. Thus a TMPDIR of more than 62 characters
+// stays as it is.
+function browserEnvironment(profile) {
+  if (process.platform !== 'linux') return process.env;
+  const env = { ...process.env, XDG_CONFIG_HOME: path.join(profile, 'xdg-config'), XDG_DATA_HOME: path.join(profile, 'xdg-data') };
+  const temp = path.join(profile, 't');
+  if (temp.length <= 62) {
+    fs.mkdirSync(temp, { recursive: true });
+    env.TMPDIR = temp;
+  }
+  return env;
+}
 
 function findChrome() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
@@ -83,7 +106,7 @@ async function checkLocale(cdp, baseUrl, userAgent, locale, title) {
   await cdp.send('Target.closeTarget', { targetId });
 }
 
-(async () => {
+async function main() {
   const server = http.createServer((req, res) => {
     let p = path.join(root, new URL(req.url, 'http://localhost').pathname);
     if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) p = path.join(root, 'index.html');
@@ -94,10 +117,7 @@ async function checkLocale(cdp, baseUrl, userAgent, locale, title) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'amisad-browser-'));
   let browser, cdp;
   try {
-    // On Linux, Chrome writes crash reports below the configuration folder of
-    // the user, also with --user-data-dir. Thus that folder is in the profile,
-    // which the check removes.
-    const env = process.platform === 'linux' ? { ...process.env, XDG_CONFIG_HOME: path.join(profile, 'xdg-config') } : process.env;
+    const env = browserEnvironment(profile);
     browser = spawn(findChrome(), ['--headless=new', '--no-sandbox', '--no-first-run', '--no-default-browser-check',
       '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore', env });
     const portFile = path.join(profile, 'DevToolsActivePort');
@@ -118,4 +138,9 @@ async function checkLocale(cdp, baseUrl, userAgent, locale, title) {
     server.close();
     fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
-})().catch(e => { console.error(e); process.exitCode = 1; });
+}
+
+// The regression test uses browserEnvironment from this file. Thus the check
+// runs only when Node runs this file.
+module.exports = { browserEnvironment };
+if (require.main === module) main().catch(e => { console.error(e); process.exitCode = 1; });

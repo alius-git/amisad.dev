@@ -242,9 +242,12 @@ Describe 'AmisAd guest deployment contracts' {
     }
 
     # On Linux, Chrome writes crash reports below the configuration folder of
-    # the user, also with --user-data-dir. The browser check must keep these
-    # files in its profile, which it removes.
-    It 'keeps the browser files out of the configuration folder of the user' -Skip:(-not $IsLinux) {
+    # the user. When the home folder has no .pki/nssdb folder, Chrome also
+    # makes a certificate database below the data folder of the user. This
+    # occurs also with --user-data-dir. The browser check must keep these
+    # files in its profile, which it removes. A host can have .pki/nssdb.
+    # Thus the test gives a home folder without it.
+    It 'keeps the browser files out of the configuration folder and the data folder of the user' -Skip:(-not $IsLinux) {
         $chrome = if ($env:CHROME_PATH) { $env:CHROME_PATH } else { (Get-Command chromium, google-chrome, chrome -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source }
         $dist = Join-Path $script:RepoRoot 'poc/components/apps/web-spa/dist'
         if (-not (Get-Command node -CommandType Application -ErrorAction SilentlyContinue) -or -not $chrome -or -not (Test-Path -LiteralPath $dist)) {
@@ -252,17 +255,50 @@ Describe 'AmisAd guest deployment contracts' {
             return
         }
         $userConfig = Join-Path $TestDrive 'user-config'
-        [void](New-Item -ItemType Directory -Path $userConfig)
-        $savedConfig = $env:XDG_CONFIG_HOME
+        $userData = Join-Path $TestDrive 'user-data'
+        $userHome = Join-Path $TestDrive 'user-home'
+        [void](New-Item -ItemType Directory -Path $userConfig, $userData, $userHome)
+        $saved = @{ XDG_CONFIG_HOME = $env:XDG_CONFIG_HOME; XDG_DATA_HOME = $env:XDG_DATA_HOME; HOME = $env:HOME }
         try {
             $env:XDG_CONFIG_HOME = $userConfig
+            $env:XDG_DATA_HOME = $userData
+            $env:HOME = $userHome
             $output = & node (Join-Path $script:RepoRoot 'poc/test/low_browser_contracts.cjs') 2>&1
             $exitCode = $LASTEXITCODE
         } finally {
-            $env:XDG_CONFIG_HOME = $savedConfig
+            foreach ($name in $saved.Keys) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
         }
         $exitCode | Should -Be 0 -Because ($output -join "`n")
-        @(Get-ChildItem -LiteralPath $userConfig -Recurse -Force).FullName | Should -BeNullOrEmpty -Because 'the browser must write its files only in its profile'
+        @(Get-ChildItem -LiteralPath $userConfig, $userData -Recurse -Force).FullName | Should -BeNullOrEmpty -Because 'the browser must write its files only in its profile'
+    }
+
+    It 'gives the browser a TMPDIR folder in a short profile and keeps TMPDIR for a long profile' -Skip:(-not $IsLinux) {
+        if (-not (Get-Command node -CommandType Application -ErrorAction SilentlyContinue)) {
+            Set-ItResult -Skipped -Because 'Node.js is required.'
+            return
+        }
+        $check = @'
+const { browserEnvironment } = require(process.argv[1]);
+const short = browserEnvironment('short-profile');
+const long = browserEnvironment(process.argv[2]);
+console.log(JSON.stringify({ temp: short.TMPDIR, data: short.XDG_DATA_HOME, made: require('node:fs').existsSync('short-profile/t'), kept: long.TMPDIR === process.env.TMPDIR }));
+'@
+        $longProfile = Join-Path $TestDrive ('amisad-browser-' + ('x' * 60))
+        # The path of a suite TestDrive is too long for the TMPDIR of a browser.
+        # Thus a relative path gives the short profile.
+        Push-Location -LiteralPath $TestDrive
+        try {
+            $output = & node -e $check (Join-Path $script:RepoRoot 'poc/test/low_browser_contracts.cjs') $longProfile 2>&1
+            $exitCode = $LASTEXITCODE
+        } finally {
+            Pop-Location
+        }
+        $exitCode | Should -Be 0 -Because ($output -join "`n")
+        $result = ($output -join "`n") | ConvertFrom-Json
+        $result.temp | Should -BeExactly 'short-profile/t'
+        $result.data | Should -BeExactly 'short-profile/xdg-data'
+        $result.made | Should -BeTrue
+        $result.kept | Should -BeTrue
     }
 
     It 'passes the host helper contracts' {
