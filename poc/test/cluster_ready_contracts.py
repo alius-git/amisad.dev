@@ -100,12 +100,25 @@ class ClusterGates(unittest.TestCase):
             (root / 'subnet.env').write_text('FLANNEL_SUBNET=fixture\n')
         write_command(root, 'sudo', 'echo "sudo $*" >> actions')
         write_command(root, 'hostname', 'echo 127.0.0.1')
+        write_command(root, 'getent', '[ -z "${NO_ACCOUNT:-}" ] || exit 7\n'
+                      'echo "$2:x:1000:1000::${ACCOUNT_HOME-$HOME}:/bin/bash"')
         write_command(root, 'sleep', ':')
         write_command(root, 'kubectl', 'echo "kubectl $*" >> actions\n'
                       'if [ -n "${FAIL_KUBECTL:-}" ] && [[ "$*" == *"$FAIL_KUBECTL"* ]]; '
                       'then exit 17; fi')
         write_command(root, 'curl', 'echo "curl $*" >> actions\nexit "${CURL_RC:-0}"')
         return root
+
+    def test_unusable_guest_account_stops_the_script_before_any_action(self):
+        for env, expected_exit, message in (
+                ({'NO_ACCOUNT': '1'}, 7, ''),
+                ({'ACCOUNT_HOME': ''}, 1, 'no home directory found for guest user amisad-fixture')):
+            with self.subTest(env=env), tempfile.TemporaryDirectory() as directory:
+                root = self.fixture(directory)
+                result = run_case(root, env)
+                self.assertEqual(result.returncode, expected_exit, result.stderr)
+                self.assertIn(message, result.stderr)
+                self.assertFalse((root / 'actions').exists())
 
     def test_every_restart_rollout_and_nodeport_still_required(self):
         with tempfile.TemporaryDirectory() as directory:

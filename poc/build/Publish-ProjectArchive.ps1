@@ -26,8 +26,7 @@ $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $YurunaRoot = Resolve-YurunaRoot -Explicit $YurunaRoot
 # The framework gives the archive folder in its data folder. The name of the
 # data folder is different on macOS. The host service does not give this file.
-Import-Module (Join-Path $YurunaRoot 'framework/automation/Yuruna.Common.psm1') -DisableNameChecking
-$archiveDir = Resolve-YurunaLocation -Name 'work/transfer/archive' -RepoRoot $YurunaRoot
+$archiveDir = Resolve-AmisAdLocation -YurunaRoot $YurunaRoot -Name 'work/transfer/archive'
 $null = New-Item -ItemType Directory -Path $archiveDir -Force
 $out = Join-Path $archiveDir 'project-poc.tar.gz'
 git -C $repo archive --format=tar.gz -o $out HEAD

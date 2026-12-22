@@ -24,7 +24,7 @@ run_metadata_gate() {
         return 1
     fi
 }
-# --- REGION: SBOM
+# --- REGION: run_sbom
 # See https://yuruna.link/427fb0be
 run_sbom() {
     sbom_generator="$repo_root/tools/Sync-Sbom.py"
@@ -32,14 +32,24 @@ run_sbom() {
         echo 'pre-commit: SBOM generator is missing: tools/Sync-Sbom.py.' >&2
         return 1
     fi
+    # The first python3 on PATH can be older than one further along: macOS
+    # keeps 3.9 in /usr/bin ahead of a package manager's interpreter. Every
+    # PATH entry is asked, not only the first match by name.
     sbom_python=''
-    for sbom_candidate in python3 python; do
-        if command -v "$sbom_candidate" >/dev/null 2>&1 &&
-            "$sbom_candidate" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' >/dev/null 2>&1; then
-            sbom_python=$sbom_candidate
-            break
-        fi
+    sbom_ifs=$IFS
+    for sbom_name in python3 python; do
+        IFS=:
+        for sbom_dir in $PATH; do
+            IFS=$sbom_ifs
+            sbom_candidate="${sbom_dir:-.}/$sbom_name"
+            if [ -f "$sbom_candidate" ] && [ -x "$sbom_candidate" ] &&
+                "$sbom_candidate" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' >/dev/null 2>&1; then
+                sbom_python=$sbom_candidate
+                break 2
+            fi
+        done
     done
+    IFS=$sbom_ifs
     if [ -z "$sbom_python" ]; then
         echo 'pre-commit: Python 3.11 or newer is required to refresh and stage SBOMs.' >&2
         return 1

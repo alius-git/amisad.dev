@@ -7,7 +7,11 @@
 set -euo pipefail
 
 REAL_USER="${SUDO_USER:-$USER}"
-REAL_HOME=$(eval echo "~$REAL_USER")
+REAL_HOME=$(getent passwd "$REAL_USER" | cut -d: -f6)
+if [ -z "$REAL_HOME" ]; then
+    echo "ERROR: no home directory found for guest user ${REAL_USER}." >&2
+    exit 1
+fi
 
 echo "== runtime deps (python3 for the scenario asserts; curl for the stash) =="
 export DEBIAN_FRONTEND=noninteractive
@@ -166,11 +170,6 @@ amisad_fetch_stash_binaries() {
 # --- REGION: amisad_publish_database_password
 # Gives the application database role 'amisad' a new password for this build and publishes it
 # only as the Kubernetes Secret amisad-database (key 'password').
-# The password never lands in a file, an argument list, the profile trace or
-# the database's statement log: psql reads the ALTER on standard input after
-# the session turns statement logging off, kubectl reads the Secret on standard
-# input, and create (unlike apply) keeps it out of a last-applied-configuration
-# annotation. The body is a subshell, so its 'set +x' ends with it.
 # Keep the order: the /readyz and pg_isready waits (up to $1 seconds, default
 # 300) and the namespace come before the ALTER, and only the Secret's delete
 # and create follow it.
@@ -239,10 +238,6 @@ amisad_publish_database_password() (
 # --- REGION: amisad_publish_ledger_write_token
 # Makes the ledger write token for this build and publishes it only as the
 # Kubernetes Secret amisad-ledger-write (key 'token').
-# The token never lands in a file, an argument list or the profile trace:
-# kubectl reads the Secret on standard input, and create (unlike apply) keeps
-# it out of a last-applied-configuration annotation. The body is a subshell,
-# so its 'set +x' ends with it.
 # Run it after amisad_publish_database_password, whose wait for the apiserver
 # and the namespace it relies on.
 # See poc/contracts/service-behavior.md, "Lab deployment secrets".

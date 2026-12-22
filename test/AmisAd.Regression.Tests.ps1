@@ -327,12 +327,12 @@ Describe 'AmisAd project archive publisher' {
         $common = Join-Path $framework 'framework/automation/Yuruna.Common.psm1'
         New-Item -ItemType Directory -Path (Split-Path -Parent $common) -Force | Out-Null
         Set-Content -LiteralPath $common -Value @'
-function Resolve-YurunaLocation {
+function Resolve-YurunaProcessLocation {
     param([string]$Name, [string]$RepoRoot)
     if ($Name -cne 'work/transfer/archive') { throw "unexpected location $Name" }
     return (Join-Path $RepoRoot 'data/work/transfer/archive')
 }
-Export-ModuleMember -Function Resolve-YurunaLocation
+Export-ModuleMember -Function Resolve-YurunaProcessLocation
 '@
         foreach ($file in 'test/Import-AmisAdHostHelper.ps1', 'poc/build/Publish-ProjectArchive.ps1') {
             $target = Join-Path $project $file

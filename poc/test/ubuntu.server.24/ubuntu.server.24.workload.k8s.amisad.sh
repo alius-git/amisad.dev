@@ -7,7 +7,11 @@
 set -euo pipefail
 
 REAL_USER="${SUDO_USER:-$USER}"
-REAL_HOME=$(eval echo "~$REAL_USER")
+REAL_HOME=$(getent passwd "$REAL_USER" | cut -d: -f6)
+if [ -z "$REAL_HOME" ]; then
+    echo "ERROR: no home directory found for guest user ${REAL_USER}." >&2
+    exit 1
+fi
 sudo chown -R "$REAL_USER:$REAL_USER" "$REAL_HOME/.kube" 2>/dev/null || true
 
 POC="$REAL_HOME/yuruna/data/work/project/poc"

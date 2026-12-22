@@ -268,6 +268,13 @@ edges' slice-runtime; ledger-svc refuses an append without it. A run that fails
 exits before helm, and the next one makes a new token and creates the Secret
 again.
 
+The two values never go to a file, an argument list or the profile trace.
+`kubectl` reads each Secret on standard input. `create`, which is different from
+`apply`, does not write the value in a last-applied-configuration annotation. The
+body of each function is a subshell, thus its `set +x` ends with it. For the
+password, the session stops statement logging, then `psql` reads the ALTER on
+standard input. Thus the statement log of the database does not get the password.
+
 Every run, a transport retry included, makes a new password and a new token.
 Pods read both Secrets when they start, so a re-run leaves running pods on the
 previous values until the readiness step restarts them before each scenario.

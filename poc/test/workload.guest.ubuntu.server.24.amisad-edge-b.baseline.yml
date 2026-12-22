@@ -2,10 +2,9 @@
 # Copyright (c) 2019-2026 by Alisson Sol et al.
 # yaml-language-server: $schema=../../../yuruna/framework/runner/schemas/sequence.schema.yml
 #
-# AmisAd POC - region B edge VM: identical preparation to the region A
-# edge VM under its own hostname/admin. Only s004.failover uses it - a
-# jurisdiction-restricted allocation needs a second region to exclude - but
-# the lab driver brings both edges up together.
+# AmisAd POC - region B edge VM: boot-time IP reporter, snapshotted as "amisad-edge-b".
+# See https://yuruna.link/42010605-00b9
+# Only s004.failover uses this VM. The lab driver starts the two edges together.
 
 sequenceGuid: 4277aa07-3c5d-4e69-9f2b-0d4c6e81f377
 sequenceRevision: 1

@@ -15,18 +15,9 @@ if (require.main === module && typeof WebSocket === 'undefined') {
 const root = path.resolve(__dirname, '../components/apps/web-spa/dist');
 const LOCALES = [['en-US', 'Page not found'], ['pt-BR', 'Página não encontrada'], ['zh-CN', '找不到页面'], ['he-IL', 'הדף לא נמצא']];
 
-// On Linux, Chrome writes crash reports below the configuration folder of the
-// user. When the home folder has no .pki/nssdb folder, Chrome also makes a
-// certificate database below the data folder of the user. This occurs also
-// with --user-data-dir. When Chrome stops, it does not remove all its folders
-// and files in TMPDIR. Thus these folders are in the profile, which the check
-// removes.
-//
-// This function makes the TMPDIR folder, because Chrome stops at start when
-// there is no TMPDIR folder. Chromium makes a socket below TMPDIR. The path of
-// that socket has 45 characters more than TMPDIR. Linux accepts a maximum of
-// 107 characters in a socket path. Thus a TMPDIR of more than 62 characters
-// stays as it is.
+// On Linux, the files that Chrome writes in the folders of the user and in
+// TMPDIR go to the profile, which the check removes.
+// See https://yuruna.link/42c8b468-000d
 function browserEnvironment(profile) {
   if (process.platform !== 'linux') return process.env;
   const env = { ...process.env, XDG_CONFIG_HOME: path.join(profile, 'xdg-config'), XDG_DATA_HOME: path.join(profile, 'xdg-data') };
