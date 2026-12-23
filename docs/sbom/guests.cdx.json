@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:8d2ea39d-8fdf-57a0-b366-18393dd60f56",
+  "serialNumber": "urn:uuid:5c3338e5-5647-586e-9eba-006d774f377a",
   "version": 1,
   "metadata": {
     "component": {
@@ -11,7 +11,7 @@
       "properties": [
         {
           "name": "yuruna:source-inputs-sha256",
-          "value": "9dd92f4dd57cc732f8ee4be2f88008a18edb973d06cb6fbb25210cc459e4075b"
+          "value": "7c4bf39257a26a40d60cc3bb9e8a6ea5d448943099a4c6ae883a1091ee090588"
         },
         {
           "name": "yuruna:inventory-kind",
@@ -284,7 +284,7 @@
       "properties": [
         {
           "name": "yuruna:declaration",
-          "value": "{\"completeness\": \"source-declared\", \"ecosystem\": \"oci\", \"evidence\": [{\"detail\": \"target=ubuntu-server-24; action=container run; reference=registry:2.8.3; tags may move; transitive image contents unresolved\", \"line\": 34, \"path\": \"poc/test/ubuntu.server.24/ubuntu.server.24.workload.k8s.amisad.sh\"}], \"group\": \"amisad.dev:guests:ubuntu-server-24\", \"notes\": [\"Conditional source declaration; installed state and transitive dependencies are not resolved.\"], \"scope\": \"runtime\", \"versionConstraint\": \"2.8.3\"}"
+          "value": "{\"completeness\": \"source-declared\", \"ecosystem\": \"oci\", \"evidence\": [{\"detail\": \"target=ubuntu-server-24; action=container pull; reference=registry:3.1.5; tags may move; transitive image contents unresolved\", \"line\": 47, \"path\": \"poc/test/ubuntu.server.24/ubuntu.server.24.workload.k8s.amisad.sh\"}, {\"detail\": \"target=ubuntu-server-24; action=container run; reference=registry:3.1.5; tags may move; transitive image contents unresolved\", \"line\": 56, \"path\": \"poc/test/ubuntu.server.24/ubuntu.server.24.workload.k8s.amisad.sh\"}], \"group\": \"amisad.dev:guests:ubuntu-server-24\", \"notes\": [\"Conditional source declaration; installed state and transitive dependencies are not resolved.\"], \"scope\": \"runtime\", \"versionConstraint\": \"3.1.5\"}"
         }
       ],
       "group": "amisad.dev:guests:ubuntu-server-24"

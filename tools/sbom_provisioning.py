@@ -212,7 +212,7 @@ def _tokens(value: str) -> list[str]:
 
 
 # --- REGION: Literal values and source-only uncertainty
-def _bindings(text: str) -> dict[str, list[str]]:
+def _bindings(text: str, *, shell: bool = False) -> dict[str, list[str]]:
     result: dict[str, list[str]] = {}
     # Arrays are read as declarations, not executed. A later append contributes
     # conditional architecture alternatives, each retained as separate values.
@@ -226,6 +226,11 @@ def _bindings(text: str) -> dict[str, list[str]]:
             result.setdefault(match[1].lower(), []).extend(values)
     assignment = re.compile(r"(?m)(?:^\s*|[;{)]\s*|\bexport\s+|\blocal\s+|\bARG\s+)(?:\$)?([A-Za-z_][\w]*)\s*=\s*(?:\"([^\"\n]*)\"|'([^'\n]*)'|([^\s;\n]+))")
     for match in assignment.finditer(text):
+        # A PowerShell assignment cannot set a shell variable.
+        # An unquoted PowerShell command gives no literal package name.
+        if text[match.start(1) - 1:match.start(1)] == "$":
+            if shell or (match[4] and match[4][0].isalpha()):
+                continue
         value = next((part for part in match.groups()[1:] if part is not None), "")
         if not value or value.startswith(("$(", "@(", "(", "[")) or re.search(r"[;|&]", value):
             continue
@@ -382,6 +387,7 @@ class _Collector:
             "YURUNA_FLANNEL_VERSION": ("flannel-io/flannel", "generic", True),
             "YURUNA_MKCERT_VERSION": ("FiloSottile/mkcert", "generic", True),
             "YURUNA_NVM_VERSION": ("nvm-sh/nvm", "download", True),
+            "YURUNA_N8N_VERSION": ("n8nio/n8n", "oci", True),
             "YURUNA_NODE_MAJOR": ("node", "nvm", False),
         }
         for number, raw in enumerate(_without_comments(text).splitlines(), 1):
@@ -482,7 +488,7 @@ class _Collector:
     def scan(self, path: str, raw: str, common: dict[str, list[str]]):
         text = _without_comments(_mask_help_strings(raw))
         values = dict(common)
-        values.update(_bindings(text))
+        values.update(_bindings(text, shell=path.lower().endswith(".sh")))
         self._seed_packages(path, text)
         stages = set()
         # Identify the cloud-config file before the loop.
@@ -492,6 +498,9 @@ class _Collector:
         for line, command in _logical_lines(text):
             if not command:
                 continue
+            if path.endswith("caching-proxy-service.base.user-data") and command.startswith("WORKLOAD_REFS="):
+                for reference in _tokens(command.partition("=")[2].strip("\"'")):
+                    self.image(path, line, reference, "cache warmup")
             if cloud_config:
                 sequence_command = re.fullmatch(r"-\s*(['\"])(.*)\1", command)
                 if sequence_command:

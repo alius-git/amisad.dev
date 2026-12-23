@@ -18,21 +18,46 @@ POC="$REAL_HOME/yuruna/data/work/project/poc"
 
 SERVICES="seller-svc resource-svc ads-svc insights-svc platform-svc audit-svc connect-svc fabric-coordinator identity-mock ledger-svc"
 
-# Local distribution registry, as in the yuruna-project examples: one exact
-# release, and the port published on the loopback address only, because the
-# client that pushes and the node that pulls share this guest; open to the LAN,
-# it would take pushes from any machine there. A container an earlier run
-# published on every address is created again.
-REGISTRY_IMAGE="registry:2.8.3"
-if docker inspect registry >/dev/null 2>&1; then
-    registry_bind=$(docker inspect -f '{{range (index .HostConfig.PortBindings "5000/tcp")}}{{.HostIp}} {{end}}' registry 2>/dev/null || true)
-    if [ "$registry_bind" != "127.0.0.1 " ]; then
-        echo "Re-creating the registry container to publish port 5000 on 127.0.0.1 only"
-        docker rm -f registry >/dev/null 2>&1 || true
+# Only the guest can push images to the registry.
+REGISTRY_IMAGE="registry:3.1.5"
+REGISTRY_DIGEST="sha256:4462e9291b968e7103f505f94c7613450e6939a5e74809470b3984353f116e8e"
+
+registry_image_matches() {
+    docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$1" 2>/dev/null |
+        cut -s -d '@' -f 2 | grep -Fx "$REGISTRY_DIGEST" >/dev/null
+}
+
+start_registry() {
+    local binding image volume=""
+    if docker inspect --type container registry >/dev/null 2>&1; then
+        binding=$(docker inspect -f '{{range (index .HostConfig.PortBindings "5000/tcp")}}{{.HostIp}}:{{.HostPort}} {{end}}' registry)
+        image=$(docker inspect -f '{{.Image}}' registry)
+        if [ "$binding" = "127.0.0.1:5000 " ] && registry_image_matches "$image"; then
+            docker start registry
+            return
+        fi
+        # Distribution 3 can read the image data in the Distribution 2 volume.
+        volume=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/registry"}}{{if eq .Type "volume"}}{{.Name}}{{else if eq .Type "bind"}}{{.Source}}{{end}}{{end}}{{end}}' registry)
+        if [ -z "$volume" ]; then
+            echo "Cannot replace the registry. No volume or bind mount at /var/lib/registry." >&2
+            return 1
+        fi
     fi
-fi
-docker start registry 2>/dev/null || \
-    docker run -d -p 127.0.0.1:5000:5000 --restart=always --name registry "$REGISTRY_IMAGE"
+    if ! registry_image_matches "$REGISTRY_IMAGE"; then
+        docker pull "$REGISTRY_IMAGE"
+        if ! registry_image_matches "$REGISTRY_IMAGE"; then
+            echo "The registry image does not match the SHA-256 digest." >&2
+            return 1
+        fi
+    fi
+    if [ -n "$volume" ]; then
+        docker rm -f registry >/dev/null
+    fi
+    docker run -d -p 127.0.0.1:5000:5000 --pull=never --restart=always --name registry \
+        -v "${volume:+$volume:}/var/lib/registry" "$REGISTRY_IMAGE"
+}
+
+start_registry
 
 cd "$POC"
 for svc in $SERVICES; do

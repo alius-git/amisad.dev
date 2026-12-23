@@ -17,6 +17,7 @@ BASH = find_usable_bash()
 SERVICES = ['seller-svc', 'resource-svc', 'ads-svc', 'insights-svc', 'platform-svc',
             'audit-svc', 'connect-svc', 'fabric-coordinator', 'identity-mock', 'ledger-svc']
 TAGS = [f'amisad/{service}:poc' for service in SERVICES]
+REGISTRY_DIGEST = 'sha256:4462e9291b968e7103f505f94c7613450e6939a5e74809470b3984353f116e8e'
 
 
 @unittest.skipUnless(BASH, 'A Bash interpreter on the native file system is required for guest shell contracts')
@@ -77,6 +78,63 @@ if [ "$3" = wait ] && [[ "$*" == *"deployment/${FAIL_WAIT:-none}"* ]]; then exit
                                 text=True, timeout=12)
         actions = (root / 'actions').read_text().splitlines()
         return result, actions
+
+    def run_registry(self, **changes):
+        script = SCRIPT.with_name('ubuntu.server.24.workload.k8s.amisad.sh')
+        source = script.read_text().split('REGISTRY_IMAGE=', 1)[1].split('cd "$POC"', 1)[0]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'case.sh').write_bytes(('set -euo pipefail\nREGISTRY_IMAGE=' + source).encode())
+            (root / 'bin').mkdir()
+            docker = root / 'bin/docker'
+            docker.write_bytes(b'''#!/bin/bash
+echo "docker $*" >> actions
+case "$*" in
+    inspect*PortBindings*) echo "${BIND:-127.0.0.1:5000 }" ;;
+    inspect*Mounts*) echo "${VOLUME-images}" ;;
+    inspect*.Image*) echo container-image ;;
+    inspect*) [ "${EXISTS:-1}" = 1 ] ;;
+    "image inspect"*container-image) echo "registry@${CURRENT:-old}" ;;
+    "image inspect"*registry:3.1.5)
+        [ -f pulled ] || exit 1
+        echo "registry@${DOWNLOAD}"
+        ;;
+    pull*) touch pulled ;;
+    "start registry") [ "${EXISTS:-1}" = 1 ] ;;
+    "rm -f registry"|run*) ;;
+    *) exit 25 ;;
+esac
+''')
+            docker.chmod(0o755)
+            return self.run_fixture(root, **{'DOWNLOAD': REGISTRY_DIGEST, **changes})
+
+    def test_registry_install_and_restart(self):
+        result, actions = self.run_registry(EXISTS='0')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('docker pull registry:3.1.5', actions)
+        self.assertIn('-p 127.0.0.1:5000:5000', actions[-1])
+        self.assertIn('-v /var/lib/registry registry:3.1.5', actions[-1])
+        result, actions = self.run_registry(CURRENT=REGISTRY_DIGEST)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(actions[-1], 'docker start registry')
+        self.assertFalse(any(a.startswith(('docker rm ', 'docker pull ')) for a in actions))
+
+    def test_registry_upgrade_and_loopback_repair_keep_images(self):
+        for volume, digest, binding in [('images', 'old', '127.0.0.1:5000 '),
+                                        ('/srv/images', REGISTRY_DIGEST, '0.0.0.0:5000 ')]:
+            with self.subTest(volume=volume):
+                result, actions = self.run_registry(VOLUME=volume, CURRENT=digest, BIND=binding)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertLess(actions.index('docker pull registry:3.1.5'), actions.index('docker rm -f registry'))
+                self.assertIn('-p 127.0.0.1:5000:5000', actions[-1])
+                self.assertIn(f'-v {volume}:/var/lib/registry registry:3.1.5', actions[-1])
+
+    def test_registry_upgrade_keeps_the_previous_container_on_error(self):
+        for changes in [{'VOLUME': ''}, {'DOWNLOAD': 'unknown'}]:
+            with self.subTest(changes=changes):
+                result, actions = self.run_registry(**changes)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(any(a.startswith(('docker rm ', 'docker run ')) for a in actions))
 
     def test_all_exact_tags_in_one_archive_before_any_helm(self):
         with tempfile.TemporaryDirectory() as directory:
