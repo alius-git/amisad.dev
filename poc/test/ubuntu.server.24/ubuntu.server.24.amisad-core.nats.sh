@@ -39,9 +39,9 @@ amisad_verify_pinned() { # <file> <sha256 pinned in this script> <label>
 # releases API, which 403s behind the shared NAT egress. Bump by editing these
 # lines: the version and both digests together. The digests are the release's own
 # SHA256SUMS entries for the two linux tarballs.
-NATS_VERSION=v2.15.1
-NATS_SHA256_AMD64=bf5edc7b1ce98e885c368cb43a886eb148dc5d0551d99f3cf6141fb5e1954c70
-NATS_SHA256_ARM64=e2fbab4cad7d3c76e3052eb959570393c9d73ba756b70bf8e9eea61e9ae6d49c
+NATS_VERSION=v2.15.4
+NATS_SHA256_AMD64=f18e89a0646174fef4eae3ba9f6e8bec96f277657f089f1c2e6b51d3f37b9d85
+NATS_SHA256_ARM64=8ce448e40add804c5ed7be3fffe6d0e821d62afe4206c3241dad5c1266434d93
 ARCH=$(uname -m)
 case "$ARCH" in
     x86_64) NARCH=amd64; NATS_SHA256=$NATS_SHA256_AMD64 ;;

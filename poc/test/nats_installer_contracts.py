@@ -42,16 +42,18 @@ class NatsInstaller(unittest.TestCase):
         commands = {
             'sudo': 'exec "$@"',
             # wget -qO <file> <url>: leaves the fixture tarball where the installer asked for it.
-            'wget': 'while [ $# -gt 0 ]; do case "$1" in -qO) out="$2"; shift 2 ;; *) shift ;; esac; done\n'
+            'wget': 'while [ $# -gt 0 ]; do case "$1" in -qO) out="$2"; shift 2 ;; '
+                    'https://*) echo "$1" > "$FIXTURE/url"; shift ;; *) shift ;; esac; done\n'
                     'printf %s "$TARBALL" > "$out"\necho wget >> "$FIXTURE/actions"',
             # tar -xzf <file> -C <dir>: unpacks a fake release into <dir>.
             'tar': 'dir=.\nwhile [ $# -gt 0 ]; do case "$1" in -C) dir="$2"; shift 2 ;; *) shift ;; esac; done\n'
                    'echo tar >> "$FIXTURE/actions"\n'
-                   'mkdir -p "$dir/nats-server-v2.15.1-linux-amd64"\n'
-                   'printf \'#!/bin/sh\\necho "nats-server: v2.15.1"\\n\' > "$dir/nats-server-v2.15.1-linux-amd64/nats-server"\n'
-                   'chmod +x "$dir/nats-server-v2.15.1-linux-amd64/nats-server"',
-            'uname': 'echo x86_64',
-            'systemctl': 'echo "$*" >> "$FIXTURE/actions"\nif [ "$1" = restart ]; then echo 2.15.1 > "$FIXTURE/runtime"; fi',
+                   'release="$dir/nats-server-v2.15.4-linux-amd64"\n'
+                   'mkdir -p "$release"\n'
+                   'printf \'#!/bin/sh\\necho "nats-server: v2.15.4"\\n\' > "$release/nats-server"\n'
+                   'chmod +x "$release/nats-server"',
+            'uname': 'echo "${FIXTURE_ARCH:-x86_64}"',
+            'systemctl': 'echo "$*" >> "$FIXTURE/actions"\nif [ "$1" = restart ]; then echo 2.15.4 > "$FIXTURE/runtime"; fi',
             'curl': 'case "$*" in *varz*) printf \'{"version":"%s"}\\n\' "$(cat "$FIXTURE/runtime")";; esac',
             'sleep': ':', 'sync': ':',
             # The health probe pipes JSON through python3; run it with the interpreter
@@ -80,7 +82,7 @@ class NatsInstaller(unittest.TestCase):
             def run():
                 return self.run_installer(root, env)
             result = run(); self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn('v2.15.1', subprocess.check_output(['bash', str(installed), '--version'], text=True))
+            self.assertIn('v2.15.4', subprocess.check_output(['bash', str(installed), '--version'], text=True))
             self.assertEqual((root/'actions').read_text().count('restart nats'), 1)
             result = run(); self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual((root/'actions').read_text().count('restart nats'), 1)
@@ -119,6 +121,25 @@ class NatsInstaller(unittest.TestCase):
         for arch in ('AMD64', 'ARM64'):
             self.assertRegex(text, rf'NATS_SHA256_{arch}=[0-9a-f]{{64}}\n')
         self.assertNotIn('latest', re.sub(r'#.*', '', text), 'the install must name a pinned release')
+
+    def test_upgrade_from_2_15_1_checks_the_release_for_each_architecture(self):
+        for arch, target, digest in [
+            ('x86_64', 'amd64', 'f18e89a0646174fef4eae3ba9f6e8bec96f277657f089f1c2e6b51d3f37b9d85'),
+            ('aarch64', 'arm64', '8ce448e40add804c5ed7be3fffe6d0e821d62afe4206c3241dad5c1266434d93'),
+        ]:
+            with self.subTest(arch=arch), tempfile.TemporaryDirectory() as directory:
+                root, _, env = self.fixture(directory, pin_the_fixture_tarball=False)
+                installed = root / 'usr/local/bin/nats-server'
+                installed.write_bytes(b'#!/bin/sh\necho "nats-server: v2.15.1"\n')
+                before = installed.read_bytes()
+                result = self.run_installer(root, {**env, 'FIXTURE_ARCH': arch})
+                self.assertEqual(result.returncode, 7, result.stderr)
+                self.assertEqual((root / 'url').read_text().strip(),
+                                 'https://github.com/nats-io/nats-server/releases/download/v2.15.4/'
+                                 f'nats-server-v2.15.4-linux-{target}.tar.gz')
+                self.assertIn(digest, result.stderr)
+                self.assertEqual((root / 'actions').read_text().splitlines(), ['wget'])
+                self.assertEqual(installed.read_bytes(), before)
 
 
 if __name__ == '__main__':
