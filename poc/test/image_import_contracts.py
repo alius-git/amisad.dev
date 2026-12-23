@@ -90,51 +90,127 @@ if [ "$3" = wait ] && [[ "$*" == *"deployment/${FAIL_WAIT:-none}"* ]]; then exit
             docker.write_bytes(b'''#!/bin/bash
 echo "docker $*" >> actions
 case "$*" in
+    "inspect --type container "*".Id}"*) [ "${EXISTS:-1}" = 1 ] || exit 1; echo original ;;
+    "inspect "*".Id}"*) echo "${CURRENT_ID:-original}" ;;
     inspect*PortBindings*) echo "${BIND:-127.0.0.1:5000 }" ;;
     inspect*Mounts*) echo "${VOLUME-images}" ;;
+    inspect*State.Running*)
+        if [ -f pulled ] && [ -n "${MANUAL_STOP:-}" ]; then echo false; else echo "${RUNNING:-true}"; fi ;;
+    inspect*.Image*candidate) echo new-image ;;
     inspect*.Image*) echo container-image ;;
     inspect*) [ "${EXISTS:-1}" = 1 ] ;;
+    "image inspect"*new-image) echo "registry@${CANDIDATE_DIGEST:-$DOWNLOAD}" ;;
     "image inspect"*container-image) echo "registry@${CURRENT:-old}" ;;
     "image inspect"*registry:3.1.5)
         [ -f pulled ] || exit 1
         echo "registry@${DOWNLOAD}"
         ;;
     pull*) touch pulled ;;
-    "start registry") [ "${EXISTS:-1}" = 1 ] ;;
-    "rm -f registry"|run*) ;;
+    create*) echo candidate ;;
+    "start candidate") [ -z "${FAIL_START:-}" ] ;;
+    "start original") [ "${EXISTS:-1}" = 1 ] ;;
+    "rename original registry-previous") [ -z "${NAME_CONFLICT:-}" ] ;;
+    "rename candidate registry"|"rename original registry") ;;
+    "stop original"|"rm original"|"rm -f candidate"|"rm -fv candidate") ;;
     *) exit 25 ;;
 esac
 ''')
             docker.chmod(0o755)
+            curl = root / 'bin/curl'
+            curl.write_bytes(b'''#!/bin/bash
+echo "curl $*" >> actions
+if [ -n "${DELAY:-}" ] && [ ! -f retry ]; then touch retry; exit 7; fi
+echo "${HTTP_CODE:-200}"
+''')
+            curl.chmod(0o755)
+            sleep = root / 'bin/sleep'
+            sleep.write_bytes(b'#!/bin/bash\nexit 0\n')
+            sleep.chmod(0o755)
             return self.run_fixture(root, **{'DOWNLOAD': REGISTRY_DIGEST, **changes})
+
+    def test_registry_checks_for_a_change_during_the_download(self):
+        result, actions = self.run_registry(CURRENT_ID='another-container')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(any(a.startswith(('docker rename ', 'docker stop ', 'docker start ')) for a in actions))
+        result, actions = self.run_registry(MANUAL_STOP='1', HTTP_CODE='503')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn('docker start original', actions)
+        self.assertNotIn('docker start registry', actions)
+
+    def test_registry_restores_the_previous_container_when_the_new_one_is_not_ready(self):
+        for changes, restart in [({}, True), ({'RUNNING': 'false'}, False), ({'BIND': '0.0.0.0:5000 '}, False),
+                                 ({'BIND': '127.0.0.1:5000 0.0.0.0:5000 '}, False), ({'FAIL_START': '1'}, True)]:
+            with self.subTest(changes=changes):
+                result, actions = self.run_registry(HTTP_CODE='503', **changes)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('docker stop original', actions)
+                self.assertNotIn('docker rm original', actions)
+                restored = actions.index('docker rename original registry')
+                self.assertLess(actions.index('docker rm -f candidate'), restored)
+                self.assertEqual(actions[restored + 1:], ['docker start original'] if restart else [])
+                if 'BIND' in changes:
+                    self.assertIn('before a manual start', result.stderr)
+                    self.assertIn('when the daemon starts again', result.stderr)
+                probes = [a for a in actions if a.startswith('curl ')]
+                self.assertEqual(len(probes), 0 if changes.get('FAIL_START') else 10)
+                for probe in probes:
+                    self.assertIn('--noproxy * --max-time 2 ', probe)
+                    self.assertTrue(probe.endswith(' http://127.0.0.1:5000/v2/'))
+
+    def test_registry_keeps_the_previous_container_if_the_tag_changes_or_the_name_is_in_use(self):
+        for changes in [{'CANDIDATE_DIGEST': 'changed'}, {'NAME_CONFLICT': '1'}]:
+            with self.subTest(changes=changes):
+                result, actions = self.run_registry(**changes)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(actions[-1], 'docker rm -f candidate')
+                self.assertFalse(any(a.startswith(('docker rm original', 'docker start', 'docker stop')) for a in actions))
+
+    def test_registry_refuses_redirects_on_install_and_reuse(self):
+        for changes, cleanup in [({'EXISTS': '0'}, 'docker rm -fv candidate'),
+                                 ({'CURRENT': REGISTRY_DIGEST, 'RUNNING': 'false'}, 'docker stop original')]:
+            with self.subTest(changes=changes):
+                result, actions = self.run_registry(HTTP_CODE='302', **changes)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(actions[-1], cleanup)
 
     def test_registry_install_and_restart(self):
         result, actions = self.run_registry(EXISTS='0')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('docker pull registry:3.1.5', actions)
-        self.assertIn('-p 127.0.0.1:5000:5000', actions[-1])
-        self.assertIn('-v /var/lib/registry registry:3.1.5', actions[-1])
+        create, = [a for a in actions if a.startswith('docker create ')]
+        self.assertIn('-p 127.0.0.1:5000:5000', create)
+        self.assertIn('-v /var/lib/registry registry:3.1.5', create)
+        self.assertEqual(actions[-3:-1], ['docker rename candidate registry', 'docker start candidate'])
+        self.assertIn('http://127.0.0.1:5000/v2/', actions[-1])
         result, actions = self.run_registry(CURRENT=REGISTRY_DIGEST)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(actions[-1], 'docker start registry')
-        self.assertFalse(any(a.startswith(('docker rm ', 'docker pull ')) for a in actions))
+        self.assertEqual(actions[-2], 'docker start original')
+        self.assertIn('http://127.0.0.1:5000/v2/', actions[-1])
+        self.assertFalse(any(a.startswith(('docker rm ', 'docker pull ', 'docker create ')) for a in actions))
 
     def test_registry_upgrade_and_loopback_repair_keep_images(self):
         for volume, digest, binding in [('images', 'old', '127.0.0.1:5000 '),
                                         ('/srv/images', REGISTRY_DIGEST, '0.0.0.0:5000 ')]:
             with self.subTest(volume=volume):
-                result, actions = self.run_registry(VOLUME=volume, CURRENT=digest, BIND=binding)
+                result, actions = self.run_registry(VOLUME=volume, CURRENT=digest, BIND=binding, DELAY='1')
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertLess(actions.index('docker pull registry:3.1.5'), actions.index('docker rm -f registry'))
-                self.assertIn('-p 127.0.0.1:5000:5000', actions[-1])
-                self.assertIn(f'-v {volume}:/var/lib/registry registry:3.1.5', actions[-1])
+                create, = [a for a in actions if a.startswith('docker create ')]
+                self.assertLess(actions.index('docker pull registry:3.1.5'), actions.index(create))
+                self.assertIn('-p 127.0.0.1:5000:5000', create)
+                self.assertIn(f'-v {volume}:/var/lib/registry registry:3.1.5', create)
+                self.assertLess(actions.index('docker rename original registry-previous'), actions.index('docker stop original'))
+                self.assertEqual(actions[-6:-3], ['docker stop original',
+                                                  'docker rename candidate registry', 'docker start candidate'])
+                for probe in actions[-3:-1]:
+                    self.assertIn('http://127.0.0.1:5000/v2/', probe)
+                self.assertEqual(actions[-1], 'docker rm original')
 
     def test_registry_upgrade_keeps_the_previous_container_on_error(self):
         for changes in [{'VOLUME': ''}, {'DOWNLOAD': 'unknown'}]:
             with self.subTest(changes=changes):
                 result, actions = self.run_registry(**changes)
                 self.assertNotEqual(result.returncode, 0)
-                self.assertFalse(any(a.startswith(('docker rm ', 'docker run ')) for a in actions))
+                self.assertFalse(any(a.startswith(('docker rm ', 'docker run ', 'docker create ', 'docker stop ', 'docker rename ')) for a in actions))
 
     def test_all_exact_tags_in_one_archive_before_any_helm(self):
         with tempfile.TemporaryDirectory() as directory:

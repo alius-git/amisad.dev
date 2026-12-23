@@ -2,7 +2,7 @@
   "schema": "yuruna.sbom-inventory/v1",
   "generator": "tools/Sync-Sbom.py",
   "name": "amisad.dev",
-  "sourceInputsSha256": "7c4bf39257a26a40d60cc3bb9e8a6ea5d448943099a4c6ae883a1091ee090588",
+  "sourceInputsSha256": "03eb4fe7588f8be7be57e7af257c169e85cb0fc7e17a36d2dd303c6245fa23cb",
   "sourceFiles": {
     ".gitattributes": "256c1eeec3f767a8361490a35f23c177f0cc1f97cc487dd2de5e25f86ea5445a",
     ".gitignore": "06fed03f8ea5580fe49ec391fa6ef43935090193a347207acd856816b2d2c1e1",
@@ -209,7 +209,7 @@
     "poc/test/http_shutdown_contracts.py": "5a484a78089afe48ab70310c989791f8bc6068702e018c0fdbca494dc5d9e1d9",
     "poc/test/image_import_contracts.py": "1d012088a20a7e674f9085760872f72f853fc2651aa0f3b23c6f759bd70dd59e",
     "poc/test/low_browser_contracts.cjs": "407314f271f042b8b650ed7b28e4e3a034eec86f1c4104bebc22507eb13ce1a4",
-    "poc/test/nats_installer_contracts.py": "0d6c0b20250d34dc75f85d36b08ad7f8e04544a7d9cacf496d14ff6ab0760678",
+    "poc/test/nats_installer_contracts.py": "a0cf254a09bd8116842405a93e743b0ff1f24af4c622ab34e8acfaad918089e1",
     "poc/test/service_contracts.py": "28d875680c9220adf1c8a5e6eecaeeb7a3ea0c40eabf71dc1556c65b378d8625",
     "poc/test/slice_runtime_http_contracts.py": "f86be6e085f3d0ed28c7a749a33487445f97397e4b732405d2c2dcca38920cd4",
     "poc/test/slice_runtime_stop_contracts.py": "b7c91d39c7da43976d5f3d4f38d4c9fb4b40b0a0f6594beb50ca4636979aa8f4",
@@ -217,7 +217,7 @@
     "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh": "7d1e247f12635eea4e6c42f9b99dda5ef8ecd5e1dfab927327c2a0c5cd33804e",
     "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.db.sh": "fd22b2349277798e0839388c4a971153fe15b63c8b485fda4f2aed2d958df955",
     "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh": "d9c89f7fb999177ea00ec530fbf48e49efb5003e16c57bab32b7d53829de0897",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.nats.sh": "3d6b18e395647ae84767278f2b455aa6815f659b54e1f10141afec3f153c17d5",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.nats.sh": "f870d07193c9bdaeb33a5c41de7dd2611b042eb4f0d7afdb2495d58ce2ddd671",
     "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.ready.sh": "6e8ecf8196bbea5f79996f291d8efc3860208d677c6f3be5cb401c957552509f",
     "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s001.fulfillment.sh": "1e05d2456501788d38f039b882a7d15c0e0b9065c7412f4dd140d2c881d95200",
     "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s002.fitting.sh": "b8b0755868fb3c6013ead10dfe1316c0212661e02b73a2eb5e5af9e84b70e551",
@@ -5967,22 +5967,22 @@
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.nats.sh",
             "line": 64,
-            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/nats-io/nats-server/releases/download/v2.15.1/nats-server-v2.15.1-linux-amd64.tar.gz; installed payload dependencies unresolved"
+            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/nats-io/nats-server/releases/download/v2.15.4/nats-server-v2.15.4-linux-amd64.tar.gz; installed payload dependencies unresolved"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.nats.sh",
             "line": 66,
-            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/nats-io/nats-server/releases/download/v2.15.1/nats-server-v2.15.1-linux-amd64.tar.gz; installed payload dependencies unresolved"
+            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/nats-io/nats-server/releases/download/v2.15.4/nats-server-v2.15.4-linux-amd64.tar.gz; installed payload dependencies unresolved"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.nats.sh",
             "line": 64,
-            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/nats-io/nats-server/releases/download/v2.15.1/nats-server-v2.15.1-linux-arm64.tar.gz; installed payload dependencies unresolved"
+            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/nats-io/nats-server/releases/download/v2.15.4/nats-server-v2.15.4-linux-arm64.tar.gz; installed payload dependencies unresolved"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.nats.sh",
             "line": 66,
-            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/nats-io/nats-server/releases/download/v2.15.1/nats-server-v2.15.1-linux-arm64.tar.gz; installed payload dependencies unresolved"
+            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/nats-io/nats-server/releases/download/v2.15.4/nats-server-v2.15.4-linux-arm64.tar.gz; installed payload dependencies unresolved"
           }
         ],
         "hashes": [],
@@ -5991,7 +5991,7 @@
         "notes": [
           "Conditional source declaration; installed state and transitive dependencies are not resolved."
         ],
-        "version": "2.15.1"
+        "version": "2.15.4"
       },
       {
         "name": "rustup-init",

@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<SoftwareIdentity xmlns="http://standards.iso.org/iso/19770/-2/2015/schema.xsd" xmlns:sbom="urn:yuruna:sbom:1" name="amisad.dev-guests" tagId="urn:uuid:5c3338e5-5647-586e-9eba-006d774f377a" version="2026.12.23" versionScheme="alphanumeric" tagVersion="0" corpus="true">
+<SoftwareIdentity xmlns="http://standards.iso.org/iso/19770/-2/2015/schema.xsd" xmlns:sbom="urn:yuruna:sbom:1" name="amisad.dev-guests" tagId="urn:uuid:788634c5-ae0a-5ca3-b04f-bb753cd94a65" version="2026.12.23" versionScheme="alphanumeric" tagVersion="0" corpus="true">
   <Entity name="Alisson Sol et al." regid="amisad.dev" role="tagCreator" />
   <Meta sbom:generator="tools/Sync-Sbom.py" sbom:scope="guests" sbom:inventory-kind="declared-source" />
   <Link rel="requires" href="swid/guests-91c5fcad2df9fd2bc18d.swidtag" />
@@ -10,7 +10,7 @@
   <Link rel="requires" href="swid/guests-2a214e234ca892fc378e.swidtag" />
   <Link rel="requires" href="swid/guests-f5d83d9f93e7446aa6c3.swidtag" />
   <Link rel="requires" href="swid/guests-1f0f6e6dbf516f1e71b5.swidtag" />
-  <Link rel="requires" href="swid/guests-a2a25e519124fb33a401.swidtag" />
+  <Link rel="requires" href="swid/guests-354bc2fc87b41cfef464.swidtag" />
   <Link rel="requires" href="swid/guests-f070562632131750195a.swidtag" />
   <Link rel="requires" href="swid/guests-1f908889d63fa2f253e0.swidtag" />
   <Link rel="requires" href="swid/guests-38b90e0a39fc8aedf063.swidtag" />

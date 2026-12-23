@@ -27,17 +27,78 @@ registry_image_matches() {
         cut -s -d '@' -f 2 | grep -Fx "$REGISTRY_DIGEST" >/dev/null
 }
 
+# A proxy or a redirect can give HTTP 200 when the local registry is not in operation.
+registry_ready() {
+    local attempt code
+    for ((attempt=1; attempt<=10; attempt++)); do
+        if code=$(curl -q --noproxy '*' --max-time 2 -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5000/v2/) && [ "$code" = 200 ]; then
+            return 0
+        fi
+        if [ "$attempt" -lt 10 ]; then sleep 1; fi
+    done
+    echo "The local registry did not return HTTP 200 for /v2/." >&2
+    return 1
+}
+
+restore_registry() {
+    local candidate="$1" previous="$2" saved="$3" running="$4" binding="$5"
+    if [ -n "$previous" ]; then
+        docker rm -f "$candidate" >/dev/null || return 1
+    else
+        docker rm -fv "$candidate" >/dev/null || return 1
+    fi
+    if [ "$saved" = true ]; then
+        docker rename "$previous" registry || return 1
+        # Do not start a container that can publish the registry on a different interface.
+        if [ "$binding" != "127.0.0.1:5000 " ]; then
+            echo "The script does not restart the previous registry. Check its ports before a manual start." >&2
+            echo "Docker can start the registry automatically when the daemon starts again." >&2
+        elif [ "$running" = true ]; then
+            docker start "$previous" >/dev/null || return 1
+        fi
+    fi
+}
+
+# Keep the previous container until the new one can serve requests.
+# The subshell limits the recovery trap to this operation.
+activate_registry() (
+    local candidate="$1" previous="$2" binding="$3" saved=false running=false image_id
+    trap 'restore_registry "$candidate" "$previous" "$saved" "$running" "$binding" || echo "Cannot complete registry recovery." >&2' EXIT
+
+    # A different process can change the image tag after the download.
+    image_id=$(docker inspect -f '{{.Image}}' "$candidate") || return 1
+    registry_image_matches "$image_id" || return 1
+    if [ -n "$previous" ]; then
+        # The operator can replace or stop the registry during the download.
+        if [ "$(docker inspect -f '{{.Id}}' registry)" != "$previous" ]; then
+            echo "The registry container changed. The installation stopped." >&2
+            return 1
+        fi
+        docker rename "$previous" registry-previous || return 1
+        saved=true
+        running=$(docker inspect -f '{{.State.Running}}' "$previous") || return 1
+        docker stop "$previous" >/dev/null || return 1
+    fi
+    docker rename "$candidate" registry || return 1
+    docker start "$candidate" >/dev/null || return 1
+    registry_ready || return 1
+    trap - EXIT
+    if [ "$saved" = true ]; then docker rm "$previous" >/dev/null; fi
+)
+
 start_registry() {
-    local binding image volume=""
-    if docker inspect --type container registry >/dev/null 2>&1; then
-        binding=$(docker inspect -f '{{range (index .HostConfig.PortBindings "5000/tcp")}}{{.HostIp}}:{{.HostPort}} {{end}}' registry)
-        image=$(docker inspect -f '{{.Image}}' registry)
+    local binding="" image volume="" running candidate previous
+    if previous=$(docker inspect --type container -f '{{.Id}}' registry 2>/dev/null); then
+        binding=$(docker inspect -f '{{if and (ne .HostConfig.NetworkMode "host") (not .HostConfig.PublishAllPorts) (eq (len .HostConfig.PortBindings) 1)}}{{range (index .HostConfig.PortBindings "5000/tcp")}}{{.HostIp}}:{{.HostPort}} {{end}}{{end}}' "$previous")
+        image=$(docker inspect -f '{{.Image}}' "$previous")
         if [ "$binding" = "127.0.0.1:5000 " ] && registry_image_matches "$image"; then
-            docker start registry
-            return
+            running=$(docker inspect -f '{{.State.Running}}' "$previous")
+            if docker start "$previous" && registry_ready; then return 0; fi
+            if [ "$running" = false ]; then docker stop "$previous" >/dev/null; fi
+            return 1
         fi
         # Distribution 3 can read the image data in the Distribution 2 volume.
-        volume=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/registry"}}{{if eq .Type "volume"}}{{.Name}}{{else if eq .Type "bind"}}{{.Source}}{{end}}{{end}}{{end}}' registry)
+        volume=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/registry"}}{{if eq .Type "volume"}}{{.Name}}{{else if eq .Type "bind"}}{{.Source}}{{end}}{{end}}{{end}}' "$previous")
         if [ -z "$volume" ]; then
             echo "Cannot replace the registry. No volume or bind mount at /var/lib/registry." >&2
             return 1
@@ -50,11 +111,9 @@ start_registry() {
             return 1
         fi
     fi
-    if [ -n "$volume" ]; then
-        docker rm -f registry >/dev/null
-    fi
-    docker run -d -p 127.0.0.1:5000:5000 --pull=never --restart=always --name registry \
-        -v "${volume:+$volume:}/var/lib/registry" "$REGISTRY_IMAGE"
+    candidate=$(docker create -p 127.0.0.1:5000:5000 --pull=never --restart=always \
+        -v "${volume:+$volume:}/var/lib/registry" "$REGISTRY_IMAGE")
+    activate_registry "$candidate" "$previous" "$binding"
 }
 
 start_registry
