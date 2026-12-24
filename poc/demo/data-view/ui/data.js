@@ -13,10 +13,10 @@
   var FAST_PERIOD_MS = 4000;
   var SLOW_PERIOD_MS = 12000;
 
-  var boxState = {};   // id -> { rows, prevRows, status, stale, attribution, flashUntil, lastAt }
+  var box_state = {};   // id -> { rows, prevRows, status, stale, attribution, flashUntil, lastAt }
   var pending = [];    // ids queued ahead of the regular cadence
-  var lastRun = {};    // id -> timestamp of last poll
-  var serviceNames = {
+  var last_run = {};    // id -> timestamp of last poll
+  var service_names = {
     "fabric-coordinator": "Coordinator",
     "ledger-svc": "Ledger service",
     "seller-svc": "Seller service",
@@ -60,15 +60,15 @@
   function renderStrip() {
     $("#subject-hash").textContent = AD.subjects.maya || "...";
 
-    var idCell = $("#sc-identity");
-    var idBig = $("#identity-count");
+    var id_cell = $("#sc-identity");
+    var id_big = $("#identity-count");
     if (scan.identityHits > 0) {
-      idCell.className = "sc alarm";
-      idBig.textContent = scan.identityHits + " hit" + (scan.identityHits === 1 ? "" : "s");
+      id_cell.className = "sc alarm";
+      id_big.textContent = scan.identityHits + " hit" + (scan.identityHits === 1 ? "" : "s");
       $("#identity-sub").textContent = scan.identityWhat;
     } else {
-      idCell.className = "sc green";
-      idBig.textContent = "0 hits";
+      id_cell.className = "sc green";
+      id_big.textContent = "0 hits";
       $("#identity-sub").textContent = scan.responses + " responses - " +
         Math.round(scan.bytes / 1024) + " KB scanned";
     }
@@ -87,19 +87,19 @@
   async function pollBox(box) {
     var url = urlFor(box);
     if (!url) return;                    // a lazy box whose id is not captured yet
-    var st = boxState[box.id] || (boxState[box.id] = { rows: [], attribution: "", flashUntil: 0 });
+    var st = box_state[box.id] || (box_state[box.id] = { rows: [], attribution: "", flashUntil: 0 });
     var res;
     try {
       res = await fetch("/api/" + url);
     } catch (e) {
       st.stale = "unreachable";
-      lastRun[box.id] = Date.now();
+      last_run[box.id] = Date.now();
       return;
     }
     var text = "";
     try { text = await res.text(); } catch (e2) { text = ""; }
     scanResponse(url, text);
-    lastRun[box.id] = Date.now();
+    last_run[box.id] = Date.now();
 
     var data = null;
     try { data = JSON.parse(text); } catch (e3) { data = null; }
@@ -134,12 +134,12 @@
     st.serializedRows = after;
   }
 
-  function deltasBetween(oldRows, newRows) {
+  function deltasBetween(old_rows, new_rows) {
     var out = {};
     var prev = {};
-    for (var i = 0; i < (oldRows || []).length; i++) prev[oldRows[i][0]] = oldRows[i][1];
-    for (var j = 0; j < newRows.length; j++) {
-      var k = newRows[j][0], nv = newRows[j][1], ov = prev[k];
+    for (var i = 0; i < (old_rows || []).length; i++) prev[old_rows[i][0]] = old_rows[i][1];
+    for (var j = 0; j < new_rows.length; j++) {
+      var k = new_rows[j][0], nv = new_rows[j][1], ov = prev[k];
       if (typeof nv === "number" && typeof ov === "number" && nv !== ov) {
         out[k] = (nv > ov ? "+" : "") + (nv - ov);
       }
@@ -149,7 +149,7 @@
 
   function due(box, now) {
     var period = box.tier === "slow" ? SLOW_PERIOD_MS : FAST_PERIOD_MS;
-    return (now - (lastRun[box.id] || 0)) >= period;
+    return (now - (last_run[box.id] || 0)) >= period;
   }
 
   async function pumpOnce() {
@@ -163,7 +163,7 @@
       var oldest = Infinity;
       for (var i = 0; i < AD.BOXES.length; i++) {
         var candidate = AD.BOXES[i];
-        var last = lastRun[candidate.id] || 0;
+        var last = last_run[candidate.id] || 0;
         // Strict comparison preserves the first box on ties, matching the stable sort.
         if (last < oldest && due(candidate, now) && urlFor(candidate)) {
           oldest = last;
@@ -182,10 +182,10 @@
   // slow cadence; a health probe going 502 through the proxy is exactly the
   // "process is down" signal the room needs, and proves reachability along the
   // path the demo itself uses.
-  var lastVMAt = 0;
+  var last_vm_at = 0;
   async function pumpVms() {
-    if (Date.now() - lastVMAt < SLOW_PERIOD_MS) return;
-    lastVMAt = Date.now();
+    if (Date.now() - last_vm_at < SLOW_PERIOD_MS) return;
+    last_vm_at = Date.now();
     var report = await AD.fetchJson("/api/vms");
     if (report) vms = report;
     var ports = [30080, 30081, 30082, 30083, 30084, 30085, 30086, 30087, 30088, 30089];
@@ -234,7 +234,7 @@
       // the step that caused the number on screen.
       var touches = s.touches || [];
       for (var t = 0; t < touches.length; t++) {
-        var bs = boxState[touches[t]] || (boxState[touches[t]] = { rows: [], attribution: "", flashUntil: 0 });
+        var bs = box_state[touches[t]] || (box_state[touches[t]] = { rows: [], attribution: "", flashUntil: 0 });
         bs.pendingAttribution = who + " -- " + s.label;
         if (pending.indexOf(touches[t]) < 0) pending.push(touches[t]);
       }
@@ -250,11 +250,11 @@
     ticker = [];
     scan = { responses: 0, bytes: 0, identityHits: 0, identityWhat: "", contextHits: 0, contextWhere: {} };
     AD.clearLocal();
-    for (var id in boxState) {
-      if (!Object.prototype.hasOwnProperty.call(boxState, id)) continue;
-      boxState[id].attribution = "";
-      boxState[id].pendingAttribution = null;
-      boxState[id].deltas = null;
+    for (var id in box_state) {
+      if (!Object.prototype.hasOwnProperty.call(box_state, id)) continue;
+      box_state[id].attribution = "";
+      box_state[id].pendingAttribution = null;
+      box_state[id].deltas = null;
     }
     renderStrip();
     renderMini();
@@ -265,21 +265,21 @@
   // --- REGION: Rendering
   function renderVms() {
     var host = $("#vms");
-    var byName = { "amisad-core": "core", "amisad-edge-a": "edge-a", "amisad-edge-b": "edge-b" };
+    var by_name = { "amisad-core": "core", "amisad-edge-a": "edge-a", "amisad-edge-b": "edge-b" };
     var html = "";
     var names = ["amisad-core", "amisad-edge-a", "amisad-edge-b"];
     for (var i = 0; i < names.length; i++) {
       var name = names[i];
       var vm = null;
       for (var v = 0; v < vms.length; v++) { if (vms[v].name === name) vm = vms[v]; }
-      var vmState = vm ? vm.state : "unknown";
-      var led = vmState === "running" ? "up" : (vmState === "unknown" ? "" : "down");
+      var vm_state = vm ? vm.state : "unknown";
+      var led = vm_state === "running" ? "up" : (vm_state === "unknown" ? "" : "down");
       html += '<div class="vm"><div class="vm-top"><span class="led ' + led + '"></span>' +
         '<span class="vm-name">' + name + "</span>" +
         '<span class="vm-ip">' + ((vm && vm.ip) || "--") + "</span>" +
-        '<span class="vm-ip">' + vmState + "</span></div>";
+        '<span class="vm-ip">' + vm_state + "</span></div>";
       html += '<div class="dots">';
-      if (byName[name] === "core") {
+      if (by_name[name] === "core") {
         var ports = [30080, 30081, 30082, 30083, 30084, 30085, 30086, 30087, 30088, 30089];
         for (var p = 0; p < ports.length; p++) {
           var st = health["core:" + ports[p]];
@@ -288,10 +288,10 @@
         }
         html += '</div><div class="vm-cap">ten services answering on their NodePorts</div>';
       } else {
-        var es = health[byName[name]];
+        var es = health[by_name[name]];
         html += '<span class="dot ' + (es === true ? "up" : es === false ? "down" : "") + '"></span>';
         html += "</div><div class=\"vm-cap\">" +
-          (byName[name] === "edge-a"
+          (by_name[name] === "edge-a"
             ? "match environments run here"
             : "registered, standing by -- sovereignty keeps this jurisdiction's traffic away") +
           "</div>";
@@ -316,12 +316,12 @@
       for (var i = 0; i < AD.BOXES.length; i++) {
         var box = AD.BOXES[i];
         if (box.vm !== GROUPS[g].vm) continue;
-        var st = boxState[box.id] || { rows: [], attribution: "" };
+        var st = box_state[box.id] || { rows: [], attribution: "" };
         var cls = "box";
         if (st.flashUntil > now) cls += " flash";
         if (st.stale) cls += " stale";
         html += '<div class="' + cls + '"><h4>' + AD.escapeHtml(box.title) + "</h4>" +
-          '<div class="src">' + (serviceNames[box.svc] || box.svc) + " - " + box.port + (st.stale ? " - " + st.stale : "") + "</div>";
+          '<div class="src">' + (service_names[box.svc] || box.svc) + " - " + box.port + (st.stale ? " - " + st.stale : "") + "</div>";
         var rows = st.rows || [];
         if (!rows.length) {
           html += '<div class="kv"><span>' + (urlFor(box) ? "waiting..." : "not yet in play") + "</span><span>--</span></div>";
@@ -357,7 +357,7 @@
 
   // --- REGION: Reset
   async function resetDemo() {
-    if (!await AmisAdQuestion.ask(
+    if (!await amis_ad_question.ask(
       "This reset clears the diagram, saved IDs and check marks in all open demo windows.\n\n" +
       "The lab keeps the offers and orders. This window does not change consent records.")) return;
     await AD.journal.reset();
@@ -370,10 +370,10 @@
     var t = await AD.fetchJson("/api/topology");
     var el = $("#topology");
     if (t && t.core) {
-      AD.topo.core = t.core; AD.topo.edgeA = t.edgeA; AD.topo.edgeB = t.edgeB;
-      el.textContent = "core " + t.core + " - a " + (t.edgeA || "?") + " - b " + (t.edgeB || "?");
+      AD.topo.core = t.core; AD.topo.edge_a = t.edge_a; AD.topo.edge_b = t.edge_b;
+      el.textContent = "core " + t.core + " - a " + (t.edge_a || "?") + " - b " + (t.edge_b || "?");
     } else {
-      el.textContent = "amisad-core unresolved -- restart with -CoreIP";
+      el.textContent = "amisad-core unresolved -- restart with -core_ip";
       el.className = "chip bad";
     }
     var subj = await AD.fetchJson("/api/subjects");

@@ -6,17 +6,17 @@
 # The snapshot sets the initial state for each scenario.
 # The test starts slice-runtime with SSH on the edge VM (amisad-edge-a).
 
-sequenceGuid: 42a95e9f-3748-47f8-b8ad-cc9564d81776
-sequenceRevision: 3
+sequence_guid: 42a95e9f-3748-47f8-b8ad-cc9564d81776
+sequence_revision: 3
 
 description: "AmisAd s008.mediation — The dispute. Restore amisad-core. A case starts with metadata only. The test includes a disclosure with a time limit and a settlement adjustment."
-keystrokeMechanism: ssh
+keystroke_mechanism: ssh
 
-# --- REGION: guestPrerequisites
-guestPrerequisites:
+# --- REGION: guest_prerequisites
+guest_prerequisites:
   ubuntu.server.24:
     - workload.guest.ubuntu.server.24.amisad-core.deploy
-requiresSnapshot:
+requires_snapshot:
   id: "amisad-core"
 variables:
   username: amisad-core-admin
@@ -29,26 +29,26 @@ component:
   - action: retry
     description: "Prepare amisad-core for s008.mediation."
     steps:
-      - action: loadDiskSnapshot
+      - action: load_disk_snapshot
         id: "amisad-core"
         description: "Restore the amisad-core snapshot to set the initial state."
 
-      - action: sshWaitReady
-        timeoutSeconds: 300
+      - action: ssh_wait_ready
+        timeout_seconds: 300
         description: "Wait for SSH after the restore."
 
-      - action: sshFetchAndExecute
+      - action: ssh_fetch_and_execute
         command: "/usr/local/lib/yuruna/fetch-and-execute.sh data/work/project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.ready.sh"
-        timeoutSeconds: 900
+        timeout_seconds: 900
         description: "Restart the deployments. Make sure that each NodePort gives a response."
 
 # --- REGION: workload
 workload:
-  - action: sshFetchAndExecute
+  - action: ssh_fetch_and_execute
     command: "/usr/local/lib/yuruna/fetch-and-execute.sh data/work/project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s008.mediation.sh"
-    timeoutSeconds: 1800
+    timeout_seconds: 1800
     description: "Run s008.mediation for the support case with the edge on amisad-edge-a. Examine each test result."
 
-  - action: saveSystemDiagnostic
+  - action: save_system_diagnostic
     id: "amisad.s008.mediation"
     description: "After s008.mediation, save the diagnostics."

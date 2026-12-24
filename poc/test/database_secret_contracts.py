@@ -386,24 +386,24 @@ class DeployPath(unittest.TestCase):
 
     def test_each_database_chart_builds_database_url_from_node_ip_and_the_secret_in_that_order(self):
         # The Secret's variable, as the chart renders it whenever a Secret is named.
-        entry = ('            {{- if .Values.databasePasswordSecret }}\n'
+        entry = ('            {{- if .Values.database_password_secret }}\n'
                  '            - name: AMISAD_DB_PASSWORD\n'
                  '              valueFrom:\n'
                  '                secretKeyRef:\n'
-                 '                  name: {{ .Values.databasePasswordSecret | quote }}\n'
+                 '                  name: {{ .Values.database_password_secret | quote }}\n'
                  '                  key: password\n'
                  '            {{- end }}\n')
         for service in ('ledger-svc', 'seller-svc', 'resource-svc'):
             with self.subTest(service=service):
                 values = (CHARTS / service / 'values.yaml').read_text(encoding='utf-8')
-                self.assertRegex(values, r'(?m)^databasePasswordSecret: ""$')
+                self.assertRegex(values, r'(?m)^database_password_secret: ""$')
                 template = (CHARTS / service / f'templates/01-{service}.yml').read_text(encoding='utf-8')
-                block = template.split('{{- if .Values.databaseUrl }}\n', 1)[1]
+                block = template.split('{{- if .Values.database_url }}\n', 1)[1]
                 code = ''.join(line for line in block.splitlines(keepends=True) if not line.lstrip().startswith('#'))
                 order = [code.find(f'- name: {name}\n') for name in ('NODE_IP', 'AMISAD_DB_PASSWORD', 'DATABASE_URL')]
                 self.assertTrue(0 <= order[0] < order[1] < order[2], order)
                 self.assertIn(entry, code)
-                self.assertIn('            - name: DATABASE_URL\n              value: {{ .Values.databaseUrl | quote }}\n', code)
+                self.assertIn('            - name: DATABASE_URL\n              value: {{ .Values.database_url | quote }}\n', code)
         self.assertIn("DATABASE_URL='postgres://amisad:$(AMISAD_DB_PASSWORD)@$(NODE_IP):5432/amisad'",
                       DEPLOY.read_text(encoding='utf-8'))
 
@@ -426,13 +426,13 @@ class DeployPath(unittest.TestCase):
         self.assertLess(calls[0], text.index('helm upgrade --install'))
 
     def test_each_ledger_writer_chart_reads_the_token_from_the_secret(self):
-        entry = ('            {{- if .Values.ledgerWriteSecret }}\n'
+        entry = ('            {{- if .Values.ledger_write_secret }}\n'
                  '            # The bearer token ledger-svc requires on appends. Only this Secret\n'
                  '            # carries it; the deploy step makes a new one for each build.\n'
                  '            - name: LEDGER_WRITE_TOKEN\n'
                  '              valueFrom:\n'
                  '                secretKeyRef:\n'
-                 '                  name: {{ .Values.ledgerWriteSecret | quote }}\n'
+                 '                  name: {{ .Values.ledger_write_secret | quote }}\n'
                  '                  key: token\n'
                  '            {{- end }}\n')
         for chart in sorted(path.name for path in CHARTS.iterdir() if path.is_dir()):
@@ -440,10 +440,10 @@ class DeployPath(unittest.TestCase):
                 values = (CHARTS / chart / 'values.yaml').read_text(encoding='utf-8')
                 template = (CHARTS / chart / f'templates/01-{chart}.yml').read_text(encoding='utf-8')
                 if chart in LEDGER_WRITERS:
-                    self.assertRegex(values, r'(?m)^ledgerWriteSecret: ""$')
+                    self.assertRegex(values, r'(?m)^ledger_write_secret: ""$')
                     self.assertIn(entry, template)
                 else:
-                    self.assertNotIn('ledgerWriteSecret', values + template)
+                    self.assertNotIn('ledger_write_secret', values + template)
                     self.assertNotIn('LEDGER_WRITE_TOKEN', template)
 
 

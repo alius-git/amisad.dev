@@ -1,18 +1,18 @@
 {
   "source": "en-US",
-  "sourceSha256": "ee6c77cb13606ad8900e48ea182ea602269e535fd9b98cbbbfc5587eb3350a18",
+  "source_sha256": "ee6c77cb13606ad8900e48ea182ea602269e535fd9b98cbbbfc5587eb3350a18",
   "translations": {
     "pt-BR": {
       "origin": "machine",
-      "sourceSha256": "ee6c77cb13606ad8900e48ea182ea602269e535fd9b98cbbbfc5587eb3350a18"
+      "source_sha256": "ee6c77cb13606ad8900e48ea182ea602269e535fd9b98cbbbfc5587eb3350a18"
     },
     "zh-CN": {
       "origin": "machine",
-      "sourceSha256": "ee6c77cb13606ad8900e48ea182ea602269e535fd9b98cbbbfc5587eb3350a18"
+      "source_sha256": "ee6c77cb13606ad8900e48ea182ea602269e535fd9b98cbbbfc5587eb3350a18"
     },
     "he-IL": {
       "origin": "machine",
-      "sourceSha256": "ee6c77cb13606ad8900e48ea182ea602269e535fd9b98cbbbfc5587eb3350a18"
+      "source_sha256": "ee6c77cb13606ad8900e48ea182ea602269e535fd9b98cbbbfc5587eb3350a18"
     }
   }
 }

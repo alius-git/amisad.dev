@@ -11,12 +11,12 @@
 (function () {
   var $ = function (sel) { return document.querySelector(sel); };
 
-  var currentPersona = "";
-  var selectedID = null;
+  var current_persona = "";
+  var selected_id = null;
   var statuses = {};        // step id -> "ok" | "fail" | "refused-pass"
   var times = {};           // step id -> tooltip line
-  var stepResults = {};     // step id -> { results, verdict }  (session only)
-  var personaSecrets = {};
+  var step_results = {};     // step id -> { results, verdict }  (session only)
+  var persona_secrets = {};
   var running = false;
 
   // --- REGION: Journal fold
@@ -46,8 +46,8 @@
   function onJournalReset() {
     statuses = {};
     times = {};
-    stepResults = {};
-    selectedID = null;
+    step_results = {};
+    selected_id = null;
     AD.clearLocal();
     render();
   }
@@ -61,14 +61,14 @@
     return null;
   }
   function activeStep() {
-    if (selectedID) return AD.stepByID(selectedID);
+    if (selected_id) return AD.stepByID(selected_id);
     var cur = currentStepID();
     return cur ? AD.stepByID(cur) : AD.STEPS[AD.STEPS.length - 1];
   }
   function canRun(step) {
     if (!step) return false;
     if (running) return false;
-    if (step.persona !== currentPersona) return false;
+    if (step.persona !== current_persona) return false;
     return AD.missingNeeds(step).length === 0;
   }
 
@@ -113,7 +113,7 @@
     }
 
     var status = verdict.ok ? (verdict.refused ? "refused-pass" : "ok") : "fail";
-    stepResults[step.id] = { results: results, verdict: verdict };
+    step_results[step.id] = { results: results, verdict: verdict };
     statuses[step.id] = status;
     if (status !== "fail") AD.done[step.id] = true;
     times[step.id] = AD.hhmmss(Date.now()) + " - " + duration + "ms";
@@ -130,7 +130,7 @@
     });
 
     running = false;
-    selectedID = null;
+    selected_id = null;
     render();
   }
 
@@ -149,20 +149,20 @@
     AD.buildTimeline(host, {
       statuses: statuses,
       times: times,
-      selected: selectedID,
+      selected: selected_id,
       current: currentStepID(),
-      activePersona: currentPersona
+      activePersona: current_persona
     });
     var cells = host.querySelectorAll("button[data-step]");
     for (var i = 0; i < cells.length; i++) {
       cells[i].onclick = function () {
-        selectedID = this.getAttribute("data-step");
-        var st = AD.stepByID(selectedID);
+        selected_id = this.getAttribute("data-step");
+        var st = AD.stepByID(selected_id);
         // Tapping someone else's slot switches to them: on a tablet that is
         // the fastest way to follow the script across lanes.
-        if (st && st.persona !== currentPersona) {
-          currentPersona = st.persona;
-          $("#persona-select").value = currentPersona;
+        if (st && st.persona !== current_persona) {
+          current_persona = st.persona;
+          $("#persona-select").value = current_persona;
         }
         render();
       };
@@ -182,18 +182,18 @@
 
   function renderIdentity() {
     var host = $("#identity");
-    if (!currentPersona) {
+    if (!current_persona) {
       host.innerHTML = "<h2>Who is acting</h2><p class=\"hint\">Pick a persona above, or tap any slot in the chart " +
         "to jump to whoever acts there.</p>";
       return;
     }
-    var p = AD.PERSONAS[currentPersona];
-    var pw = personaSecrets[currentPersona];
+    var p = AD.PERSONAS[current_persona];
+    var pw = persona_secrets[current_persona];
     host.innerHTML = "<h2>Who is acting</h2>" +
-      '<div class="who-row">' + avatar(currentPersona) +
+      '<div class="who-row">' + avatar(current_persona) +
       "<div><div style=\"font-weight:650\">" + p.name + '</div><div class="role">' + p.role + "</div></div></div>" +
       '<p class="hint">' + AD.escapeHtml(p.blurb) + "</p>" +
-      '<div class="cred"><b>' + currentPersona + "</b>" +
+      '<div class="cred"><b>' + current_persona + "</b>" +
       '<span id="pw" data-shown="0">********</span>' +
       '<button id="pw-toggle" type="button">show</button></div>' +
       '<p class="hint">Vault password for the VM account -- the console login this persona would really use.</p>';
@@ -208,7 +208,7 @@
 
   function renderRunner() {
     var host = $("#runner");
-    if (!currentPersona) {
+    if (!current_persona) {
       var html = "<h2>The cast</h2><p class=\"hint\">Eleven people, one loop. Tap anyone to act as them -- " +
         "or open the <a href=\"/data\" target=\"_blank\" rel=\"noopener\">Data window</a> on the projector first.</p>" +
         '<div class="cast">';
@@ -222,8 +222,8 @@
       var members = host.querySelectorAll(".member");
       for (var m = 0; m < members.length; m++) {
         members[m].onclick = function () {
-          currentPersona = this.getAttribute("data-persona");
-          $("#persona-select").value = currentPersona;
+          current_persona = this.getAttribute("data-persona");
+          $("#persona-select").value = current_persona;
           render();
         };
       }
@@ -234,7 +234,7 @@
     if (!step) { host.innerHTML = "<h2>Runner</h2><p class=\"hint\">Nothing left to run.</p>"; return; }
     var sc = AD.scenarioByID(step.scenario);
     var missing = AD.missingNeeds(step);
-    var res = stepResults[step.id];
+    var res = step_results[step.id];
     var runnable = canRun(step);
 
     var h = "<h2>" + AD.ACTS[sc.act] + " - " + AD.escapeHtml(sc.name) + "</h2>" +
@@ -246,7 +246,7 @@
       '<p class="step-explain">' + AD.escapeHtml(step.explain) + "</p>" +
       '<div class="step-actions">';
 
-    if (step.persona !== currentPersona) {
+    if (step.persona !== current_persona) {
       h += '<button type="button" id="switch-to">Act as ' + AD.PERSONAS[step.persona].name + "</button>" +
         '<span class="hint">' + AD.PERSONAS[step.persona].name + " runs this step.</span>";
     } else {
@@ -278,8 +278,8 @@
 
     if ($("#switch-to")) {
       $("#switch-to").onclick = function () {
-        currentPersona = step.persona;
-        $("#persona-select").value = currentPersona;
+        current_persona = step.persona;
+        $("#persona-select").value = current_persona;
         render();
       };
     }
@@ -289,7 +289,7 @@
     $("#next-step").onclick = function () {
       var from = step.index;
       for (var i = from + 1; i < AD.STEPS.length; i++) {
-        if (!statuses[AD.STEPS[i].id]) { selectedID = AD.STEPS[i].id; break; }
+        if (!statuses[AD.STEPS[i].id]) { selected_id = AD.STEPS[i].id; break; }
       }
       render();
     };
@@ -368,7 +368,7 @@
 
   // --- REGION: Reset
   async function resetDemo() {
-    if (!await AmisAdQuestion.ask(
+    if (!await amis_ad_question.ask(
       "This reset clears the diagram, saved IDs and check marks in all open demo windows.\n\n" +
       "The lab keeps the offers and orders. If Maya revoked permission for participation or contribution, this window tries to give that permission again. A new grant adds a consent record.")) return;
     var btn = $("#reset-demo");
@@ -377,8 +377,8 @@
     AD.clearLocal();
     statuses = {};
     times = {};
-    stepResults = {};
-    selectedID = null;
+    step_results = {};
+    selected_id = null;
     $("#log").innerHTML = "";
     await AD.journal.reset();
     await runPreflight();
@@ -397,16 +397,16 @@
       opt.textContent = AD.PERSONAS[k].name + " -- " + AD.PERSONAS[k].role;
       sel.appendChild(opt);
     }
-    sel.onchange = function () { currentPersona = sel.value; selectedID = null; render(); };
+    sel.onchange = function () { current_persona = sel.value; selected_id = null; render(); };
     $("#reset-demo").onclick = resetDemo;
 
     var t = await AD.fetchJson("/api/topology");
     var el = $("#topology");
     if (t && t.core) {
-      AD.topo.core = t.core; AD.topo.edgeA = t.edgeA; AD.topo.edgeB = t.edgeB;
-      el.textContent = "core " + t.core + " - a " + (t.edgeA || "?") + " - b " + (t.edgeB || "?");
+      AD.topo.core = t.core; AD.topo.edge_a = t.edge_a; AD.topo.edge_b = t.edge_b;
+      el.textContent = "core " + t.core + " - a " + (t.edge_a || "?") + " - b " + (t.edge_b || "?");
     } else {
-      el.textContent = "amisad-core unresolved -- restart with -CoreIP";
+      el.textContent = "amisad-core unresolved -- restart with -core_ip";
       el.className = "chip bad";
     }
 
@@ -415,7 +415,7 @@
 
     var list = await AD.fetchJson("/api/personas");
     if (list && list.length) {
-      for (var p = 0; p < list.length; p++) personaSecrets[list[p].username] = list[p].password;
+      for (var p = 0; p < list.length; p++) persona_secrets[list[p].username] = list[p].password;
     }
 
     AD.journal.onEvents = onEvents;

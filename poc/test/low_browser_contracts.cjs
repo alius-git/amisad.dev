@@ -40,8 +40,8 @@ function findChrome() {
   throw new Error('Chrome or Chromium was not found; set CHROME_PATH');
 }
 
-async function waitFor(read, what, limitMs = 15000) {
-  const deadline = Date.now() + limitMs;
+async function waitFor(read, what, limit_ms = 15000) {
+  const deadline = Date.now() + limit_ms;
   for (;;) {
     const value = await read();
     if (value) return value;
@@ -68,33 +68,33 @@ function connect(url) {
     socket.addEventListener('open', resolve, { once: true });
     socket.addEventListener('error', () => reject(new Error(`cannot connect to ${url}`)), { once: true });
   });
-  const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
+  const send = (method, params = {}, session_id) => new Promise((resolve, reject) => {
     const id = ++next;
     pending.set(id, { resolve, reject });
-    socket.send(JSON.stringify(sessionId ? { id, method, params, sessionId } : { id, method, params }));
+    socket.send(JSON.stringify(session_id ? { id, method, params, sessionId: session_id } : { id, method, params }));
   });
   return { opened, send, on: listener => listeners.push(listener), close: () => socket.close() };
 }
 
-async function checkLocale(cdp, baseUrl, userAgent, locale, title) {
-  const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
-  const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+async function checkLocale(cdp, base_url, user_agent, locale, title) {
+  const { targetId: target_id } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+  const { sessionId: session_id } = await cdp.send('Target.attachToTarget', { targetId: target_id, flatten: true });
   const errors = [];
-  cdp.on(m => { if (m.sessionId === sessionId && m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); });
-  const send = (method, params) => cdp.send(method, params, sessionId);
+  cdp.on(m => { if (m.sessionId === session_id && m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); });
+  const send = (method, params) => cdp.send(method, params, session_id);
   await send('Runtime.enable');
   await send('Page.enable');
   await send('Emulation.setLocaleOverride', { locale });
-  await send('Emulation.setUserAgentOverride', { userAgent, acceptLanguage: locale });
+  await send('Emulation.setUserAgentOverride', { userAgent: user_agent, accept_language: locale });
   const evaluate = async expression => (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
   const heading = () => evaluate("document.querySelector('h1')?.textContent ?? ''");
-  await send('Page.navigate', { url: `${baseUrl}/missing/deep/link` });
+  await send('Page.navigate', { url: `${base_url}/missing/deep/link` });
   assert.equal(await waitFor(heading, `the ${locale} heading`), title);
   const point = await waitFor(() => evaluate("(() => { const a = document.querySelector('main a'); if (!a) return null; a.scrollIntoView({block: 'center'}); const r = a.getBoundingClientRect(); return {x: r.x + r.width / 2, y: r.y + r.height / 2}; })()"), 'the home link');
   for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: point.x, y: point.y, button: 'left', clickCount: 1 });
   await waitFor(async () => (await heading()) === 'AmisAd', `the ${locale} home heading`);
   assert.deepEqual(errors, []);
-  await cdp.send('Target.closeTarget', { targetId });
+  await cdp.send('Target.closeTarget', { targetId: target_id });
 }
 
 async function main() {
@@ -111,18 +111,18 @@ async function main() {
     const env = browserEnvironment(profile);
     browser = spawn(findChrome(), ['--headless=new', '--no-sandbox', '--no-first-run', '--no-default-browser-check',
       '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore', env });
-    const portFile = path.join(profile, 'DevToolsActivePort');
-    const [port, browserPath] = (await waitFor(() => fs.existsSync(portFile) && fs.readFileSync(portFile, 'utf8').split('\n').length >= 2 && fs.readFileSync(portFile, 'utf8'), 'the DevTools port')).split('\n');
-    cdp = connect(`ws://127.0.0.1:${port}${browserPath}`);
+    const port_file = path.join(profile, 'DevToolsActivePort');
+    const [port, browser_path] = (await waitFor(() => fs.existsSync(port_file) && fs.readFileSync(port_file, 'utf8').split('\n').length >= 2 && fs.readFileSync(port_file, 'utf8'), 'the DevTools port')).split('\n');
+    cdp = connect(`ws://127.0.0.1:${port}${browser_path}`);
     await cdp.opened;
-    const { userAgent } = await cdp.send('Browser.getVersion');
-    const baseUrl = `http://127.0.0.1:${server.address().port}`;
-    for (const [locale, title] of LOCALES) await checkLocale(cdp, baseUrl, userAgent, locale, title);
+    const { userAgent: user_agent } = await cdp.send('Browser.getVersion');
+    const base_url = `http://127.0.0.1:${server.address().port}`;
+    for (const [locale, title] of LOCALES) await checkLocale(cdp, base_url, user_agent, locale, title);
     console.log('PASS unknown deep link and home recovery in four locales.');
   } finally {
     if (cdp) { try { await Promise.race([cdp.send('Browser.close'), new Promise(r => setTimeout(r, 2000))]); } catch { /* the browser may already be gone */ } cdp.close(); }
     // The profile is removed only after the browser exits; Chrome writes into it while it shuts down.
-    if (browser && browser.exitCode === null && browser.signalCode === null) {
+    if (browser && browser.exit_code === null && browser.signalCode === null) {
       const exited = new Promise(r => browser.once('exit', r));
       if (!await Promise.race([exited.then(() => true), new Promise(r => setTimeout(() => r(false), 5000))])) { browser.kill('SIGKILL'); await exited; }
     }
@@ -134,4 +134,4 @@ async function main() {
 // The regression test uses browserEnvironment from this file. Thus the check
 // runs only when Node runs this file.
 module.exports = { browserEnvironment };
-if (require.main === module) main().catch(e => { console.error(e); process.exitCode = 1; });
+if (require.main === module) main().catch(e => { console.error(e); process.exit_code = 1; });

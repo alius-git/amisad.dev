@@ -485,7 +485,7 @@ class LaunchCommandsCarryTheDigests(Contract):
         command = self.command_for(sequence, 'amisad-build.compile.sh')
         self.assertIn("AMISAD_PROJECT_ARCHIVE_SHA256='${ext:digest.GetArchiveSha256(project)}'", command)
         text = text_of(SEQUENCES / sequence)
-        self.assertRegex(text, r'(?s)action: callExtension\s+method: digest\.PublishGuestFileSha256\s+args:\s+name: amisad-binaries\b')
+        self.assertRegex(text, r'(?s)action: call_extension\s+method: digest\.PublishGuestFileSha256\s+args:\s+name: amisad-binaries\b')
         self.assertIn('path: "/tmp/amisad-*-binaries.tgz"', text)
         # The compile script leaves the tarball where the host reads it.
         self.assertIn('TARBALL="/tmp/amisad-${ARCH}-binaries.tgz"', text_of(COMPILE))

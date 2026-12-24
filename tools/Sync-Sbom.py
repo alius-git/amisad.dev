@@ -343,7 +343,7 @@ def generate(files):
         output[f"{OUTPUT}{scope}.swidtag"] = swid_tag(policy, scope, f"{policy['name']}-{scope}", inputs.get("VERSION", b"").decode().strip(), root_tag_id, links=links)
     output[OUTPUT + "inventory.json"] = json_bytes({"schema": "yuruna.sbom-inventory/v1", "generator": f"{TOOLS}/Sync-Sbom.py",
                  "name": policy["name"], "sourceInputsSha256": digest,
-                 "sourceFiles": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(inputs.items())},
+                 "source_files": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(inputs.items())},
                  "counts": {scope: len(records) for scope, records in scopes.items()}, "components": scopes,
                  "coverage": provisioning.get("coverage", []),
                  "limitations": ["Inventories describe repository declarations, not installed machines.",

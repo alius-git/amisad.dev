@@ -681,7 +681,7 @@ class _Collector:
         if not re.search(r"(?:\.(?:sh|ps1|deb|rpm|msi|exe|zip|tgz|tar|iso|img|qcow2|vhd)\b|-o\b|--output\b|-OutFile\b|-Destination\b|\|\s*(?:sudo\s+)?(?:bash|sh)\b|Save-(?:CachedHttpUri|YurunaImage))", command, re.I):
             return
         candidates = [match.group() for match in _URL.finditer(command)]
-        for match in re.finditer(r"(?:-Uri|-Source|-SourceUrl|-SourceUri)\s+([^\s]+)", command, re.I):
+        for match in re.finditer(r"(?:-Uri|-Source|-source_url|-SourceUri)\s+([^\s]+)", command, re.I):
             candidates.append(match[1].strip("'\""))
         for token in _tokens(command):
             if _VARIABLE.fullmatch(token):

@@ -15,7 +15,7 @@ It also removes their files.
 3. From the repository root, run this command.
 
 ```powershell
-pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -SkipPreCycleConfigCheck
+pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -skip_pre_cycle_config_check
 ```
 
 If the run ends without an error, `amisad-core` runs 10 services on NodePorts.

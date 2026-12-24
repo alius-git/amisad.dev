@@ -8,7 +8,7 @@ info:
   version: 0.1.0
 components:
   securitySchemes:
-    ledgerWrite:
+    ledger_write:
       type: http
       scheme: bearer
       description: "LEDGER_WRITE_TOKEN, made by the deploy step for each build. With none configured, appends are open."
@@ -29,7 +29,7 @@ paths:
         "200": { description: "Service name and version" }
   /v1/attestations:
     post:
-      security: [{ ledgerWrite: [] }]
+      security: [{ ledger_write: [] }]
       summary: "Append an attestation record (body: environment_id, lifecycle, ...)"
       requestBody:
         required: true
@@ -58,7 +58,7 @@ paths:
       responses:
         "200": { description: "instructions: [{match_id, value_cents, confirmed, splits: [{party, amount_cents}]}]" }
     post:
-      security: [{ ledgerWrite: [] }]
+      security: [{ ledger_write: [] }]
       summary: "Store a pending settlement instruction. The sum of the splits must be equal to value_cents (body: match_id, value_cents, splits{seller_cents, network_cents, platform_cents, ads_cents}). For a campaign, agency_cents and creator_cents replace ads_cents."
       requestBody:
         required: true
@@ -74,7 +74,7 @@ paths:
         "503": { description: "The store is not available (store_unavailable). The service did not store the instruction." }
   /v1/settlements/confirm:
     post:
-      security: [{ ledgerWrite: [] }]
+      security: [{ ledger_write: [] }]
       summary: "Confirm settlement: appends one chained entry per party (body: match_id)"
       requestBody:
         required: true
@@ -102,7 +102,7 @@ paths:
         "200": { description: "attestation_ok, settlement_ok, consent_ok, lengths" }
   /v1/consents:
     post:
-      security: [{ ledgerWrite: [] }]
+      security: [{ ledger_write: [] }]
       summary: "Append a consent entry to the hash-chained consent ledger (body: subject, grant_type participation|contribution|mandate|disclosure, action grant|revoke|use, ts). A use entry must also include match_id or scope."
       requestBody:
         required: true
@@ -123,7 +123,7 @@ paths:
         "200": { description: "subject, participation, contribution, history" }
   /v1/settlements/adjust:
     post:
-      security: [{ ledgerWrite: [] }]
+      security: [{ ledger_write: [] }]
       summary: "s008: post compensating entries reversing a confirmed settlement, referencing a support case (body: match_id, case_id); history is not edited"
       requestBody:
         required: true

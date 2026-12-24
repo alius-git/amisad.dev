@@ -10,7 +10,7 @@
 "use strict";
 
 // --- REGION: Personas
-const { PERSONAS, ACTS, SCENARIOS, NOTEBOOK } = AmisAdScript;
+const { PERSONAS, ACTS, SCENARIOS, NOTEBOOK } = amis_ad_script;
 
 // --- REGION: State
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -21,8 +21,8 @@ const save = () => {
   localStorage.setItem("amisad-demo-done", JSON.stringify(done));
 };
 
-const topo = { core: "", edgeA: "", edgeB: "" };
-let currentPersona = "";
+const topo = { core: "", edge_a: "", edge_b: "" };
+let current_persona = "";
 
 // --- REGION: Plumbing
 async function call(method, url, body) {
@@ -66,12 +66,12 @@ async function ensureBuyerConsents() {
 }
 
 // --- REGION: The script
-const STEPS = AmisAdScript.steps({ state, post, get, token, topo });
+const STEPS = amis_ad_script.steps({ state, post, get, token, topo });
 
 // --- REGION: Rendering
 const $ = (sel) => document.querySelector(sel);
-let personaSecrets = {};
-const stepResults = {}; // step.id -> { results, verdict } (session only)
+let persona_secrets = {};
+const step_results = {}; // step.id -> { results, verdict } (session only)
 
 function logLine(method, url, status) {
   const el = document.createElement("div");
@@ -112,21 +112,21 @@ function avatar(p, small) {
 
 function renderIdentity() {
   const box = $("#identity");
-  if (!currentPersona) {
+  if (!current_persona) {
     box.innerHTML = '<div class="card"><h2>Overview</h2><p class="blurb">Pick a persona to act as them. ' +
       "The slides (top right) drive the order; each scenario panel shows every step with who performs it -- " +
       "only the selected persona's buttons are live.</p></div>";
     return;
   }
-  const p = PERSONAS[currentPersona];
-  const pw = personaSecrets[currentPersona];
+  const p = PERSONAS[current_persona];
+  const pw = persona_secrets[current_persona];
   box.innerHTML =
-    '<div class="card">' + avatar(currentPersona) +
+    '<div class="card">' + avatar(current_persona) +
     "<h2>" + p.name + '</h2><div class="role">' + p.role + '</div>' +
     '<div class="app">' + p.app + "</div>" +
     '<p class="blurb">' + p.blurb + "</p>" +
     '<div class="cred"><span>console login</span></div>' +
-    '<div class="cred"><b>' + currentPersona + "</b><span>-</span>" +
+    '<div class="cred"><b>' + current_persona + "</b><span>-</span>" +
     '<span id="pw" data-shown="0">********</span>' +
     '<button id="pw-toggle" title="show/hide vault password">o</button></div>' +
     '<p class="hint">Password from the host authentication vault -- the same one the VM account was provisioned with.</p>' +
@@ -161,11 +161,11 @@ async function runStep(step, btn) {
     const results = await step.run();
     if (step.capture) step.capture(results.map((r) => r.data));
     const verdict = verdictFor(step, results);
-    stepResults[step.id] = { results, verdict };
+    step_results[step.id] = { results, verdict };
     if (verdict.ok) done[step.id] = true;
     save();
   } catch (e) {
-    stepResults[step.id] = { results: [], verdict: { ok: false, note: String(e.message || e) } };
+    step_results[step.id] = { results: [], verdict: { ok: false, note: String(e.message || e) } };
   }
   render();
 }
@@ -173,12 +173,12 @@ async function runStep(step, btn) {
 function renderStep(step, idx) {
   const row = document.createElement("div");
   row.className = "step" + (step.optional ? " optional" : "");
-  const active = step.persona === currentPersona;
+  const active = step.persona === current_persona;
   const missing = (step.needs || []).filter((k) => {
     const v = k === "s004_envs" ? (state[k] || []).length : state[k];
     return !v;
   });
-  const res = stepResults[step.id];
+  const res = step_results[step.id];
 
   row.innerHTML =
     '<span class="num">' + idx + "</span>" +
@@ -228,7 +228,7 @@ function renderStep(step, idx) {
 function renderSteps() {
   const host = $("#steps");
   host.innerHTML = "";
-  if (!currentPersona) {
+  if (!current_persona) {
     const card = document.createElement("div");
     card.className = "card";
     card.innerHTML = "<h2>The cast</h2><p class='hint'>Eleven personas, ten scenarios, one loop: " +
@@ -247,15 +247,15 @@ function renderSteps() {
     host.appendChild(card);
     return;
   }
-  let lastAct = "";
+  let last_act = "";
   for (const sc of SCENARIOS) {
     const steps = STEPS.filter((s) => s.scenario === sc.id);
-    if (!steps.some((s) => s.persona === currentPersona)) continue;
+    if (!steps.some((s) => s.persona === current_persona)) continue;
     const panel = document.createElement("div");
     panel.className = "panel scenario";
-    const actLabel = sc.act !== lastAct ? ACTS[sc.act] + " - scenario" : "Scenario";
-    lastAct = sc.act;
-    panel.innerHTML = '<div class="act">' + actLabel + "</div><h2>" + sc.name +
+    const act_label = sc.act !== last_act ? ACTS[sc.act] + " - scenario" : "Scenario";
+    last_act = sc.act;
+    panel.innerHTML = '<div class="act">' + act_label + "</div><h2>" + sc.name +
       '</h2><p class="tagline">' + sc.tagline + "</p>";
     steps.forEach((s, i) => panel.appendChild(renderStep(s, i + 1)));
     host.appendChild(panel);
@@ -269,7 +269,7 @@ function render() {
 }
 
 function selectPersona(p) {
-  currentPersona = p;
+  current_persona = p;
   render();
 }
 
@@ -284,7 +284,7 @@ async function boot() {
   }
   sel.onchange = () => selectPersona(sel.value);
   $("#reset-state").onclick = async () => {
-    if (!await AmisAdQuestion.ask("This reset clears the saved IDs and check marks in this browser. It does not change the lab records.")) return;
+    if (!await amis_ad_question.ask("This reset clears the saved IDs and check marks in this browser. It does not change the lab records.")) return;
     for (const k of Object.keys(state)) delete state[k];
     for (const k of Object.keys(done)) delete done[k];
     save();
@@ -295,9 +295,9 @@ async function boot() {
     Object.assign(topo, t);
     const el = $("#topology");
     if (t.core) {
-      el.textContent = "core " + t.core + " - edge-a " + (t.edgeA || "?") + " - edge-b " + (t.edgeB || "?");
+      el.textContent = "core " + t.core + " - edge-a " + (t.edge_a || "?") + " - edge-b " + (t.edge_b || "?");
     } else {
-      el.textContent = "amisad-core unresolved -- restart Start-AmisAdByActDemo.ps1 with -CoreIP";
+      el.textContent = "amisad-core unresolved -- restart Start-AmisAdByActDemo.ps1 with -core_ip";
       el.classList.add("bad");
     }
   } catch {
@@ -306,7 +306,7 @@ async function boot() {
   }
   try {
     const list = await (await fetch("/api/personas")).json();
-    for (const e of list) personaSecrets[e.username] = e.password;
+    for (const e of list) persona_secrets[e.username] = e.password;
   } catch {
     /* card shows <unavailable>; the API steps still work */
   }

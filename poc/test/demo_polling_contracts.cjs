@@ -14,7 +14,7 @@ function polling(boxes) {
   const source = raw.replace('  boot();', `
   renderBoxes = function () {};
   renderStrip = function () {};
-  globalThis.polling = { pollBox: pollBox, pumpOnce: pumpOnce, boxState: boxState, lastRun: lastRun, pending: pending };
+  globalThis.polling = { pollBox: pollBox, pumpOnce: pumpOnce, box_state: box_state, last_run: last_run, pending: pending };
 `);
   assert.notEqual(source, raw);
   let now = 20000;
@@ -31,16 +31,16 @@ function polling(boxes) {
 
 test('unchanged polls do not flash; changed rows retain deltas and attribution', async () => {
   const box = { id: 'fixture', url: 'fixture', pick: value => value };
-  const { api, setRows, setNow } = polling([box]);
+  const { api, setRows: set_rows, setNow: set_now } = polling([box]);
   await api.pollBox(box);
-  const state = api.boxState.fixture;
+  const state = api.box_state.fixture;
   assert.equal(state.flashUntil, 0);
   state.pendingAttribution = 'fixture-step';
   await api.pollBox(box);
   assert.equal(state.flashUntil, 0);
   assert.equal(state.pendingAttribution, 'fixture-step');
-  setRows([['count', 4]]);
-  setNow(21000);
+  set_rows([['count', 4]]);
+  set_now(21000);
   await api.pollBox(box);
   assert.equal(state.flashUntil, 22600);
   assert.equal(state.deltas.count, '+3');
@@ -166,9 +166,9 @@ test('oldest due box wins, ties stay in registry order, and unresolved boxes are
     { id: 'recent', url: 'recent', pick: value => value }
   ];
   const { api, requests } = polling(boxes);
-  api.lastRun.first = 100;
-  api.lastRun.second = 100;
-  api.lastRun.recent = 19000;
+  api.last_run.first = 100;
+  api.last_run.second = 100;
+  api.last_run.recent = 19000;
   await api.pumpOnce();
   await api.pumpOnce();
   await api.pumpOnce();

@@ -4,7 +4,7 @@
 // The numbered question of the demo consoles. A reset deletes saved data, thus
 // Yes counts only when the operator also types CONFIRM.
 //
-// AmisAdQuestion.ask(text) gives a promise with true only for a confirmed Yes.
+// amis_ad_question.ask(text) gives a promise with true only for a confirmed Yes.
 // The keys are 1 (Yes) and 2 (No), and Escape is No. No has the focus first.
 //
 // The data-view pages must operate in Safari 13.1, which has no dialog element.
@@ -12,7 +12,7 @@
 
 "use strict";
 
-var AmisAdQuestion = (function () {
+var amis_ad_question = (function () {
   var WORD = "CONFIRM";
   var open = false;
 

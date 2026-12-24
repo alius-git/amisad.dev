@@ -4,7 +4,7 @@
   "colors": {
     "navy": "#2B3A67",
     "terracotta": "#E2725B",
-    "terracottaOpacity": 0.88,
+    "terracotta_opacity": 0.88,
     "white": "#FFFFFF"
   }
 }

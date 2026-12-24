@@ -9,16 +9,16 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
-const amisadNavy = Color(0xFF2B3A67);
-const amisadTerracotta = Color(0xFFE2725B);
+const AMISAD_NAVY = Color(0xFF2B3A67);
+const AMISAD_TERRACOTTA = Color(0xFFE2725B);
 
 // The Android emulator uses 10.0.2.2 for the host.
 // The ports are the NodePorts for the test services.
 // To use a different address, set the URL at build time.
 //   flutter build apk --dart-define=COORDINATOR_URL=http://<vm-ip>:30080 ...
-const coordinatorUrl =
+const COORDINATOR_URL =
     String.fromEnvironment('COORDINATOR_URL', defaultValue: 'http://10.0.2.2:30080');
-const identityUrl =
+const IDENTITY_URL =
     String.fromEnvironment('IDENTITY_URL', defaultValue: 'http://10.0.2.2:30084');
 
 Future<Map<String, dynamic>> postJson(String url, Map<String, dynamic> body) =>
@@ -62,8 +62,8 @@ class AmisAdBuyerApp extends StatelessWidget {
       title: 'AmisAd',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: amisadNavy,
-          secondary: amisadTerracotta,
+          seedColor: AMISAD_NAVY,
+          secondary: AMISAD_TERRACOTTA,
         ),
         useMaterial3: true,
       ),
@@ -83,50 +83,50 @@ class NeedsScreen extends StatefulWidget {
 }
 
 class _NeedsScreenState extends State<NeedsScreen> {
-  final _needContextController = TextEditingController(
+  final _need_context_controller = TextEditingController(
     text: "Wedding gift from the couple's wish list, deliver to their city",
   );
-  final _buyerBudgetController = TextEditingController(text: '120.00');
+  final _buyer_budget_controller = TextEditingController(text: '120.00');
 
   int _generation = 0;
   bool _busy = false;
   String? _error;
   String? _handle;
-  String? _offerTitle;
-  int? _priceCents;
+  String? _offer_title;
+  int? _price_cents;
   String _status = '-';
 
   @override
   void dispose() {
     _generation++;
-    _needContextController.dispose();
-    _buyerBudgetController.dispose();
+    _need_context_controller.dispose();
+    _buyer_budget_controller.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     final generation = ++_generation;
-    final needContext = _needContextController.text.trim();
+    final need_context = _need_context_controller.text.trim();
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final buyerBudgetCents =
-          (double.parse(_buyerBudgetController.text.trim()) * 100).round();
-      final tokenReply = await widget.post('$identityUrl/v1/tokens',
+      final buyer_budget_cents =
+          (double.parse(_buyer_budget_controller.text.trim()) * 100).round();
+      final token_reply = await widget.post('$IDENTITY_URL/v1/tokens',
           {'actor': 'maya', 'class': 'person'});
       if (!mounted || generation != _generation) return;
       final need = {
         'category': 'housewares',
-        'budget_cents': buyerBudgetCents,
+        'budget_cents': buyer_budget_cents,
         'region': 'region-a',
         'deadline_days': 14,
         'auto_close': true,
-        'context': needContext,
+        'context': need_context,
       };
-      final result = await widget.post('$coordinatorUrl/v1/needs', {
-        'token': tokenReply['token'],
+      final result = await widget.post('$COORDINATOR_URL/v1/needs', {
+        'token': token_reply['token'],
         'jurisdiction': 'region-a',
         // The coordinator does not parse this JSON string. It sends the string to the match environment.
         'envelope': jsonEncode(need),
@@ -135,8 +135,8 @@ class _NeedsScreenState extends State<NeedsScreen> {
       final offer = result['offer'] as Map<String, dynamic>? ?? {};
       setState(() {
         _handle = result['handle'] as String?;
-        _offerTitle = offer['title'] as String?;
-        _priceCents = (offer['price_cents'] as num?)?.toInt();
+        _offer_title = offer['title'] as String?;
+        _price_cents = (offer['price_cents'] as num?)?.toInt();
         _status = 'matched';
       });
     } catch (e) {
@@ -151,7 +151,7 @@ class _NeedsScreenState extends State<NeedsScreen> {
     if (handle == null || _busy) return;
     final generation = ++_generation;
     try {
-      final order = await widget.get('$coordinatorUrl/v1/orders/$handle');
+      final order = await widget.get('$COORDINATOR_URL/v1/orders/$handle');
       if (!mounted || generation != _generation || handle != _handle) return;
       setState(() => _status = order['status'] as String? ?? 'unknown');
     } catch (e) {
@@ -163,7 +163,7 @@ class _NeedsScreenState extends State<NeedsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: amisadNavy,
+        backgroundColor: AMISAD_NAVY,
         foregroundColor: Colors.white,
         title: const Text('AmisAd - my needs and wants'),
       ),
@@ -177,14 +177,14 @@ class _NeedsScreenState extends State<NeedsScreen> {
               const Expanded(
                 child: Text(
                   'This app sends your request and budget to AmisAd. Use test data only.',
-                  style: TextStyle(color: amisadNavy),
+                  style: TextStyle(color: AMISAD_NAVY),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 16),
           TextField(
-            controller: _needContextController,
+            controller: _need_context_controller,
             decoration: const InputDecoration(
               labelText: 'What do you need?',
               border: OutlineInputBorder(),
@@ -193,7 +193,7 @@ class _NeedsScreenState extends State<NeedsScreen> {
           ),
           const SizedBox(height: 12),
           TextField(
-            controller: _buyerBudgetController,
+            controller: _buyer_budget_controller,
             decoration: const InputDecoration(
               labelText: 'Buyer budget',
               prefixText: r'$ ',
@@ -203,7 +203,7 @@ class _NeedsScreenState extends State<NeedsScreen> {
           ),
           const SizedBox(height: 12),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: amisadTerracotta),
+            style: FilledButton.styleFrom(backgroundColor: AMISAD_TERRACOTTA),
             onPressed: _busy ? null : _submit,
             child: Text(_busy ? 'Wait for a match...' : 'Submit'),
           ),
@@ -220,15 +220,15 @@ class _NeedsScreenState extends State<NeedsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _offerTitle ?? 'Matched offer',
+                      _offer_title ?? 'Matched offer',
                       style: const TextStyle(
                         fontSize: 18,
-                        color: amisadNavy,
+                        color: AMISAD_NAVY,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    if (_priceCents != null)
-                      Text('\$${(_priceCents! / 100).toStringAsFixed(2)}'),
+                    if (_price_cents != null)
+                      Text('\$${(_price_cents! / 100).toStringAsFixed(2)}'),
                     const SizedBox(height: 8),
                     Text('Order status: $_status'),
                     const SizedBox(height: 8),

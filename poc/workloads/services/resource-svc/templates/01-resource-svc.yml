@@ -28,31 +28,31 @@ spec:
       containers:
         - name: {{ .Chart.Name }}
           image: {{ .Values.image }}
-          imagePullPolicy: {{ .Values.pullPolicy | default "IfNotPresent" }}
+          imagePullPolicy: {{ .Values.pull_policy | default "IfNotPresent" }}
           ports:
             - containerPort: {{ .Values.port }}
           env:
             - name: PORT
               value: {{ .Values.port | quote }}
-            {{- if .Values.databaseUrl }}
+            {{- if .Values.database_url }}
             # NODE_IP resolves at pod start (snapshot restores can change the
-            # node address); databaseUrl may reference it as $(NODE_IP).
+            # node address); database_url may reference it as $(NODE_IP).
             - name: NODE_IP
               valueFrom:
                 fieldRef:
                   fieldPath: status.hostIP
-            {{- if .Values.databasePasswordSecret }}
+            {{- if .Values.database_password_secret }}
             # The role password exists only in this Secret, which the deploy
             # step sets for each build. Kubernetes expands $(NAME) only from
             # variables defined earlier in this list, so DATABASE_URL comes last.
             - name: AMISAD_DB_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.databasePasswordSecret | quote }}
+                  name: {{ .Values.database_password_secret | quote }}
                   key: password
             {{- end }}
             - name: DATABASE_URL
-              value: {{ .Values.databaseUrl | quote }}
+              value: {{ .Values.database_url | quote }}
             {{- end }}
           livenessProbe:
             httpGet:
@@ -77,4 +77,4 @@ spec:
     app: {{ .Chart.Name }}
   ports:
     - port: {{ .Values.port }}
-      targetPort: {{ .Values.port }}
+      target_port: {{ .Values.port }}

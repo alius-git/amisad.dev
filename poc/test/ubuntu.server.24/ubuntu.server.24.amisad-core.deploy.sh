@@ -343,7 +343,7 @@ DATABASE_URL='postgres://amisad:$(AMISAD_DB_PASSWORD)@$(NODE_IP):5432/amisad'
 NODE_IP=$(hostname -I | awk '{print $1}')
 # docker.io is unreachable in this lab: distroless base from gcr.io, thin images
 # from the prebuilt binaries, imported straight into the cluster's containerd
-# (no registry), charts pinned pullPolicy=Never.
+# (no registry), charts pinned pull_policy=Never.
 IMAGES=()
 for svc in $SERVICES; do
     ctx="$AMISAD_WORK/ctx-${svc}"
@@ -356,20 +356,20 @@ for svc in $SERVICES; do
     rm -rf "$ctx"
 done
 # One archive carries the shared distroless layers once. Import every tag
-# before Helm can create a pod whose pullPolicy forbids a registry fallback.
+# before Helm can create a pod whose pull_policy forbids a registry fallback.
 docker save "${IMAGES[@]}" | sudo ctr -n k8s.io images import -
 for svc in $SERVICES; do
     EXTRA=()
     case "$svc" in
-        ledger-svc|seller-svc|resource-svc) EXTRA+=(--set-string "databaseUrl=${DATABASE_URL}" --set-string databasePasswordSecret=amisad-database) ;;
+        ledger-svc|seller-svc|resource-svc) EXTRA+=(--set-string "database_url=${DATABASE_URL}" --set-string database_password_secret=amisad-database) ;;
     esac
     # The ledger and the services that append to it read the ledger write token.
     case "$svc" in
-        ledger-svc|seller-svc|fabric-coordinator|platform-svc) EXTRA+=(--set-string ledgerWriteSecret=amisad-ledger-write) ;;
+        ledger-svc|seller-svc|fabric-coordinator|platform-svc) EXTRA+=(--set-string ledger_write_secret=amisad-ledger-write) ;;
     esac
     helm upgrade --install "$svc" "workloads/services/${svc}" \
         --namespace amisad --create-namespace \
-        --set "image=amisad/${svc}:poc" --set "pullPolicy=Never" "${EXTRA[@]}"
+        --set "image=amisad/${svc}:poc" --set "pull_policy=Never" "${EXTRA[@]}"
 done
 for svc in $SERVICES; do
     if kubectl -n amisad wait --for=condition=available "deployment/${svc}" --timeout=600s; then
@@ -394,7 +394,7 @@ echo "== expose NodePorts for host/edge access =="
 declare -A NP=( [fabric-coordinator]=30080 [ledger-svc]=30081 [resource-svc]=30082 [seller-svc]=30083 [identity-mock]=30084 [insights-svc]=30085 [platform-svc]=30086 [ads-svc]=30087 [connect-svc]=30088 [audit-svc]=30089 )
 for svc in "${!NP[@]}"; do
     kubectl -n amisad patch svc "$svc" -p \
-        "{\"spec\":{\"type\":\"NodePort\",\"ports\":[{\"port\":8080,\"targetPort\":8080,\"nodePort\":${NP[$svc]}}]}}"
+        "{\"spec\":{\"type\":\"NodePort\",\"ports\":[{\"port\":8080,\"target_port\":8080,\"nodePort\":${NP[$svc]}}]}}"
 done
 
 echo "amisad-core DEPLOY PASSED"

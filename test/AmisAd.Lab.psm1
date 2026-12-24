@@ -25,37 +25,37 @@ function Invoke-AmisAdScript {
     [CmdletBinding()]
     [OutputType([int])]
     param(
-        [Parameter(Mandatory)][string]$ScriptPath,
-        [string[]]$ScriptArguments = @(),
-        [Parameter(Mandatory)][string]$OutputPath,
-        [Parameter(Mandatory)][string]$ErrorPath
+        [Parameter(Mandatory)][string]$script_path,
+        [string[]]$script_arguments = @(),
+        [Parameter(Mandatory)][string]$output_path,
+        [Parameter(Mandatory)][string]$error_path
     )
-    $startInfo = [Diagnostics.ProcessStartInfo]::new((Get-Process -Id $PID).Path)
-    $startInfo.UseShellExecute = $false
-    $startInfo.WorkingDirectory = (Get-Location).ProviderPath
-    $startInfo.CreateNoWindow = $true
-    $startInfo.RedirectStandardOutput = $true
-    $startInfo.RedirectStandardError = $true
-    foreach ($argument in (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $ScriptPath) + $ScriptArguments)) {
-        $startInfo.ArgumentList.Add($argument)
+    $start_info = [Diagnostics.ProcessStartInfo]::new((Get-Process -Id $PID).Path)
+    $start_info.UseShellExecute = $false
+    $start_info.WorkingDirectory = (Get-Location).ProviderPath
+    $start_info.CreateNoWindow = $true
+    $start_info.RedirectStandardOutput = $true
+    $start_info.RedirectStandardError = $true
+    foreach ($argument in (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $script_path) + $script_arguments)) {
+        $start_info.ArgumentList.Add($argument)
     }
     $process = [Diagnostics.Process]::new()
-    $process.StartInfo = $startInfo
-    $outputStream = $null
-    $errorStream = $null
+    $process.StartInfo = $start_info
+    $output_stream = $null
+    $error_stream = $null
     try {
-        $outputStream = [IO.File]::Create($OutputPath)
-        $errorStream = [IO.File]::Create($ErrorPath)
+        $output_stream = [IO.File]::Create($output_path)
+        $error_stream = [IO.File]::Create($error_path)
         [void]$process.Start()
-        $outputCopy = $process.StandardOutput.BaseStream.CopyToAsync($outputStream)
-        $errorCopy = $process.StandardError.BaseStream.CopyToAsync($errorStream)
+        $output_copy = $process.StandardOutput.BaseStream.CopyToAsync($output_stream)
+        $error_copy = $process.StandardError.BaseStream.CopyToAsync($error_stream)
         $process.WaitForExit()
-        [void]$outputCopy.GetAwaiter().GetResult()
-        [void]$errorCopy.GetAwaiter().GetResult()
+        [void]$output_copy.GetAwaiter().GetResult()
+        [void]$error_copy.GetAwaiter().GetResult()
         return $process.ExitCode
     } finally {
-        if ($outputStream) { $outputStream.Dispose() }
-        if ($errorStream) { $errorStream.Dispose() }
+        if ($output_stream) { $output_stream.Dispose() }
+        if ($error_stream) { $error_stream.Dispose() }
         $process.Dispose()
     }
 }
@@ -69,28 +69,28 @@ function Invoke-AmisAdStage {
     [CmdletBinding()]
     [OutputType([int])]
     param(
-        [Parameter(Mandatory)][string]$Name,
-        [Parameter(Mandatory)][string]$Sequence,
-        [Parameter(Mandatory)][string]$HostPlatform,
-        [Parameter(Mandatory)][string]$SequenceScript,
-        [Parameter(Mandatory)][string]$LogDir,
-        [switch]$SkipPreCycleConfigCheck,
-        [switch]$NoProjectClone
+        [Parameter(Mandatory)][string]$name,
+        [Parameter(Mandatory)][string]$sequence,
+        [Parameter(Mandatory)][string]$host_platform,
+        [Parameter(Mandatory)][string]$sequence_script,
+        [Parameter(Mandatory)][string]$log_dir,
+        [switch]$skip_pre_cycle_config_check,
+        [switch]$no_project_clone
     )
-    Stop-LabConsole -HostPlatform $HostPlatform
-    $out = Join-Path $LogDir "$Name.out.log"
-    $err = Join-Path $LogDir "$Name.err.log"
-    $stageArgs = @($Sequence)
-    if ($NoProjectClone) { $stageArgs += '-NoProjectClone' }
-    if ($SkipPreCycleConfigCheck) { $stageArgs += '-SkipPreCycleConfigCheck' }
-    Write-Information "===== [$Name] $Sequence  $([DateTime]::Now.ToString('s'))  (log: $out) =====" -InformationAction Continue
-    $exitCode = Invoke-AmisAdScript -ScriptPath $SequenceScript -ScriptArguments $stageArgs -OutputPath $out -ErrorPath $err
-    Write-Information "===== [$Name] exited $exitCode  $([DateTime]::Now.ToString('s')) =====" -InformationAction Continue
-    if ($exitCode -ne 0) {
+    Stop-LabConsole -host_platform $host_platform
+    $out = Join-Path $log_dir "$name.out.log"
+    $err = Join-Path $log_dir "$name.err.log"
+    $stage_args = @($sequence)
+    if ($no_project_clone) { $stage_args += '-no_project_clone' }
+    if ($skip_pre_cycle_config_check) { $stage_args += '-skip_pre_cycle_config_check' }
+    Write-Information "===== [$name] $sequence  $([DateTime]::Now.ToString('s'))  (log: $out) =====" -InformationAction Continue
+    $exit_code = Invoke-AmisAdScript -script_path $sequence_script -script_arguments $stage_args -output_path $out -error_path $err
+    Write-Information "===== [$name] exited $exit_code  $([DateTime]::Now.ToString('s')) =====" -InformationAction Continue
+    if ($exit_code -ne 0) {
         Get-Content -LiteralPath $out -Tail 25 -ErrorAction SilentlyContinue | Out-Host
         Get-Content -LiteralPath $err -Tail 10 -ErrorAction SilentlyContinue | Out-Host
     }
-    return $exitCode
+    return $exit_code
 }
 
 # --- REGION: Invoke-AmisAdCleanup
@@ -105,20 +105,20 @@ function Invoke-AmisAdCleanup {
     [CmdletBinding()]
     [OutputType([int])]
     param(
-        [Parameter(Mandatory)][string]$SweepScript,
-        [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string[]]$Prefix,
-        [Parameter(Mandatory)][string]$LogDir
+        [Parameter(Mandatory)][string]$sweep_script,
+        [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string[]]$prefix,
+        [Parameter(Mandatory)][string]$log_dir
     )
-    foreach ($value in $Prefix) {
+    foreach ($value in $prefix) {
         if ([string]::IsNullOrWhiteSpace($value)) { throw 'A cleanup prefix cannot be empty.' }
     }
     $index = 0
-    foreach ($value in $Prefix) {
-        $out = Join-Path $LogDir "cleanup-$index.out.log"
-        $err = Join-Path $LogDir "cleanup-$index.err.log"
-        $exitCode = Invoke-AmisAdScript -ScriptPath $SweepScript -ScriptArguments @('-Prefix', $value) -OutputPath $out -ErrorPath $err
+    foreach ($value in $prefix) {
+        $out = Join-Path $log_dir "cleanup-$index.out.log"
+        $err = Join-Path $log_dir "cleanup-$index.err.log"
+        $exit_code = Invoke-AmisAdScript -script_path $sweep_script -script_arguments @('-Prefix', $value) -output_path $out -error_path $err
         Get-Content -LiteralPath $out, $err -ErrorAction SilentlyContinue | Out-Host
-        if ($exitCode -ne 0) { return $exitCode }
+        if ($exit_code -ne 0) { return $exit_code }
         $index++
     }
     return 0
@@ -138,47 +138,47 @@ function Get-AmisAdStorageAdmission {
     [CmdletBinding()]
     [OutputType([hashtable])]
     param(
-        [Parameter(Mandatory)][string]$YurunaRoot,
-        [Parameter(Mandatory)][string]$HostPlatform,
-        [Parameter(Mandatory)][string]$LogDir,
-        [Parameter(Mandatory)][ValidateSet('BeforeProvisioning', 'BeforeStart')][string]$Stage,
-        [switch]$IncludeDiskGrowth
+        [Parameter(Mandatory)][string]$yuruna_root,
+        [Parameter(Mandatory)][string]$host_platform,
+        [Parameter(Mandatory)][string]$log_dir,
+        [Parameter(Mandatory)][ValidateSet('BeforeProvisioning', 'BeforeStart')][string]$stage,
+        [switch]$include_disk_growth
     )
-    if ($HostPlatform -ne 'host.windows.hyper-v') { return @{ allowed = $true; status = 'not-applicable'; reason = '' } }
+    if ($host_platform -ne 'host.windows.hyper-v') { return @{ allowed = $true; status = 'not-applicable'; reason = '' } }
     $evidence = @{ allowed = $true; status = 'unknown'; reason = 'Storage admission is unavailable: the host driver has no Test-VMStorageCapacity helper.';
                    timestamp = [DateTime]::UtcNow.ToString('o') }
-    $capacityCommand = Get-Command Test-VMStorageCapacity -ErrorAction SilentlyContinue
-    if ($capacityCommand) {
+    $capacity_command = Get-Command Test-VMStorageCapacity -ErrorAction SilentlyContinue
+    if ($capacity_command) {
         $requirements = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'host-storage.requirements.json') -Raw -ErrorAction Stop |
             ConvertFrom-Json -AsHashtable -ErrorAction Stop
         $memory = @{}
         $growth = @{}
-        foreach ($vm in $requirements.virtualMachines) {
-            if (-not $IncludeDiskGrowth -and [long]$vm.startupMemoryBytes -eq 0) { continue }
-            $memory[$vm.name] = [long]$vm.startupMemoryBytes
-            if ($IncludeDiskGrowth) { $growth[$vm.name] = [long]$vm.additionalStorageBytes }
+        foreach ($vm in $requirements.virtual_machines) {
+            if (-not $include_disk_growth -and [long]$vm.startup_memory_bytes -eq 0) { continue }
+            $memory[$vm.name] = [long]$vm.startup_memory_bytes
+            if ($include_disk_growth) { $growth[$vm.name] = [long]$vm.additional_storage_bytes }
         }
         try {
-            $capacityArgs = @{ VMName = [string[]]$memory.Keys; StartupMemoryBytes = $memory;
-                AdditionalStorageBytes = $growth; ReserveBytes = [long]$requirements.reserveBytes }
-            if ($IncludeDiskGrowth -and $capacityCommand.Parameters.ContainsKey('ProvisioningMemoryBytes')) {
-                $capacityArgs.ProvisioningMemoryBytes = [long]$requirements.provisioningMemoryBytes
+            $capacity_args = @{ vm_name = [string[]]$memory.Keys; startup_memory_bytes = $memory;
+                additional_storage_bytes = $growth; reserve_bytes = [long]$requirements.reserve_bytes }
+            if ($include_disk_growth -and $capacity_command.Parameters.ContainsKey('provisioning_memory_bytes')) {
+                $capacity_args.provisioning_memory_bytes = [long]$requirements.provisioning_memory_bytes
             }
-            $evidence = Test-VMStorageCapacity @capacityArgs
+            $evidence = Test-VMStorageCapacity @capacity_args
         } catch {
             $evidence = @{ allowed = $true; status = 'unknown'; reason = "Storage admission is unavailable: $($_.Exception.Message)";
                            timestamp = [DateTime]::UtcNow.ToString('o') }
         }
     }
     try {
-        New-Item -ItemType Directory -Path $LogDir -Force -ErrorAction Stop | Out-Null
-        $evidence | ConvertTo-Json -Depth 15 | Set-Content -LiteralPath (Join-Path $LogDir "storage-admission.$Stage.json") -Encoding utf8 -ErrorAction Stop
+        New-Item -ItemType Directory -Path $log_dir -Force -ErrorAction Stop | Out-Null
+        $evidence | ConvertTo-Json -Depth 15 | Set-Content -LiteralPath (Join-Path $log_dir "storage-admission.$stage.json") -Encoding utf8 -ErrorAction Stop
     } catch { Write-Warning "Could not save storage admission evidence: $($_.Exception.Message)" }
     if ($evidence.status -eq 'unknown') { Write-Warning $evidence.reason }
     if (-not $evidence.allowed) {
-        $null = Write-AmisAdLabFailure -YurunaRoot $YurunaRoot -HostPlatform $HostPlatform -Stage "StorageAdmission-$Stage" `
-            -FailureClass 'provisioning_failure' -ErrorMessage "Topology storage admission refused: $($evidence.reason)" `
-            -StartupFailure @{ kind = 'storage-capacity'; hostStorage = $evidence }
+        $null = Write-AmisAdLabFailure -yuruna_root $yuruna_root -host_platform $host_platform -Stage "StorageAdmission-$stage" `
+            -failure_class 'provisioning_failure' -error_message "Topology storage admission refused: $($evidence.reason)" `
+            -startup_failure @{ kind = 'storage-capacity'; host_storage = $evidence }
     }
     return $evidence
 }
@@ -190,20 +190,20 @@ function Remove-InstallMedia {
         Remove Hyper-V install DVDs and retake the checkpoint without their absolute paths.
     #>
     [CmdletBinding(SupportsShouldProcess)]
-    param([string]$Name, [string]$SnapshotName, [Parameter(Mandatory)][string]$HostPlatform)
-    if ($HostPlatform -ne 'host.windows.hyper-v') {
-        Write-Verbose "Remove-InstallMedia: not applicable on '$HostPlatform'."
+    param([string]$name, [string]$snapshot_name, [Parameter(Mandatory)][string]$host_platform)
+    if ($host_platform -ne 'host.windows.hyper-v') {
+        Write-Verbose "Remove-InstallMedia: not applicable on '$host_platform'."
         return
     }
-    if (-not $PSCmdlet.ShouldProcess($Name, 'Remove install media + retake checkpoint')) { return }
-    Hyper-V\Get-VMDvdDrive -VMName $Name -ErrorAction SilentlyContinue |
+    if (-not $PSCmdlet.ShouldProcess($name, 'Remove install media + retake checkpoint')) { return }
+    Hyper-V\Get-VMDvdDrive -VMName $name -ErrorAction SilentlyContinue |
         Hyper-V\Remove-VMDvdDrive -ErrorAction SilentlyContinue
-    if ($SnapshotName) {
-        $cp = Hyper-V\Get-VMCheckpoint -VMName $Name -Name $SnapshotName -ErrorAction SilentlyContinue
+    if ($snapshot_name) {
+        $cp = Hyper-V\Get-VMCheckpoint -VMName $name -Name $snapshot_name -ErrorAction SilentlyContinue
         if ($cp) {
-            Hyper-V\Remove-VMCheckpoint -VMName $Name -Name $SnapshotName -Confirm:$false
-            Hyper-V\Checkpoint-VM -Name $Name -SnapshotName $SnapshotName -Confirm:$false
-            Write-Information "Retook checkpoint '$SnapshotName' on $Name without install media." -InformationAction Continue
+            Hyper-V\Remove-VMCheckpoint -VMName $name -Name $snapshot_name -Confirm:$false
+            Hyper-V\Checkpoint-VM -Name $name -SnapshotName $snapshot_name -Confirm:$false
+            Write-Information "Retook checkpoint '$snapshot_name' on $name without install media." -InformationAction Continue
         }
     }
 }
@@ -215,14 +215,14 @@ function Set-EdgeVMRam {
         Shrink Hyper-V edges before checkpointing; KVM/UTM memory is set during provisioning.
     #>
     [CmdletBinding(SupportsShouldProcess)]
-    param([string]$Name, [Parameter(Mandatory)][string]$HostPlatform)
-    if ($HostPlatform -ne 'host.windows.hyper-v') {
-        Write-Verbose "Set-EdgeVMRam: guest memory is a provisioning-time property on '$HostPlatform'; leaving $Name as built."
+    param([string]$name, [Parameter(Mandatory)][string]$host_platform)
+    if ($host_platform -ne 'host.windows.hyper-v') {
+        Write-Verbose "Set-EdgeVMRam: guest memory is a provisioning-time property on '$host_platform'; leaving $name as built."
         return
     }
-    if (-not $PSCmdlet.ShouldProcess($Name, 'Set static memory to 4GB')) { return }
-    Hyper-V\Set-VM -Name $Name -StaticMemory -MemoryStartupBytes 4GB
-    Write-Information "$Name memory set to 4GB (slice-runtime only)." -InformationAction Continue
+    if (-not $PSCmdlet.ShouldProcess($name, 'Set static memory to 4GB')) { return }
+    Hyper-V\Set-VM -Name $name -StaticMemory -MemoryStartupBytes 4GB
+    Write-Information "$name memory set to 4GB (slice-runtime only)." -InformationAction Continue
 }
 
 # --- REGION: Start-AmisAdVM
@@ -233,42 +233,42 @@ function Start-AmisAdVM {
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([hashtable])]
-    param([string]$Name, [int]$RunningTimeoutSeconds = 60)
-    if (-not $PSCmdlet.ShouldProcess($Name, 'Start VM and confirm running')) {
-        return @{ started = $false; vmStartupError = 'WhatIf' }
+    param([string]$name, [int]$running_timeout_seconds = 60)
+    if (-not $PSCmdlet.ShouldProcess($name, 'Start VM and confirm running')) {
+        return @{ started = $false; vm_startup_error = 'WhatIf' }
     }
     try {
-        $record = @(Start-YurunaVM -VMName $Name -ErrorAction Stop) | Select-Object -Last 1
+        $record = @(Start-YurunaVM -vm_name $name -ErrorAction Stop) | Select-Object -Last 1
     } catch {
-        return @{ started = $false; vmStartupError = $_.Exception.Message; kind = 'error'; controlHung = $false; vmName = $Name }
+        return @{ started = $false; vm_startup_error = $_.Exception.Message; kind = 'error'; control_hung = $false; vm_name = $name }
     }
-    if ($record -isnot [hashtable]) { return @{ started = $false; vmStartupError = 'Start-YurunaVM returned no status record'; kind = 'error'; controlHung = $false; vmName = $Name } }
+    if ($record -isnot [hashtable]) { return @{ started = $false; vm_startup_error = 'Start-YurunaVM returned no status record'; kind = 'error'; control_hung = $false; vm_name = $name } }
     # The host contract's record may name the failure kind and whether the
     # hypervisor's control channel stopped acting; a driver that does not
     # report them reads as 'none', so the caller's retry policy is unchanged.
     $kind = if ($record.Contains('kind') -and -not [string]::IsNullOrWhiteSpace("$($record['kind'])")) { [string]$record['kind'] } else { 'none' }
-    $controlHung = $record.Contains('controlHung') -and [bool]$record['controlHung']
-    $result = @{ started = $false; vmStartupError = "$($record.errorMessage)"; kind = $kind; controlHung = $controlHung; vmName = $Name }
-    foreach ($field in 'hostMemory', 'hostStorage', 'errorCode') {
+    $control_hung = $record.Contains('control_hung') -and [bool]$record['control_hung']
+    $result = @{ started = $false; vm_startup_error = "$($record.error_message)"; kind = $kind; control_hung = $control_hung; vm_name = $name }
+    foreach ($field in 'host_memory', 'host_storage', 'error_code') {
         if ($record.Contains($field)) { $result[$field] = $record[$field] }
     }
     # Older drivers expose the numeric disk-full code only in their message.
     # Preserve compatibility without treating unrelated English text as a code.
-    if ($result.vmStartupError -match '(?i)\b0x800700(?:70|27)\b') {
-        $result.errorCode = $Matches[0].ToLowerInvariant()
+    if ($result.vm_startup_error -match '(?i)\b0x800700(?:70|27)\b') {
+        $result.error_code = $Matches[0].ToLowerInvariant()
         if ($kind -eq 'none') { $result.kind = 'storage-capacity' }
     }
     if (-not $record.success) { return $result }
-    $deadline = (Get-Date).AddSeconds($RunningTimeoutSeconds)
+    $deadline = (Get-Date).AddSeconds($running_timeout_seconds)
     while ((Get-Date) -lt $deadline) {
-        if ((Get-VMState -VMName $Name) -eq 'running') {
-            $result.started = $true; $result.vmStartupError = $null; $result.kind = 'none'; $result.controlHung = $false
+        if ((Get-VMState -vm_name $name) -eq 'running') {
+            $result.started = $true; $result.vm_startup_error = $null; $result.kind = 'none'; $result.control_hung = $false
             return $result
         }
         Start-Sleep -Seconds 2
     }
-    $result.vmStartupError = "start reported success but the VM is '$(Get-VMState -VMName $Name)' after ${RunningTimeoutSeconds}s"
-    $result.kind = 'not-running'; $result.controlHung = $false
+    $result.vm_startup_error = "start reported success but the VM is '$(Get-VMState -vm_name $name)' after ${running_timeout_seconds}s"
+    $result.kind = 'not-running'; $result.control_hung = $false
     return $result
 }
 
@@ -283,72 +283,72 @@ function Start-AmisAdEdge {
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([hashtable])]
     param(
-        [string[]]$Name = @('amisad-edge-a', 'amisad-edge-b'),
-        [Parameter(Mandatory)][string]$LogRoot,
-        [ValidateRange(0, 3600)][int]$ReadyTimeoutSeconds = 480,
-        [ValidateRange(0, 300)][int]$PollSeconds = 10
+        [string[]]$name = @('amisad-edge-a', 'amisad-edge-b'),
+        [Parameter(Mandatory)][string]$log_root,
+        [ValidateRange(0, 3600)][int]$ready_timeout_seconds = 480,
+        [ValidateRange(0, 300)][int]$poll_seconds = 10
     )
     $state = @{}
     $address = @{}
-    $reportedAt = @{}
+    $reported_at = @{}
     $lines = [System.Collections.Generic.List[string]]::new()
     # Once a start reports that the hypervisor's control channel stopped
     # acting, every further start would wait out the same timeout against the
     # same hung channel: the remaining attempts and edges are skipped, and the
     # verdict names the edge that saw it.
-    $controlHung = $false
-    $hungEdge = ''
-    $storageBlocked = ''
-    foreach ($edge in $Name) {
-        $report = Join-Path $LogRoot "handoff/$edge.ip.txt"
-        $state[$edge] = @{ IPAddressFile = $report; Start = (Get-Date); Started = $false; Ready = $false; vmStartupError = 'not attempted'; Kind = 'none'; Attempts = 0 }
+    $control_hung = $false
+    $hung_edge = ''
+    $storage_blocked = ''
+    foreach ($edge in $name) {
+        $report = Join-Path $log_root "handoff/$edge.ip.txt"
+        $state[$edge] = @{ ip_address_file = $report; Start = (Get-Date); Started = $false; Ready = $false; vm_startup_error = 'not attempted'; Kind = 'none'; Attempts = 0 }
         if (-not $PSCmdlet.ShouldProcess($edge, 'Remove stale IP address file and start VM')) { continue }
-        if ($controlHung) {
-            $state[$edge].vmStartupError = "not attempted: the hypervisor control channel stopped acting on start requests (reported for $hungEdge)"
+        if ($control_hung) {
+            $state[$edge].vm_startup_error = "not attempted: the hypervisor control channel stopped acting on start requests (reported for $hung_edge)"
             $state[$edge].Kind = 'apple-event'
-            $lines.Add("Start-YurunaVM $edge skipped: $($state[$edge].vmStartupError)")
+            $lines.Add("Start-YurunaVM $edge skipped: $($state[$edge].vm_startup_error)")
             continue
         }
-        if ($storageBlocked) {
-            $state[$edge].vmStartupError = "not attempted: storage capacity must improve before further starts (reported for $storageBlocked)"
+        if ($storage_blocked) {
+            $state[$edge].vm_startup_error = "not attempted: storage capacity must improve before further starts (reported for $storage_blocked)"
             $state[$edge].Kind = 'storage-capacity'
-            $lines.Add("Start-YurunaVM $edge skipped: $($state[$edge].vmStartupError)")
+            $lines.Add("Start-YurunaVM $edge skipped: $($state[$edge].vm_startup_error)")
             continue
         }
         Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
         $state[$edge].Start = Get-Date
         foreach ($attempt in 1..3) {
             $started = Start-AmisAdVM -Name $edge -Confirm:$false
-            $state[$edge].vmStartupError = $started.vmStartupError
+            $state[$edge].vm_startup_error = $started.vm_startup_error
             $state[$edge].Attempts = $attempt
             if ($started.Contains('kind') -and $started.kind) { $state[$edge].Kind = [string]$started.kind }
-            foreach ($field in 'hostMemory', 'hostStorage', 'errorCode') {
+            foreach ($field in 'host_memory', 'host_storage', 'error_code') {
                 if ($started.Contains($field)) { $state[$edge][$field] = $started[$field] }
             }
             if ($started.started) {
                 $state[$edge].Started = $true
                 break
             }
-            $lines.Add("Start-YurunaVM $edge attempt ${attempt}/3 failed: $($started.vmStartupError)")
-            if ($state[$edge].Kind -eq 'storage-capacity' -or ($started.Contains('errorCode') -and $started.errorCode -in @('0x80070070', '0x80070027'))) {
-                $storageBlocked = $edge
+            $lines.Add("Start-YurunaVM $edge attempt ${attempt}/3 failed: $($started.vm_startup_error)")
+            if ($state[$edge].Kind -eq 'storage-capacity' -or ($started.Contains('error_code') -and $started.error_code -in @('0x80070070', '0x80070027'))) {
+                $storage_blocked = $edge
                 $lines.Add("Start-YurunaVM $edge`: storage capacity must improve before retrying; no further start is attempted.")
                 break
             }
-            if ($started.Contains('controlHung') -and [bool]$started.controlHung) {
-                $controlHung = $true
-                $hungEdge = $edge
+            if ($started.Contains('control_hung') -and [bool]$started.control_hung) {
+                $control_hung = $true
+                $hung_edge = $edge
                 $lines.Add("Start-YurunaVM $edge`: the hypervisor control channel is not acting on start requests; no further start is attempted.")
                 break
             }
-            if ($attempt -lt 3) { Start-Sleep -Seconds $PollSeconds }
+            if ($attempt -lt 3) { Start-Sleep -Seconds $poll_seconds }
         }
     }
-    $deadline = (Get-Date).AddSeconds($ReadyTimeoutSeconds)
-    foreach ($edge in $Name) {
+    $deadline = (Get-Date).AddSeconds($ready_timeout_seconds)
+    foreach ($edge in $name) {
         if (-not $state[$edge].Started) { continue }
         do {
-            $report = $state[$edge].IPAddressFile
+            $report = $state[$edge].ip_address_file
             $written = if (Test-Path -LiteralPath $report -PathType Leaf) { (Get-Item -LiteralPath $report).LastWriteTime } else { $null }
             if ($written -and $written -gt $state[$edge].Start) {
                 $reported = Get-Content -LiteralPath $report -Raw -ErrorAction SilentlyContinue
@@ -358,21 +358,21 @@ function Start-AmisAdEdge {
                     # When the report was written is what later evidence is
                     # read against: an address can be fresh at the report and
                     # still not be one the host's own discovery can find.
-                    $reportedAt[$edge] = $written.ToUniversalTime().ToString('o')
-                    $lines.Add("$edge reported $($address[$edge]) at $($reportedAt[$edge]).")
+                    $reported_at[$edge] = $written.ToUniversalTime().ToString('o')
+                    $lines.Add("$edge reported $($address[$edge]) at $($reported_at[$edge]).")
                     $state[$edge].Ready = $true
-                    $state[$edge].vmStartupError = $null
+                    $state[$edge].vm_startup_error = $null
                     break
                 }
             }
             if ((Get-Date) -ge $deadline) { break }
-            Start-Sleep -Seconds $PollSeconds
+            Start-Sleep -Seconds $poll_seconds
         } while ((Get-Date) -lt $deadline)
-        if (-not $state[$edge].Ready) { $state[$edge].vmStartupError = 'started but never reported a fresh valid IP address' }
+        if (-not $state[$edge].Ready) { $state[$edge].vm_startup_error = 'started but never reported a fresh valid IP address' }
     }
-    $missing = @($Name | Where-Object { -not $state[$_].Ready })
-    return @{ Ok = $missing.Count -eq 0; State = $state; Address = $address; ReportedAt = $reportedAt; Missing = $missing
-              Lines = [string[]]$lines; ControlHung = $controlHung; HungEdge = $hungEdge }
+    $missing = @($name | Where-Object { -not $state[$_].Ready })
+    return @{ Ok = $missing.Count -eq 0; State = $state; Address = $address; reported_at = $reported_at; Missing = $missing
+              Lines = [string[]]$lines; control_hung = $control_hung; hung_edge = $hung_edge }
 }
 
 # --- REGION: Get-AmisAdEdgeFailure
@@ -392,40 +392,40 @@ function Get-AmisAdEdgeFailure {
         what was observed, so the record names the edge and its VM startup error rather
         than only the stage.
     .OUTPUTS
-        [hashtable] FailureClass, ErrorMessage, DependencyFailures ([hashtable[]]).
+        [hashtable] failure_class, error_message, dependency_failures ([hashtable[]]).
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
-    param([Parameter(Mandatory)][hashtable]$EdgeStartup)
-    $controlHung = $EdgeStartup.Contains('ControlHung') -and [bool]$EdgeStartup['ControlHung']
+    param([Parameter(Mandatory)][hashtable]$edge_startup)
+    $control_hung = $edge_startup.Contains('control_hung') -and [bool]$edge_startup['control_hung']
     $rows = [System.Collections.Generic.List[hashtable]]::new()
-    foreach ($edge in @($EdgeStartup['Missing'])) {
-        $edgeState = $EdgeStartup['State'][$edge]
-        $kind = if ($edgeState -and $edgeState.Contains('Kind')) { [string]$edgeState['Kind'] } else { 'none' }
-        $outcome = if ($edgeState -and $edgeState['Started']) { 'no-ip-report' }
+    foreach ($edge in @($edge_startup['Missing'])) {
+        $edge_state = $edge_startup['State'][$edge]
+        $kind = if ($edge_state -and $edge_state.Contains('Kind')) { [string]$edge_state['Kind'] } else { 'none' }
+        $outcome = if ($edge_state -and $edge_state['Started']) { 'no-ip-report' }
                    elseif ($kind -eq 'apple-event') { 'start-not-acted' }
                    else { 'start-failed' }
         $row = @{
             area     = 'amisad-edge'
-            vmName   = [string]$edge
+            vm_name   = [string]$edge
             outcome  = $outcome
-            detail   = [string]$edgeState['vmStartupError']
+            detail   = [string]$edge_state['vm_startup_error']
             kind     = $kind
-            attempts = [int]$(if ($edgeState -and $edgeState.Contains('Attempts')) { $edgeState['Attempts'] } else { 0 })
+            attempts = [int]$(if ($edge_state -and $edge_state.Contains('Attempts')) { $edge_state['Attempts'] } else { 0 })
         }
-        foreach ($field in 'hostMemory', 'hostStorage', 'errorCode') {
-            if ($edgeState.Contains($field)) { $row[$field] = $edgeState[$field] }
+        foreach ($field in 'host_memory', 'host_storage', 'error_code') {
+            if ($edge_state.Contains($field)) { $row[$field] = $edge_state[$field] }
         }
         $rows.Add($row)
     }
-    $detail = (@($EdgeStartup['Missing'] | ForEach-Object { "$_ ($($EdgeStartup['State'][$_]['vmStartupError']))" })) -join '; '
-    $failureClass = if ($controlHung) { 'hypervisor_unresponsive' } else { 'provisioning_failure' }
-    $message = if ($controlHung) {
-        "The hypervisor control channel stopped acting on start requests while bringing up the region edges (first seen on $($EdgeStartup['HungEdge'])): $detail"
+    $detail = (@($edge_startup['Missing'] | ForEach-Object { "$_ ($($edge_startup['State'][$_]['vm_startup_error']))" })) -join '; '
+    $failure_class = if ($control_hung) { 'hypervisor_unresponsive' } else { 'provisioning_failure' }
+    $message = if ($control_hung) {
+        "The hypervisor control channel stopped acting on start requests while bringing up the region edges (first seen on $($edge_startup['hung_edge'])): $detail"
     } else {
         "Region edges are not live: $detail"
     }
-    return @{ FailureClass = $failureClass; ErrorMessage = $message; DependencyFailures = [hashtable[]]$rows.ToArray() }
+    return @{ failure_class = $failure_class; error_message = $message; dependency_failures = [hashtable[]]$rows.ToArray() }
 }
 
 # --- REGION: Write-AmisAdLabFailure
@@ -441,25 +441,25 @@ function Write-AmisAdLabFailure {
         last_failure.json and a step_failure event in place, and the
         orchestrator inherits the class and description from that file. The
         same path the stash preflight uses; nothing here can fail the stage.
-    .PARAMETER YurunaRoot
+    .PARAMETER yuruna_root
         Framework checkout providing the shared failure record writer.
-    .PARAMETER HostPlatform
+    .PARAMETER host_platform
         Detected host platform for the failure record.
     .PARAMETER Stage
         The warm-up stage that failed, recorded as the action.
-    .PARAMETER FailureClass
+    .PARAMETER failure_class
         A canonical class from the framework's failure taxonomy.
-    .PARAMETER ErrorMessage
+    .PARAMETER error_message
         What the stage saw, as the record's description.
-    .PARAMETER DependencyFailures
-        Per-item evidence rows, kept under context.dependencyFailures.
-    .PARAMETER VMName
+    .PARAMETER dependency_failures
+        Per-item evidence rows, kept under context.dependency_failures.
+    .PARAMETER vm_name
         The VM whose startup or guest operation failed.
-    .PARAMETER StartupFailure
+    .PARAMETER startup_failure
         Structured driver evidence retained through the startup wrappers.
     .PARAMETER Address
         The address used by a failed SSH readiness probe.
-    .PARAMETER ProbeFailure
+    .PARAMETER probe_failure
         The result of a failed SSH readiness probe running only 'true'.
     .OUTPUTS
         [bool] $true when the record was handed to the framework writer.
@@ -469,44 +469,44 @@ function Write-AmisAdLabFailure {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Writes diagnostic evidence for a stage that has already failed; no lab resource is modified.')]
     param(
-        [Parameter(Mandatory)][string]$YurunaRoot,
-        [Parameter(Mandatory)][string]$HostPlatform,
-        [Parameter(Mandatory)][string]$Stage,
-        [Parameter(Mandatory)][string]$FailureClass,
-        [Parameter(Mandatory)][string]$ErrorMessage,
-        [hashtable[]]$DependencyFailures = @(),
-        [string]$VMName = '',
-        [hashtable]$StartupFailure = @{},
-        [string]$Address = '',
-        [hashtable]$ProbeFailure = @{}
+        [Parameter(Mandatory)][string]$yuruna_root,
+        [Parameter(Mandatory)][string]$host_platform,
+        [Parameter(Mandatory)][string]$stage,
+        [Parameter(Mandatory)][string]$failure_class,
+        [Parameter(Mandatory)][string]$error_message,
+        [hashtable[]]$dependency_failures = @(),
+        [string]$vm_name = '',
+        [hashtable]$startup_failure = @{},
+        [string]$address = '',
+        [hashtable]$probe_failure = @{}
     )
     if ([string]::IsNullOrWhiteSpace($env:YURUNA_LOG_DIR)) { return $false }
     try {
         # Host actions run in a child process, so the parent's loaded builders
         # are not inherited even though its log directory is.
-        foreach ($moduleName in 'Test.SequenceFailureState.psm1', 'Test.StateFile.psm1', 'Test.InnerRunner.psm1') {
-            Import-Module (Join-Path $YurunaRoot "framework/runner/modules/$moduleName") -Global -DisableNameChecking -ErrorAction Stop
+        foreach ($module_name in 'Test.SequenceFailureState.psm1', 'Test.StateFile.psm1', 'Test.InnerRunner.psm1') {
+            Import-Module (Join-Path $yuruna_root "framework/runner/modules/$module_name") -Global -DisableNameChecking -ErrorAction Stop
         }
-        $rows = @($DependencyFailures)
-        if ($StartupFailure.Count) {
-            $row = @{ area = 'vm-start'; vmName = $VMName; outcome = 'start-failed'; detail = $ErrorMessage }
-            if ($Stage -like 'StorageAdmission-*') { $row.area = 'host-storage'; $row.outcome = 'admission-refused' }
-            foreach ($field in 'hostMemory', 'hostStorage', 'errorCode', 'kind') {
-                if ($StartupFailure.Contains($field)) { $row[$field] = $StartupFailure[$field] }
+        $rows = @($dependency_failures)
+        if ($startup_failure.Count) {
+            $row = @{ area = 'vm-start'; vm_name = $vm_name; outcome = 'start-failed'; detail = $error_message }
+            if ($stage -like 'StorageAdmission-*') { $row.area = 'host-storage'; $row.outcome = 'admission-refused' }
+            foreach ($field in 'host_memory', 'host_storage', 'error_code', 'kind') {
+                if ($startup_failure.Contains($field)) { $row[$field] = $startup_failure[$field] }
             }
             $rows += $row
         }
-        if ($ProbeFailure.Count) {
-            $rows += @{ area = 'guest-ssh'; vmName = $VMName; address = $Address; outcome = 'probe-failed';
-                exitCode = $ProbeFailure.exitCode; output = $ProbeFailure.output }
+        if ($probe_failure.Count) {
+            $rows += @{ area = 'guest-ssh'; vm_name = $vm_name; address = $address; outcome = 'probe-failed';
+                exit_code = $probe_failure.exit_code; output = $probe_failure.output }
         }
-        $writeArgs = @{ Stage = $Stage; FailureClass = $FailureClass; Severity = 'hard'; GuestKey = '(orchestration)';
-            VMName = $VMName; ErrorMessage = $ErrorMessage; HostPlatform = $HostPlatform; DependencyFailures = [hashtable[]]$rows }
+        $write_args = @{ Stage = $stage; failure_class = $failure_class; Severity = 'hard'; guest_key = '(orchestration)';
+            vm_name = $vm_name; error_message = $error_message; host_platform = $host_platform; dependency_failures = [hashtable[]]$rows }
         $writer = Get-Command Write-CycleInfraFailure -ErrorAction Stop
-        foreach ($field in 'HostMemory', 'HostStorage') {
-            if ($StartupFailure.Contains($field) -and $writer.Parameters.ContainsKey($field)) { $writeArgs[$field] = $StartupFailure[$field] }
+        foreach ($field in 'host_memory', 'host_storage') {
+            if ($startup_failure.Contains($field) -and $writer.Parameters.ContainsKey($field)) { $write_args[$field] = $startup_failure[$field] }
         }
-        Write-CycleInfraFailure @writeArgs
+        Write-CycleInfraFailure @write_args
         return $true
     } catch {
         Write-Verbose "Write-AmisAdLabFailure: $($_.Exception.Message)"
@@ -534,17 +534,17 @@ function Save-AmisAdControlSnapshot {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Writes diagnostic evidence for a stage that has already failed; no lab resource is modified.')]
     param(
-        [Parameter(Mandatory)][hashtable]$EdgeStartup,
-        [Parameter(Mandatory)][string]$LogDir
+        [Parameter(Mandatory)][hashtable]$edge_startup,
+        [Parameter(Mandatory)][string]$log_dir
     )
     if (-not (Get-Command -Name Save-UtmControlSnapshot -ErrorAction SilentlyContinue)) { return $null }
     $witness = ''
-    foreach ($edge in @($EdgeStartup['Missing'])) {
-        $edgeState = $EdgeStartup['State'][$edge]
-        if ($edgeState -and $edgeState['Started'] -and -not $edgeState['Ready']) { $witness = [string]$edge; break }
+    foreach ($edge in @($edge_startup['Missing'])) {
+        $edge_state = $edge_startup['State'][$edge]
+        if ($edge_state -and $edge_state['Started'] -and -not $edge_state['Ready']) { $witness = [string]$edge; break }
     }
     try {
-        return (Save-UtmControlSnapshot -OutputDirectory $LogDir -Trigger 'amisad-edge-start' -VMName $witness -Confirm:$false)
+        return (Save-UtmControlSnapshot -output_directory $log_dir -Trigger 'amisad-edge-start' -vm_name $witness -Confirm:$false)
     } catch {
         Write-Verbose "Save-AmisAdControlSnapshot: $($_.Exception.Message)"
         return $null
@@ -569,15 +569,15 @@ function Save-AmisAdEdgeAddressEvidence {
         keep the guest's remaining evidence when it no longer answers SSH.
         Each optional capture has an independent outcome; nothing here can
         fail the stage.
-    .PARAMETER EdgeVM
+    .PARAMETER edge_vm
         The edge VM names.
-    .PARAMETER EdgeAddress
+    .PARAMETER edge_address
         Name -> address the edge reported (Start-AmisAdEdge's Address).
-    .PARAMETER ReportedAt
-        Name -> UTC time of that report (Start-AmisAdEdge's ReportedAt).
-    .PARAMETER LogDir
+    .PARAMETER reported_at
+        Name -> UTC time of that report (Start-AmisAdEdge's reported_at).
+    .PARAMETER log_dir
         Where the evidence is written.
-    .PARAMETER AdditionalVM
+    .PARAMETER additional_vm
         Other VMs involved in the failure, including a core that could not start.
     .OUTPUTS
         [pscustomobject] Written, Path, Lines (to print).
@@ -587,32 +587,32 @@ function Save-AmisAdEdgeAddressEvidence {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Writes diagnostic evidence for a stage that has already failed; no lab resource is modified.')]
     param(
-        [Parameter(Mandatory)][string[]]$EdgeVM,
-        [hashtable]$EdgeAddress = @{},
-        [hashtable]$ReportedAt = @{},
-        [Parameter(Mandatory)][string]$LogDir,
-        [string[]]$AdditionalVM = @()
+        [Parameter(Mandatory)][string[]]$edge_vm,
+        [hashtable]$edge_address = @{},
+        [hashtable]$reported_at = @{},
+        [Parameter(Mandatory)][string]$log_dir,
+        [string[]]$additional_vm = @()
     )
     $lines = [System.Collections.Generic.List[string]]::new()
     $records = [System.Collections.Generic.List[object]]::new()
-    $canDiscover = [bool](Get-Command -Name Get-VMIP -ErrorAction SilentlyContinue)
-    $canCapture = [bool](Get-Command -Name Save-VMNetworkState -ErrorAction SilentlyContinue)
-    $canSaveSerial = [bool](Get-Command -Name Save-VMSerialCapture -ErrorAction SilentlyContinue)
-    $canSaveFrame = [bool](Get-Command -Name Get-VMScreenshot -ErrorAction SilentlyContinue)
+    $can_discover = [bool](Get-Command -Name Get-VMIP -ErrorAction SilentlyContinue)
+    $can_capture = [bool](Get-Command -Name Save-VMNetworkState -ErrorAction SilentlyContinue)
+    $can_save_serial = [bool](Get-Command -Name Save-VMSerialCapture -ErrorAction SilentlyContinue)
+    $can_save_frame = [bool](Get-Command -Name Get-VMScreenshot -ErrorAction SilentlyContinue)
     $diagnostics = @{}
-    foreach ($vm in (@($EdgeVM) + @($AdditionalVM) | Select-Object -Unique)) {
+    foreach ($vm in (@($edge_vm) + @($additional_vm) | Select-Object -Unique)) {
         # Driver filenames are fixed. Each VM needs its own directory so a
         # later snapshot cannot overwrite the machine that failed first.
-        $directory = Join-Path $LogDir ([Uri]::EscapeDataString($vm))
+        $directory = Join-Path $log_dir ([Uri]::EscapeDataString($vm))
         $captured = $null
-        if ($canCapture) {
-            try { $captured = [bool](Save-VMNetworkState -VMName $vm -OutputDirectory $directory) }
+        if ($can_capture) {
+            try { $captured = [bool](Save-VMNetworkState -vm_name $vm -output_directory $directory) }
             catch { $captured = $false; Write-Verbose "Save-VMNetworkState ${vm}: $($_.Exception.Message)" }
         }
         $serial = @{ outcome = 'unavailable' }
-        if ($canSaveSerial) {
+        if ($can_save_serial) {
             try {
-                $saved = [bool](Save-VMSerialCapture -VMName $vm -OutputDirectory $directory)
+                $saved = [bool](Save-VMSerialCapture -vm_name $vm -output_directory $directory)
                 $serial = @{ outcome = if ($saved) { 'saved' } else { 'not-saved' } }
             } catch {
                 $serial = @{ outcome = 'error'; reason = $_.Exception.Message }
@@ -620,15 +620,15 @@ function Save-AmisAdEdgeAddressEvidence {
             }
         }
         $screenshot = @{ outcome = 'unavailable' }
-        if ($canSaveFrame) {
+        if ($can_save_frame) {
             try {
                 New-Item -ItemType Directory -Force -Path $directory -ErrorAction Stop | Out-Null
-                $framePath = Join-Path $directory 'console.png'
-                $capturedFrame = Get-VMScreenshot -VMName $vm -Source frame -OutFile $framePath
-                $saved = -not [string]::IsNullOrWhiteSpace($capturedFrame) -and
-                    (Test-Path -LiteralPath $capturedFrame -PathType Leaf) -and (Get-Item -LiteralPath $capturedFrame -ErrorAction Stop).Length -gt 0
+                $frame_path = Join-Path $directory 'console.png'
+                $captured_frame = Get-VMScreenshot -vm_name $vm -Source frame -out_file $frame_path
+                $saved = -not [string]::IsNullOrWhiteSpace($captured_frame) -and
+                    (Test-Path -LiteralPath $captured_frame -PathType Leaf) -and (Get-Item -LiteralPath $captured_frame -ErrorAction Stop).Length -gt 0
                 $screenshot = @{ outcome = if ($saved) { 'saved' } else { 'not-saved' } }
-                if ($saved) { $screenshot.path = $capturedFrame }
+                if ($saved) { $screenshot.path = $captured_frame }
             } catch {
                 $screenshot = @{ outcome = 'error'; reason = $_.Exception.Message }
                 Write-Verbose "Get-VMScreenshot ${vm}: $($_.Exception.Message)"
@@ -636,38 +636,38 @@ function Save-AmisAdEdgeAddressEvidence {
         }
         $storage = @{ status = 'unknown'; reason = 'The host driver does not expose storage capacity evidence.' }
         if (Get-Command Test-VMStorageCapacity -ErrorAction SilentlyContinue) {
-            try { $storage = Test-VMStorageCapacity -VMName $vm }
+            try { $storage = Test-VMStorageCapacity -vm_name $vm }
             catch { $storage = @{ status = 'unknown'; reason = $_.Exception.Message } }
         }
-        $diagnostics[$vm] = @{ directory = $directory; networkStateSaved = $captured; hostStorage = $storage;
-            serialCapture = $serial; screenshot = $screenshot }
+        $diagnostics[$vm] = @{ directory = $directory; network_state_saved = $captured; host_storage = $storage;
+            serial_capture = $serial; screenshot = $screenshot }
     }
-    foreach ($edge in $EdgeVM) {
+    foreach ($edge in $edge_vm) {
         $discovered = $null
-        $discoveryError = $null
-        if ($canDiscover) {
-            try { $discovered = [string](Get-VMIP -VMName $edge) } catch { $discoveryError = $_.Exception.Message }
+        $discovery_error = $null
+        if ($can_discover) {
+            try { $discovered = [string](Get-VMIP -vm_name $edge) } catch { $discovery_error = $_.Exception.Message }
         }
-        $reported = if ($EdgeAddress.ContainsKey($edge)) { [string]$EdgeAddress[$edge] } else { $null }
+        $reported = if ($edge_address.ContainsKey($edge)) { [string]$edge_address[$edge] } else { $null }
         $records.Add([ordered]@{
             vm                = $edge
-            reportedAddress   = $reported
-            reportedAtUtc     = if ($ReportedAt.ContainsKey($edge)) { [string]$ReportedAt[$edge] } else { $null }
-            discoveryChecked  = $canDiscover
-            discoveredAddress = if ($discovered) { $discovered } else { $null }
-            discoveryError    = $discoveryError
-            networkStateSaved = $diagnostics[$edge].networkStateSaved
+            reported_address   = $reported
+            reported_at_utc     = if ($reported_at.ContainsKey($edge)) { [string]$reported_at[$edge] } else { $null }
+            discovery_checked  = $can_discover
+            discovered_address = if ($discovered) { $discovered } else { $null }
+            discovery_error    = $discovery_error
+            network_state_saved = $diagnostics[$edge].network_state_saved
         })
-        $seen = if (-not $canDiscover) { 'no discovery verb on this host' }
-                elseif ($discoveryError) { "discovery failed: $discoveryError" }
+        $seen = if (-not $can_discover) { 'no discovery verb on this host' }
+                elseif ($discovery_error) { "discovery failed: $discovery_error" }
                 elseif ($discovered) { "discovery now returns $discovered" }
                 else { 'discovery now returns nothing' }
         $lines.Add("${edge}: reported $(if ($reported) { $reported } else { 'no address' }); $seen.")
     }
-    $path = Join-Path $LogDir 'edge-address-evidence.json'
+    $path = Join-Path $log_dir 'edge-address-evidence.json'
     try {
-        New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
-        [ordered]@{ capturedAtUtc = [DateTime]::UtcNow.ToString('o'); edges = $records.ToArray(); vmDiagnostics = $diagnostics } |
+        New-Item -ItemType Directory -Force -Path $log_dir | Out-Null
+        [ordered]@{ captured_at_utc = [DateTime]::UtcNow.ToString('o'); edges = $records.ToArray(); vm_diagnostics = $diagnostics } |
             ConvertTo-Json -Depth 15 | Set-Content -LiteralPath $path -Encoding utf8
         $lines.Add("Edge address evidence: $path")
         return [pscustomobject]@{ Written = $true; Path = $path; Lines = [string[]]$lines }
@@ -697,9 +697,9 @@ function ConvertTo-AmisAdDemoPublicKey {
     #>
     [CmdletBinding()]
     [OutputType([string])]
-    param([AllowNull()][AllowEmptyString()][string]$Text)
+    param([AllowNull()][AllowEmptyString()][string]$text)
 
-    $lines = @(([string]$Text) -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    $lines = @(([string]$text) -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
     if ($lines.Count -ne 1) {
         throw "Expected exactly one public-key line from the core, got $($lines.Count)."
     }
@@ -717,16 +717,16 @@ function Get-AmisAdKeyFingerprint {
     <#
     .SYNOPSIS
         The SHA256 fingerprint ssh-keygen -l prints for a canonical public-key line.
-    .PARAMETER PublicKey
+    .PARAMETER public_key
         A line returned by ConvertTo-AmisAdDemoPublicKey.
     .OUTPUTS
         [string] 'SHA256:<unpadded base64>'.
     #>
     [CmdletBinding()]
     [OutputType([string])]
-    param([Parameter(Mandatory)][string]$PublicKey)
+    param([Parameter(Mandatory)][string]$public_key)
 
-    $blob = [Convert]::FromBase64String(($PublicKey -split ' ')[1])
+    $blob = [Convert]::FromBase64String(($public_key -split ' ')[1])
     $digest = [Security.Cryptography.SHA256]::HashData($blob)
     return 'SHA256:' + [Convert]::ToBase64String($digest).TrimEnd('=')
 }
@@ -744,7 +744,7 @@ function Get-AmisAdAuthorizeKeyCommand {
         kept. The new file is written beside the old one and moved over it, so
         a failure part-way leaves the previous authorized_keys intact, and the
         mode is 0600 throughout.
-    .PARAMETER PublicKey
+    .PARAMETER public_key
         A line from ConvertTo-AmisAdDemoPublicKey. It is validated again here:
         this is the only place it enters a command line.
     .OUTPUTS
@@ -752,9 +752,9 @@ function Get-AmisAdAuthorizeKeyCommand {
     #>
     [CmdletBinding()]
     [OutputType([string])]
-    param([Parameter(Mandatory)][string]$PublicKey)
+    param([Parameter(Mandatory)][string]$public_key)
 
-    $line = ConvertTo-AmisAdDemoPublicKey -Text $PublicKey
+    $line = ConvertTo-AmisAdDemoPublicKey -Text $public_key
     $template = @'
 umask 077; d="$HOME/.ssh"; f="$d/authorized_keys"; mkdir -p "$d" && chmod 700 "$d" && touch "$f" && t=$(mktemp "$d/.authorized_keys.XXXXXX") && awk '$NF != "amisad-demo"' "$f" > "$t" && printf '%s\n' '__PUBLIC_KEY__' >> "$t" && chmod 600 "$t" && mv -f "$t" "$f" && sync
 '@
@@ -767,9 +767,9 @@ function Get-AmisAdEdgeLoginCommand {
     .SYNOPSIS
         The command, run ON the cluster VM, that proves it can log in to an edge with
         the demo key.
-    .PARAMETER EdgeUser
+    .PARAMETER edge_user
         The edge's administrator account (<hostname>-admin).
-    .PARAMETER EdgeAddress
+    .PARAMETER edge_address
         The edge's IP address.
     .OUTPUTS
         [string] a single-line command for the cluster VM's login shell.
@@ -777,12 +777,12 @@ function Get-AmisAdEdgeLoginCommand {
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory)][string]$EdgeUser,
-        [Parameter(Mandatory)][string]$EdgeAddress
+        [Parameter(Mandatory)][string]$edge_user,
+        [Parameter(Mandatory)][string]$edge_address
     )
-    if ($EdgeUser -cnotmatch '^[a-z][a-z0-9-]*$') { throw "'$EdgeUser' is not an acceptable account name." }
-    if ($EdgeAddress -cnotmatch '^[0-9A-Fa-f:.]+$') { throw "'$EdgeAddress' is not an IP address." }
-    return 'ssh -i "$HOME/.ssh/amisad-demo-key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 {0}@{1} true' -f $EdgeUser, $EdgeAddress
+    if ($edge_user -cnotmatch '^[a-z][a-z0-9-]*$') { throw "'$edge_user' is not an acceptable account name." }
+    if ($edge_address -cnotmatch '^[0-9A-Fa-f:.]+$') { throw "'$edge_address' is not an IP address." }
+    return 'ssh -i "$HOME/.ssh/amisad-demo-key" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15 {0}@{1} true' -f $edge_user, $edge_address
 }
 
 # --- REGION: Sync-AmisAdDemoKey
@@ -793,30 +793,30 @@ function Sync-AmisAdDemoKey {
         the harness SSH channel, and prove the login works.
     .DESCRIPTION
         See https://yuruna.link/42010605-00aa.
-    .PARAMETER YurunaRoot
-        Yuruna framework checkout; supplies the SSH helper when -InvokeGuest is
+    .PARAMETER yuruna_root
+        Yuruna framework checkout; supplies the SSH helper when -invoke_guest is
         not given.
-    .PARAMETER CoreVM
+    .PARAMETER core_vm
         The name of the cluster VM. Its administrator is <name>-admin.
-    .PARAMETER EdgeVM
+    .PARAMETER edge_vm
         The edge VM names. Each administrator is <name>-admin.
-    .PARAMETER EdgeAddress
+    .PARAMETER edge_address
         Optional name -> IP map of the addresses the edges just reported. Every
         SSH call to an edge (readiness, key install) dials that address, and the
         login proof targets it; an edge without an entry falls back to the host
         driver's discovery. A fresh report is the stronger evidence: discovery
         can come back empty while the guest is reachable at the address it
         reported.
-    .PARAMETER InvokeGuest
-        Test seam: a scriptblock taking (VMName, User, Command, TimeoutSeconds,
-        Address) and returning @{ success; exitCode; output }. Address is empty
+    .PARAMETER invoke_guest
+        Test seam: a scriptblock taking (vm_name, User, Command, timeout_seconds,
+        Address) and returning @{ success; exit_code; output }. Address is empty
         when no reported address is known. The default wraps the framework's
-        Invoke-GuestSsh, passing a known address as -ResolvedAddress.
-    .PARAMETER ReadySeconds
+        Invoke-GuestSsh, passing a known address as -resolved_address.
+    .PARAMETER ready_seconds
         How long to wait for the cluster VM's SSH after starting it, and for each
         edge's SSH before the key is installed there (an address report proves
         the network is up, not that sshd is accepting logins yet).
-    .PARAMETER PollSeconds
+    .PARAMETER poll_seconds
         Pause between attempts.
     .OUTPUTS
         [pscustomobject] Ok, Lines (to print), Fingerprint, Reason (when not Ok).
@@ -824,118 +824,118 @@ function Sync-AmisAdDemoKey {
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([pscustomobject])]
     param(
-        [Parameter(Mandatory)][string]$YurunaRoot,
-        [string]$CoreVM = 'amisad-core',
-        [string[]]$EdgeVM = @('amisad-edge-a', 'amisad-edge-b'),
-        [hashtable]$EdgeAddress = @{},
-        [scriptblock]$InvokeGuest,
-        [int]$ReadySeconds = 300,
-        [int]$PollSeconds = 10
+        [Parameter(Mandatory)][string]$yuruna_root,
+        [string]$core_vm = 'amisad-core',
+        [string[]]$edge_vm = @('amisad-edge-a', 'amisad-edge-b'),
+        [hashtable]$edge_address = @{},
+        [scriptblock]$invoke_guest,
+        [int]$ready_seconds = 300,
+        [int]$poll_seconds = 10
     )
 
     $lines = [System.Collections.Generic.List[string]]::new()
     $fail = {
-        param([string]$Reason, [string]$Stage = 'Sync-AmisAdDemoKey', [string]$VMName = '', [hashtable]$StartupFailure = @{},
-            [string]$Address = '', [hashtable]$ProbeFailure = @{})
-        $label = if ($Stage -eq 'Start-AmisAdCore') { "$VMName startup failed" } else { 'Demo key hand-off failed' }
-        $lines.Add("${label}: $Reason")
-        $failureClass = if ($StartupFailure.Contains('controlHung') -and $StartupFailure.controlHung) { 'hypervisor_unresponsive' } else { 'provisioning_failure' }
-        return [pscustomobject]@{ Ok = $false; Lines = [string[]]$lines; Fingerprint = ''; Reason = $Reason;
-            Stage = $Stage; VMName = $VMName; StartupFailure = $StartupFailure; FailureClass = $failureClass;
-            Address = $Address; ProbeFailure = $ProbeFailure }
+        param([string]$reason, [string]$stage = 'Sync-AmisAdDemoKey', [string]$vm_name = '', [hashtable]$startup_failure = @{},
+            [string]$address = '', [hashtable]$probe_failure = @{})
+        $label = if ($stage -eq 'Start-AmisAdCore') { "$vm_name startup failed" } else { 'Demo key hand-off failed' }
+        $lines.Add("${label}: $reason")
+        $failure_class = if ($startup_failure.Contains('control_hung') -and $startup_failure.control_hung) { 'hypervisor_unresponsive' } else { 'provisioning_failure' }
+        return [pscustomobject]@{ Ok = $false; Lines = [string[]]$lines; Fingerprint = ''; Reason = $reason;
+            Stage = $stage; vm_name = $vm_name; startup_failure = $startup_failure; failure_class = $failure_class;
+            Address = $address; probe_failure = $probe_failure }
     }
-    if (-not $PSCmdlet.ShouldProcess("$CoreVM -> $($EdgeVM -join ', ')", 'Authorize the demo public key on the edges')) {
+    if (-not $PSCmdlet.ShouldProcess("$core_vm -> $($edge_vm -join ', ')", 'Authorize the demo public key on the edges')) {
         return [pscustomobject]@{ Ok = $true; Lines = [string[]]@(); Fingerprint = ''; Reason = '' }
     }
 
-    if (-not $InvokeGuest) {
+    if (-not $invoke_guest) {
         if (-not (Get-Command Invoke-GuestSsh -ErrorAction SilentlyContinue)) {
-            Import-Module (Join-Path $YurunaRoot 'framework/runner/modules/Test.Ssh.psm1') -Global -DisableNameChecking -Verbose:$false
+            Import-Module (Join-Path $yuruna_root 'framework/runner/modules/Test.Ssh.psm1') -Global -DisableNameChecking -Verbose:$false
         }
-        $InvokeGuest = {
-            param([string]$VMName, [string]$User, [string]$Command, [int]$TimeoutSeconds, [string]$Address)
-            if ($Address) {
-                Invoke-GuestSsh -VMName $VMName -User $User -Command $Command -TimeoutSeconds $TimeoutSeconds -ResolvedAddress $Address
+        $invoke_guest = {
+            param([string]$vm_name, [string]$user, [string]$command, [int]$timeout_seconds, [string]$address)
+            if ($address) {
+                Invoke-GuestSsh -vm_name $vm_name -User $user -Command $command -timeout_seconds $timeout_seconds -resolved_address $address
             } else {
-                Invoke-GuestSsh -VMName $VMName -User $User -Command $Command -TimeoutSeconds $TimeoutSeconds
+                Invoke-GuestSsh -vm_name $vm_name -User $user -Command $command -timeout_seconds $timeout_seconds
             }
         }
     }
 
     # --- REGION: Wait for core SSH
-    if ((Get-Command Get-VMState -ErrorAction SilentlyContinue) -and ((Get-VMState -VMName $CoreVM) -ne 'running')) {
-        $lines.Add("Starting $CoreVM to read its demo public key.")
-        $started = Start-AmisAdVM -Name $CoreVM -Confirm:$false
-        if (-not $started.started) { return (& $fail "$CoreVM did not start: $($started.vmStartupError)" 'Start-AmisAdCore' $CoreVM $started) }
+    if ((Get-Command Get-VMState -ErrorAction SilentlyContinue) -and ((Get-VMState -vm_name $core_vm) -ne 'running')) {
+        $lines.Add("Starting $core_vm to read its demo public key.")
+        $started = Start-AmisAdVM -Name $core_vm -Confirm:$false
+        if (-not $started.started) { return (& $fail "$core_vm did not start: $($started.vm_startup_error)" 'Start-AmisAdCore' $core_vm $started) }
     }
-    $coreUser = "$CoreVM-admin"
-    $deadline = (Get-Date).AddSeconds($ReadySeconds)
+    $core_user = "$core_vm-admin"
+    $deadline = (Get-Date).AddSeconds($ready_seconds)
     $answering = $false
     do {
-        $probe = & $InvokeGuest $CoreVM $coreUser 'true' 30
+        $probe = & $invoke_guest $core_vm $core_user 'true' 30
         if ($probe.success) { $answering = $true; break }
-        Start-Sleep -Seconds $PollSeconds
+        Start-Sleep -Seconds $poll_seconds
     } while ((Get-Date) -lt $deadline)
-    if (-not $answering) { return (& $fail "$CoreVM did not answer SSH within ${ReadySeconds}s ($($probe.output))" -VMName $CoreVM -ProbeFailure $probe) }
+    if (-not $answering) { return (& $fail "$core_vm did not answer SSH within ${ready_seconds}s ($($probe.output))" -vm_name $core_vm -probe_failure $probe) }
 
     # --- REGION: Read demo public key
-    $read = & $InvokeGuest $CoreVM $coreUser 'cat "$HOME/.ssh/amisad-demo-key.pub"' 60
+    $read = & $invoke_guest $core_vm $core_user 'cat "$HOME/.ssh/amisad-demo-key.pub"' 60
     if (-not $read.success) {
-        return (& $fail "could not read $CoreVM's demo public key (exit $($read.exitCode)); did the users step of the deploy run? $($read.output)" -VMName $CoreVM)
+        return (& $fail "could not read $core_vm's demo public key (exit $($read.exit_code)); did the users step of the deploy run? $($read.output)" -vm_name $core_vm)
     }
-    try { $publicKey = ConvertTo-AmisAdDemoPublicKey -Text $read.output }
-    catch { return (& $fail "$CoreVM's demo public key is unusable: $($_.Exception.Message)" -VMName $CoreVM) }
-    $fingerprint = Get-AmisAdKeyFingerprint -PublicKey $publicKey
-    $lines.Add("$CoreVM demo key: $fingerprint")
+    try { $public_key = ConvertTo-AmisAdDemoPublicKey -Text $read.output }
+    catch { return (& $fail "$core_vm's demo public key is unusable: $($_.Exception.Message)" -vm_name $core_vm) }
+    $fingerprint = Get-AmisAdKeyFingerprint -public_key $public_key
+    $lines.Add("$core_vm demo key: $fingerprint")
 
     # --- REGION: Authorize demo public key
-    $authorize = Get-AmisAdAuthorizeKeyCommand -PublicKey $publicKey
-    foreach ($edge in $EdgeVM) {
-        $edgeUser = "$edge-admin"
-        $edgeTarget = if ($EdgeAddress.ContainsKey($edge)) { ([string]$EdgeAddress[$edge]).Trim() } else { '' }
-        $where = if ($edgeTarget) { "at $edgeTarget" } else { "at its discovered address" }
-        if ($edgeTarget) { $lines.Add("Reaching $edge at $edgeTarget, the address it reported.") }
+    $authorize = Get-AmisAdAuthorizeKeyCommand -public_key $public_key
+    foreach ($edge in $edge_vm) {
+        $edge_user = "$edge-admin"
+        $edge_target = if ($edge_address.ContainsKey($edge)) { ([string]$edge_address[$edge]).Trim() } else { '' }
+        $where = if ($edge_target) { "at $edge_target" } else { "at its discovered address" }
+        if ($edge_target) { $lines.Add("Reaching $edge at $edge_target, the address it reported.") }
         else { $lines.Add("No reported address for $edge; the host driver's discovery chooses one.") }
-        $edgeDeadline = (Get-Date).AddSeconds($ReadySeconds)
-        $edgeProbe = $null
+        $edge_deadline = (Get-Date).AddSeconds($ready_seconds)
+        $edge_probe = $null
         do {
-            $edgeProbe = & $InvokeGuest $edge $edgeUser 'true' 30 $edgeTarget
-            if ($edgeProbe.success) { break }
-            Start-Sleep -Seconds $PollSeconds
-        } while ((Get-Date) -lt $edgeDeadline)
-        if (-not $edgeProbe.success) {
-            return (& $fail "$edge did not answer SSH $where within ${ReadySeconds}s (exit $($edgeProbe.exitCode)): $($edgeProbe.output)" -VMName $edge -Address $edgeTarget -ProbeFailure $edgeProbe)
+            $edge_probe = & $invoke_guest $edge $edge_user 'true' 30 $edge_target
+            if ($edge_probe.success) { break }
+            Start-Sleep -Seconds $poll_seconds
+        } while ((Get-Date) -lt $edge_deadline)
+        if (-not $edge_probe.success) {
+            return (& $fail "$edge did not answer SSH $where within ${ready_seconds}s (exit $($edge_probe.exit_code)): $($edge_probe.output)" -vm_name $edge -Address $edge_target -probe_failure $edge_probe)
         }
         $done = $null
         foreach ($attempt in 1..3) {
-            $done = & $InvokeGuest $edge $edgeUser $authorize 120 $edgeTarget
+            $done = & $invoke_guest $edge $edge_user $authorize 120 $edge_target
             if ($done.success) { break }
-            if ($attempt -lt 3) { Start-Sleep -Seconds $PollSeconds }
+            if ($attempt -lt 3) { Start-Sleep -Seconds $poll_seconds }
         }
-        if (-not $done.success) { return (& $fail "could not authorize the demo key on $edge $where (exit $($done.exitCode)): $($done.output)" -VMName $edge -Address $edgeTarget) }
+        if (-not $done.success) { return (& $fail "could not authorize the demo key on $edge $where (exit $($done.exit_code)): $($done.output)" -vm_name $edge -Address $edge_target) }
         $lines.Add("$edge now trusts $fingerprint (any earlier amisad-demo entry replaced).")
     }
 
     # --- REGION: Verify core-to-edge login
-    foreach ($edge in $EdgeVM) {
-        $address = if ($EdgeAddress.ContainsKey($edge)) { [string]$EdgeAddress[$edge] }
-                   elseif (Get-Command Get-VMIP -ErrorAction SilentlyContinue) { [string](Get-VMIP -VMName $edge) }
+    foreach ($edge in $edge_vm) {
+        $address = if ($edge_address.ContainsKey($edge)) { [string]$edge_address[$edge] }
+                   elseif (Get-Command Get-VMIP -ErrorAction SilentlyContinue) { [string](Get-VMIP -vm_name $edge) }
                    else { '' }
         if ([string]::IsNullOrWhiteSpace($address)) {
             $lines.Add("Skipped the login check for ${edge}: no address is known for it yet.")
             continue
         }
-        $login = Get-AmisAdEdgeLoginCommand -EdgeUser "$edge-admin" -EdgeAddress $address.Trim()
+        $login = Get-AmisAdEdgeLoginCommand -edge_user "$edge-admin" -edge_address $address.Trim()
         $proved = $null
         foreach ($attempt in 1..6) {
-            $proved = & $InvokeGuest $CoreVM $coreUser $login 60
+            $proved = & $invoke_guest $core_vm $core_user $login 60
             if ($proved.success) { break }
-            if ($attempt -lt 6) { Start-Sleep -Seconds $PollSeconds }
+            if ($attempt -lt 6) { Start-Sleep -Seconds $poll_seconds }
         }
         if (-not $proved.success) {
-            return (& $fail "$CoreVM cannot log in to $edge at $address with the demo key (exit $($proved.exitCode)): $($proved.output)" -VMName $edge -Address $address.Trim())
+            return (& $fail "$core_vm cannot log in to $edge at $address with the demo key (exit $($proved.exit_code)): $($proved.output)" -vm_name $edge -Address $address.Trim())
         }
-        $lines.Add("$CoreVM logs in to $edge at $address with the demo key.")
+        $lines.Add("$core_vm logs in to $edge at $address with the demo key.")
     }
 
     return [pscustomobject]@{ Ok = $true; Lines = [string[]]$lines; Fingerprint = $fingerprint; Reason = '' }

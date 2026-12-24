@@ -7,14 +7,14 @@
 # See https://yuruna.link/42010605-00b9
 # Only s004.failover uses this VM. The lab driver starts the two edges together.
 
-sequenceGuid: 4277aa07-3c5d-4e69-9f2b-0d4c6e81f377
-sequenceRevision: 1
+sequence_guid: 4277aa07-3c5d-4e69-9f2b-0d4c6e81f377
+sequence_revision: 1
 
 description: "Ubuntu Server: provision amisad-edge-b (admin amisad-edge-b-admin), install the IP reporter over SSH, snapshot amisad-edge-b."
-keystrokeMechanism: ssh
+keystroke_mechanism: ssh
 
-# --- REGION: guestPrerequisites
-guestPrerequisites:
+# --- REGION: guest_prerequisites
+guest_prerequisites:
   ubuntu.server.24:
     - start.guest.ubuntu.server.24
 variables:
@@ -24,17 +24,17 @@ variables:
 
 # --- REGION: component
 component:
-  - action: sshWaitReady
-    timeoutSeconds: 300
+  - action: ssh_wait_ready
+    timeout_seconds: 300
     description: "SSH up after the start.guest reboot"
 
 # --- REGION: workload
 workload:
-  - action: sshFetchAndExecute
+  - action: ssh_fetch_and_execute
     command: "/usr/local/lib/yuruna/fetch-and-execute.sh data/work/project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-edge.setup.sh"
-    timeoutSeconds: 600
+    timeout_seconds: 600
     description: "Edge setup: boot-time IP reporter"
 
-  - action: saveDiskSnapshot
+  - action: save_disk_snapshot
     id: "amisad-edge-b"
     description: "Snapshot the region B edge VM"

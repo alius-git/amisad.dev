@@ -21,7 +21,7 @@ function load() {
   const context = {};
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(SCRIPT, 'utf8'), context, { filename: SCRIPT });
-  return context.AmisAdScript;
+  return context.amis_ad_script;
 }
 
 // Every notebook id a step can consume, so each step's run() is reachable.
@@ -47,7 +47,7 @@ function consoleApi() {
     calls,
     api: {
       state: {},
-      topo: { core: '', edgeA: '', edgeB: '' },
+      topo: { core: '', edge_a: '', edge_b: '' },
       post: (url, body) => answer('POST', url, body),
       get: (url) => answer('GET', url),
       token: (actor) => Promise.resolve('token-' + actor)
@@ -68,7 +68,7 @@ test('neither console keeps its own copy of the cast, the steps or their helpers
     const text = read(file);
     assert.doesNotMatch(text, /\b(const|var|let)\s+(PERSONAS|ACTS|SCENARIOS|NOTEBOOK|STEPS)\s*=\s*[[{]/, file);
     assert.doesNotMatch(text, /\bfunction\s+(deepFind|deepFindAll|mk|offer)\s*\(|\b(const|var|let)\s+(deepFind|deepFindAll|mk|offer)\s*=/, file);
-    assert.match(text, /\bAmisAdScript\.steps\(/, file);
+    assert.match(text, /\bamis_ad_script\.steps\(/, file);
   }
 });
 
@@ -80,16 +80,16 @@ test('every step runs through the console transport under a stable per-scenario 
   const ids = steps.map((step) => step.id);
   assert.equal(new Set(ids).size, ids.length, 'step ids are unique');
   for (const id of ids) assert.match(id, /^s\d{3}-\d{2}$/);
-  const scenarioIds = script.SCENARIOS.map((scenario) => scenario.id);
-  for (const id of scenarioIds) assert.ok(steps.some((step) => step.scenario === id), 'no step in ' + id);
+  const scenario_ids = script.SCENARIOS.map((scenario) => scenario.id);
+  for (const id of scenario_ids) assert.ok(steps.some((step) => step.scenario === id), 'no step in ' + id);
   for (const step of steps) {
-    assert.ok(scenarioIds.includes(step.scenario), step.id);
+    assert.ok(scenario_ids.includes(step.scenario), step.id);
     assert.ok(script.PERSONA_ORDER.includes(step.persona) && step.persona in script.PERSONAS, step.id);
     for (const need of step.needs || []) assert.ok(need in script.NOTEBOOK, step.id + ' needs ' + need);
     assert.ok(Array.isArray(step.touches), step.id);
   }
   // The topology arrives after the steps are built; a step reads it when it runs.
-  Object.assign(api.topo, { core: '192.0.2.1', edgeA: '192.0.2.2', edgeB: '192.0.2.3' });
+  Object.assign(api.topo, { core: '192.0.2.1', edge_a: '192.0.2.2', edge_b: '192.0.2.3' });
   Object.assign(api.state, NOTEBOOK_SEED);
   for (const step of steps) {
     const before = calls.length;
@@ -260,7 +260,7 @@ function questionPage() {
   const all = (el) => [el].concat(...el.children.map(all));
   const page = {
     opener, document, listeners,
-    ask: () => vm.runInContext('AmisAdQuestion', context).ask('Reset?'),
+    ask: () => vm.runInContext('amis_ad_question', context).ask('Reset?'),
     find: (test) => all(document.body).find(test),
     key(key) {
       const event = { key, target: document.activeElement, preventDefault() {}, stopPropagation() {} };
@@ -274,7 +274,7 @@ const settled = (answer) => Promise.race([answer, new Promise((resolve) => setIm
 test('a console asks a numbered question before a reset, and only a typed CONFIRM is Yes', async () => {
   for (const file of ['by-act/ui/app.js', 'data-view/ui/actions.js', 'data-view/ui/data.js']) {
     assert.doesNotMatch(read(file), /(^|[^.\w])(window\.)?confirm\(/m, file);
-    assert.match(read(file), /if \(!await AmisAdQuestion\.ask\(/, file);
+    assert.match(read(file), /if \(!await amis_ad_question\.ask\(/, file);
   }
   for (const html of ['by-act/ui/index.html', 'data-view/ui/actions.html', 'data-view/ui/data.html']) {
     assert.ok(read(html).includes('<script src="/common/question.js"></script>'), html);

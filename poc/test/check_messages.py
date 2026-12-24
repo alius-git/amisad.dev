@@ -36,7 +36,7 @@ def check():
             if not entry['text'].strip() or not entry['description'].strip():
                 raise ValueError(f'{locale}/{key}: empty text or description')
             expected = hashlib.sha256(source[key]['text'].encode()).hexdigest()
-            if entry['sourceHash'] != expected:
+            if entry['source_hash'] != expected:
                 raise ValueError(f'{locale}/{key}: stale translation; regenerate for changed English text')
             if entry['origin'] != ('source' if locale == 'en-US' else 'machine'):
                 raise ValueError(f'{locale}/{key}: missing source provenance')
@@ -58,10 +58,10 @@ def check_web_messages():
         raise ValueError('Unused or missing web message keys')
     digest = hashlib.sha256(rows['en'].encode()).hexdigest()
     provenance = json.loads((directory / 'messages.provenance.json').read_text())
-    if provenance['sourceSha256'] != digest or set(provenance['translations']) != {'pt-BR', 'zh-CN', 'he-IL'}:
+    if provenance['source_sha256'] != digest or set(provenance['translations']) != {'pt-BR', 'zh-CN', 'he-IL'}:
         raise ValueError('Stale web source or incomplete provenance')
     for entry in provenance['translations'].values():
-        if entry != {'origin': 'machine', 'sourceSha256': digest}:
+        if entry != {'origin': 'machine', 'source_sha256': digest}:
             raise ValueError('Stale web translation provenance')
 
 

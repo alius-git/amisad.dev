@@ -8,7 +8,7 @@ info:
   version: 0.1.0
 components:
   securitySchemes:
-    ledgerWrite:
+    ledger_write:
       type: http
       scheme: bearer
       description: "LEDGER_WRITE_TOKEN, the per-build ledger write token fabric-coordinator also holds. With none configured, the disclosure grant route is open."
@@ -99,7 +99,7 @@ paths:
   /v1/support/cases/disclosure/grant:
     post:
       summary: "fabric-coordinator delivers the buyer's granted artifact to the case, time-boxed (body: case_id, artifact, expiry_ts); it acts for the buyer, so it carries the per-build ledger write token as a bearer instead of Sam's token"
-      security: [{ ledgerWrite: [] }]
+      security: [{ ledger_write: [] }]
       requestBody:
         required: true
         content:

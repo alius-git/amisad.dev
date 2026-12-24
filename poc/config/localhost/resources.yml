@@ -4,32 +4,32 @@
 # AmisAd POC - Resources information - localhost (skeleton).
 # Mirrors the yuruna-project three-phase format (Resources -> Components -> Workloads).
 ---
-# TO-SET. Make sure that sourceContext gives the correct name.
-# --- REGION: globalVariables
-globalVariables:
-  runID:                 "$(-join ((97..122) | Get-Random -Count 6 | %{[char]$_}))"
-  runTag:                "localhost"
+# TO-SET. Make sure that source_context gives the correct name.
+# --- REGION: global_variables
+global_variables:
+  run_id:                 "$(-join ((97..122) | Get-Random -Count 6 | %{[char]$_}))"
+  run_tag:                "localhost"
   project:               "amisad"
   namespace:             "${env:project}"
-  containerPrefix:       "${env:project}"
-  clusterDnsPrefix:      "${env:project}-${env:runID}"
-  resourceGroup:         "${env:project}-${env:runID}"
-  resourceTags:          "${env:project}-${env:runID}"
-  registryName:          "componentsRegistry"
-  sourceContext:         "docker-desktop"
+  container_prefix:       "${env:project}"
+  cluster_dns_prefix:      "${env:project}-${env:run_id}"
+  resource_group:         "${env:project}-${env:run_id}"
+  resource_tags:          "${env:project}-${env:run_id}"
+  registry_name:          "components_registry"
+  source_context:         "docker-desktop"
 
-# Set each necessary Terraform variable in globalVariables or in the resource.
+# Set each necessary Terraform variable in global_variables or in the resource.
 # If a value is missing, OpenTofu stops with an error.
 # --- REGION: resources
 resources:
-- name:                  "componentsRegistry"
+- name:                  "components_registry"
   template:              "localhost/registry"
   variables:
-    uniqueName:          "${env:project}${env:runID}"
+    unique_name:          "${env:project}${env:run_id}"
 
 # cluster reference
-- name:                  "${env:runTag}-${env:project}-${env:runID}"
+- name:                  "${env:run_tag}-${env:project}-${env:run_id}"
   template:              "localhost/context-copy"
   variables:
-    clusterName:         "${env:project}-${env:runID}"
-    destinationContext:  "${env:runTag}-${env:project}-${env:runID}"
+    cluster_name:         "${env:project}-${env:run_id}"
+    destination_context:  "${env:run_tag}-${env:project}-${env:run_id}"

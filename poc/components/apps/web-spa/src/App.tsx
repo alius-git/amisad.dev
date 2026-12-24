@@ -4,7 +4,7 @@
 // Each of the 7 workspaces has a route before its application is available.
 
 import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
-import { notFoundMessages } from "./messages";
+import { not_found_messages } from "./messages";
 import RoleModule from "./modules/RoleModule";
 
 const WORKSPACES = [
@@ -36,8 +36,8 @@ function Home() {
 
 function NotFound() {
   const locale = (navigator.language || "en").split("-")[0];
-  const text = notFoundMessages[locale] || notFoundMessages.en;
-  return <main className="amisad-module" lang={locale in notFoundMessages ? locale : "en"} dir={locale === "he" ? "rtl" : "ltr"}>
+  const text = not_found_messages[locale] || not_found_messages.en;
+  return <main className="amisad-module" lang={locale in not_found_messages ? locale : "en"} dir={locale === "he" ? "rtl" : "ltr"}>
     <h1>{text.title}</h1><p>{text.description}</p><Link to="/">{text.home}</Link>
   </main>;
 }

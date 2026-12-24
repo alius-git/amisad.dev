@@ -8,17 +8,17 @@
 # for the amisad-core deploy to download. Runs once per test run; every
 # scenario consumes the same artifact (poc/test.md).
 
-sequenceGuid: 4233cc03-7d1f-4c8e-8a4b-3f9e58d71b33
-sequenceRevision: 3
+sequence_guid: 4233cc03-7d1f-4c8e-8a4b-3f9e58d71b33
+sequence_revision: 3
 
 description: "AmisAd amisad-build: cargo build --release over SSH, upload architecture-specific binary archive to the stash service."
-keystrokeMechanism: ssh
+keystroke_mechanism: ssh
 
-# --- REGION: guestPrerequisites
-guestPrerequisites:
+# --- REGION: guest_prerequisites
+guest_prerequisites:
   ubuntu.server.24:
     - workload.guest.ubuntu.server.24.amisad-build.baseline
-requiresSnapshot:
+requires_snapshot:
   id: "amisad-build"
 variables:
   username: amisad-build-admin
@@ -26,16 +26,16 @@ variables:
   # Stash-service VM the binaries are dropped into (yuruna-stash-service).
   # Discovered live at run time (Get-VMIP) instead of a hard-coded literal;
   # the guest .compile.sh aborts before building if this resolves empty.
-  stashHost: "${ext:stash-service.ResolveStashServiceAddress(yuruna-stash-service)}"
+  stash_host: "${ext:stash-service.ResolveStashServiceAddress(yuruna-stash-service)}"
 
 # --- REGION: component
 component:
-  - action: loadDiskSnapshot
+  - action: load_disk_snapshot
     id: "amisad-build"
     description: "Restore the AmisAd build snapshot"
 
-  - action: sshWaitReady
-    timeoutSeconds: 300
+  - action: ssh_wait_ready
+    timeout_seconds: 300
     description: "SSH up after the restore"
 
 # --- REGION: workload
@@ -44,20 +44,20 @@ workload:
   # builds, so its SHA-256 rides in the launch command (computed on the host at
   # step time, from the bytes the host service serves) and the script checks
   # it before extracting. See poc/test.md "Verified nested downloads".
-  - action: sshFetchAndExecute
-    command: "STASH_HOST='${stashHost}' AMISAD_PROJECT_ARCHIVE_SHA256='${ext:digest.GetArchiveSha256(project)}' /usr/local/lib/yuruna/fetch-and-execute.sh data/work/project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh"
-    timeoutSeconds: 3600
+  - action: ssh_fetch_and_execute
+    command: "STASH_HOST='${stash_host}' AMISAD_PROJECT_ARCHIVE_SHA256='${ext:digest.GetArchiveSha256(project)}' /usr/local/lib/yuruna/fetch-and-execute.sh data/work/project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh"
+    timeout_seconds: 3600
     description: "cargo build --release + upload binaries to the stash service"
 
   # The binaries are what a LATER guest runs as root. The deploy step checks what
   # it downloads from the stash against the digest read here, from the guest
   # that built them, over the harness SSH channel -- so an upload altered or
   # replaced on its way through the stash is refused there.
-  - action: callExtension
+  - action: call_extension
     method: digest.PublishGuestFileSha256
     args:
       name: amisad-binaries
-      vmName: "${vmName}"
+      vm_name: "${vm_name}"
       user: "${username}"
       path: "/tmp/amisad-*-binaries.tgz"
     description: "Record the digest of the uploaded binaries for the amisad-core deploy to verify"

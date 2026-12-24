@@ -136,7 +136,7 @@ def check_document(root, source, row):
             issues.append(source + ": local link fragment is missing: " + fragment)
     if row is None:
         issues.append(source + ": translation is not recorded")
-    elif row["sourceHash"] != document_hash(raw):
+    elif row["source_hash"] != document_hash(raw):
         issues.append(source + ": recorded source is stale")
     return issues
 
@@ -157,7 +157,7 @@ def load_manifest(path):
         seen.add(source)
         if row.get("translated") != translated_path(source):
             raise ValueError("Unexpected translated path: " + source)
-        if not re.fullmatch(r"[0-9a-f]{64}", row.get("sourceHash", "")):
+        if not re.fullmatch(r"[0-9a-f]{64}", row.get("source_hash", "")):
             raise ValueError("Invalid source digest: " + source)
         if row.get("origin") not in (None, "machine"):
             raise ValueError("Unsupported provenance: " + source)
@@ -184,7 +184,7 @@ def main():
         if args.record_machine:
             row = {"repo": REPOSITORY, "source": source, "locale": "pt-BR",
                    "translated": translated_path(source),
-                   "sourceHash": document_hash(rooted(root, source).read_bytes()),
+                   "source_hash": document_hash(rooted(root, source).read_bytes()),
                    "origin": "machine"}
         issues = check_document(root, source, row)
         findings.extend(issues)

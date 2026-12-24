@@ -16,20 +16,20 @@
 
 # Publish a manual HEAD archive; see ../test.md#project-archive-helper.
 #
-# .PARAMETER YurunaRoot
+# .PARAMETER yuruna_root
 #   Yuruna framework checkout to publish into. Optional -- see
 #   Resolve-YurunaRoot for the discovery order.
 [CmdletBinding()]
-param([string]$YurunaRoot)
+param([string]$yuruna_root)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $repo 'test/Import-AmisAdHostHelper.ps1')
-$YurunaRoot = Resolve-YurunaRoot -Explicit $YurunaRoot
+$yuruna_root = Resolve-YurunaRoot -Explicit $yuruna_root
 # The framework gives the archive folder in its data folder. The name of the
 # data folder is different on macOS. The host service does not give this file.
-$archiveDir = Resolve-AmisAdLocation -YurunaRoot $YurunaRoot -Name 'work/transfer/archive'
-$null = New-Item -ItemType Directory -Path $archiveDir -Force
-$out = Join-Path $archiveDir 'project-poc.tar.gz'
+$archive_dir = Resolve-AmisAdLocation -yuruna_root $yuruna_root -Name 'work/transfer/archive'
+$null = New-Item -ItemType Directory -Path $archive_dir -Force
+$out = Join-Path $archive_dir 'project-poc.tar.gz'
 git -C $repo archive --format=tar.gz -o $out HEAD
 if ($LASTEXITCODE -ne 0) { throw 'git archive failed' }
 Write-Information "published $(git -C $repo rev-parse --short HEAD) -> $out" -InformationAction Continue

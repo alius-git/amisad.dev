@@ -24,7 +24,7 @@ the swimlane diagram will show only half the story.
   [demo.md](../../demo.md#driving-the-demo) first.
 - A Yuruna checkout directory -- the persona passwords are read from its authentication
   vault, and VM power state and IPs come from its host driver. The script finds the
-  checkout from `-YurunaRoot`, then `YURUNA_ROOT`, then the workspace. The workspace
+  checkout from `-yuruna_root`, then `YURUNA_ROOT`, then the workspace. The workspace
   is the checkout that contains this project in `data/work/project` or
   `data.nosync/work/project`, or a `yuruna` checkout in the same folder as this project.
   Only one workspace checkout is permitted.
@@ -35,8 +35,8 @@ the swimlane diagram will show only half the story.
 ## Start
 
 ```powershell
-pwsh poc/demo/data-view/Start-AmisAdDataViewDemo.ps1              # add -CoreIP/-EdgeAIP/-EdgeBIP if auto-detect fails
-pwsh poc/demo/data-view/Start-AmisAdDataViewDemo.ps1 -BindAddress localhost   # this machine only
+pwsh poc/demo/data-view/Start-AmisAdDataViewDemo.ps1              # add -core_ip/-edge_aip/-edge_bip if auto-detect fails
+pwsh poc/demo/data-view/Start-AmisAdDataViewDemo.ps1 -bind_address localhost   # this machine only
 ```
 
 The banner prints the exact URLs to type, including the host's own addresses
@@ -44,14 +44,14 @@ when bound to the network.
 
 ## Presenting from another machine
 
-`-BindAddress any` (the default) binds every interface; `-BindAddress 10.0.0.5`
+`-bind_address any` (the default) binds every interface; `-bind_address 10.0.0.5`
 binds one NIC (localhost stays bound too, so the host's own browser keeps
 working). The server handles the host-side plumbing itself:
 
 - **It opens inbound 8092** on whichever firewall the platform runs and, on
   Windows, adds the http.sys reservation a non-loopback listener needs. The
   change is announced before it happens, is idempotent, and downgrades to a
-  warning if declined; `-SkipFirewall` opts out when the port is already open
+  warning if declined; `-skip_firewall` opts out when the port is already open
   or policy forbids the change.
 - If that step was declined or the bind still fails on Windows, register the
   reservation once by hand from an elevated shell:
@@ -60,7 +60,7 @@ working). The server handles the host-side plumbing itself:
 `/api/personas` returns the vault passwords in the clear for the identity card,
 so they are gated on the **client**, not the binding: loopback requests that
 name the host by a loopback name (the host's own browser) always get them, everyone else sees
-`<withheld: remote viewer>`. Add `-SharePersonaPasswords` to serve them to
+`<withheld: remote viewer>`. Add `-share_persona_passwords` to serve them to
 remote viewers too -- on a trusted network, since anything that can reach the
 port then gets them.
 
@@ -212,7 +212,7 @@ To show how the number of offers decreases, first restore the lab snapshot.
 
 ## Troubleshooting
 
-- **"amisad-core unresolved" in a header** -- restart with `-CoreIP <ip>` (find
+- **"amisad-core unresolved" in a header** -- restart with `-core_ip <ip>` (find
   it on the VM with `hostname -I`).
 - **HTTP 403 (`participation revoked`).** To give permission again, use
   **Reset demo** in the Actions window.
@@ -227,7 +227,7 @@ To show how the number of offers decreases, first restore the lab snapshot.
   recaptured by re-running the steps (or read from the still-live lab).
 - **A laptop cannot reach `http://<host ip>:8092/`** -- confirm the banner lists
   the host IP; if it does, it is the host firewall (rerun without
-  `-SkipFirewall`, or open inbound TCP 8092 manually).
+  `-skip_firewall`, or open inbound TCP 8092 manually).
 - **s004 placement answers oddly** -- a rebooted core lost the in-memory edge
   registry; `s004`'s first step rebuilds it (that is why it is step 1).
 

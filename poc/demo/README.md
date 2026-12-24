@@ -53,15 +53,15 @@ either demo, so the two behave identically:
 - **They serve the network by default.** The banner leads with
   `http://<host-ip>:<port>/` -- the address to type on a laptop, tablet or
   projector -- and also lists any other interface plus the local `localhost`
-  URL. `-BindAddress localhost` restricts a server to this machine;
-  `-BindAddress 10.0.0.5` binds one NIC (localhost stays bound too).
+  URL. `-bind_address localhost` restricts a server to this machine;
+  `-bind_address 10.0.0.5` binds one NIC (localhost stays bound too).
 - **They open the port.** On Ubuntu that is `ufw allow <port>/tcp` or
   `firewall-cmd --add-port`, prompting for `sudo`; on Windows an inbound rule
   plus the http.sys reservation a non-loopback listener needs, asking for
   administrator approval; on macOS, allowing this PowerShell through the
   application firewall (which filters by app, not port), prompting for `sudo`.
   Each is announced before it runs, is idempotent, and downgrades to a warning
-  if declined. `-SkipFirewall` skips it entirely.
+  if declined. `-skip_firewall` skips it entirely.
 - **They stop from the keyboard.** Press **Ctrl+C**, **End** or **Q**. The
   request loop polls `GetContextAsync` instead of parking in the blocking
   `GetContext`, which would leave a server killable only by closing the
@@ -69,7 +69,7 @@ either demo, so the two behave identically:
 - **They gate the vault passwords per client, not per binding.** `/api/personas`
   serves real persona passwords to loopback requests that name the host by a
   loopback name -- the host's own browser -- and `<withheld: remote viewer>` to
-  everyone else. `-SharePersonaPasswords` opts in for remote viewers, on a
+  everyone else. `-share_persona_passwords` opts in for remote viewers, on a
   trusted network.
 - **They answer only to this machine's names.** A request whose `Host` is not
   `localhost`, a loopback or local address, the machine name or the bind address
@@ -78,8 +78,8 @@ either demo, so the two behave identically:
   (anything but a GET or HEAD) from a page of another origin is refused (403), and
   resetting the journal takes a POST.
 
-Shared parameters: `-Port`, `-YurunaRoot`, `-CoreIP`, `-EdgeAIP`, `-EdgeBIP`,
-`-BindAddress`, `-SharePersonaPasswords`, `-SkipFirewall`.
+Shared parameters: `-Port`, `-yuruna_root`, `-core_ip`, `-edge_aip`, `-edge_bip`,
+`-bind_address`, `-share_persona_passwords`, `-skip_firewall`.
 
 ## Prerequisites
 

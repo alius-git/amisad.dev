@@ -14,7 +14,7 @@ cold run, from the Yuruna checkout directory in `pwsh`:
 
 ```powershell
 Import-Module ./framework/runner/extension/authentication/default.psm1
-Set-Password -Username <name> -NewPassword '<alphanumeric>'
+Set-Password -Username <name> -new_password '<alphanumeric>'
 ```
 
 ## VMs and administrators

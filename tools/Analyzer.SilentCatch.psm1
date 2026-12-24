@@ -23,9 +23,9 @@
 # See "Catch blocks that discard the error" in .github/CONTRIBUTING.md of the
 # framework repository.
 
-$script:RuleRoot = Split-Path -Parent $PSScriptRoot
-if ((Split-Path -Leaf $script:RuleRoot) -eq 'framework') {
-    $script:RuleRoot = Split-Path -Parent $script:RuleRoot
+$script:rule_root = Split-Path -Parent $PSScriptRoot
+if ((Split-Path -Leaf $script:rule_root) -eq 'framework') {
+    $script:rule_root = Split-Path -Parent $script:rule_root
 }
 
 # --- REGION: Find-SilentCatchClause
@@ -45,9 +45,9 @@ function Find-SilentCatchClause {
     #>
     [CmdletBinding()]
     [OutputType([System.Management.Automation.Language.CatchClauseAst])]
-    param([Parameter(Mandatory)][System.Management.Automation.Language.Ast]$Ast)
+    param([Parameter(Mandatory)][System.Management.Automation.Language.Ast]$ast)
 
-    $Ast.FindAll({
+    $ast.FindAll({
             param($node)
             if ($node -isnot [System.Management.Automation.Language.CatchClauseAst]) { return $false }
             $body = $node.Body
@@ -72,26 +72,26 @@ function Get-SilentCatchAllowance {
     .SYNOPSIS
         How many catch blocks that discard the error a repository file may
         still hold, and the list that says so.
-    .PARAMETER RelativePath
+    .PARAMETER relative_path
         The file's path below the repository root, with forward slashes.
     .OUTPUTS
         A [pscustomobject] carrying List (repository-relative) and Count.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
-    param([Parameter(Mandatory)][string]$RelativePath)
+    param([Parameter(Mandatory)][string]$relative_path)
 
-    $list = if ($RelativePath.StartsWith('dev-only/', [StringComparison]::Ordinal)) {
+    $list = if ($relative_path.StartsWith('dev-only/', [StringComparison]::Ordinal)) {
         'dev-only/tools/silent-catch.allowance.json'
     } else {
-        [IO.Path]::GetRelativePath($script:RuleRoot, (Join-Path $PSScriptRoot 'silent-catch.allowance.json')).Replace('\', '/')
+        [IO.Path]::GetRelativePath($script:rule_root, (Join-Path $PSScriptRoot 'silent-catch.allowance.json')).Replace('\', '/')
     }
     $count = 0
-    $path = Join-Path -Path $script:RuleRoot -ChildPath $list
+    $path = Join-Path -Path $script:rule_root -ChildPath $list
     # A list that is absent allows nothing. The private one is absent from the
     # public tree, which carries none of the files it names.
     if (Test-Path -LiteralPath $path -PathType Leaf) {
-        $entry = (ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($path))).files.PSObject.Properties[$RelativePath]
+        $entry = (ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($path))).files.PSObject.Properties[$relative_path]
         if ($entry) { $count = [int]$entry.Value }
     }
     return [pscustomobject]@{ List = $list; Count = $count }
@@ -115,16 +115,16 @@ function Measure-SilentCatch {
         one of them brings the file back within it. Text analyzed without a
         file, such as an editor buffer, has no path to look up, so it is held
         to an allowance of none, as is a file outside this repository.
-    .PARAMETER TestToken
+    .PARAMETER test_token
         The tokens of the analyzed text.
     .OUTPUTS
-        One DiagnosticRecord per catch block reported.
+        One diagnostic_record per catch block reported.
     #>
     [CmdletBinding()]
     [OutputType([Microsoft.Windows.PowerShell.ScriptAnalyzer.Generic.DiagnosticRecord])]
-    param([Parameter(Mandatory)][System.Management.Automation.Language.Token[]]$TestToken)
+    param([Parameter(Mandatory)][System.Management.Automation.Language.Token[]]$test_token)
 
-    $start = $TestToken[0].Extent.StartScriptPosition
+    $start = $test_token[0].Extent.StartScriptPosition
     $file = $start.File
     if ($file -and [IO.Path]::GetFileName($file) -like '*.Tests.ps1') { return }
     $ast = [System.Management.Automation.Language.Parser]::ParseInput($start.GetFullScript(), $file, [ref]$null, [ref]$null)
@@ -133,11 +133,11 @@ function Measure-SilentCatch {
 
     $relative = $null
     if ($file) {
-        $relative = [IO.Path]::GetRelativePath($script:RuleRoot, $file) -replace '\\', '/'
+        $relative = [IO.Path]::GetRelativePath($script:rule_root, $file) -replace '\\', '/'
         if ($relative -eq '..' -or $relative.StartsWith('../', [StringComparison]::Ordinal) -or
             [IO.Path]::IsPathRooted($relative)) { $relative = $null }
     }
-    $allowance = if ($relative) { Get-SilentCatchAllowance -RelativePath $relative } else { $null }
+    $allowance = if ($relative) { Get-SilentCatchAllowance -relative_path $relative } else { $null }
     if ($allowance -and $silent.Count -le $allowance.Count) { return }
 
     foreach ($catch in $silent) {

@@ -15,7 +15,7 @@
 
 "use strict";
 
-var AmisAdScript = (function () {
+var amis_ad_script = (function () {
 
   // --- REGION: Cast
   var PERSONAS = {
@@ -591,9 +591,9 @@ var AmisAdScript = (function () {
         run: async function () {
           return [
             mk("region-a", await post("core/30082/v1/edges",
-              { region: "region-a", endpoint: "http://" + topo.edgeA + ":8080", capacity: 2 })),
+              { region: "region-a", endpoint: "http://" + topo.edge_a + ":8080", capacity: 2 })),
             mk("region-b", await post("core/30082/v1/edges",
-              { region: "region-b", endpoint: "http://" + topo.edgeB + ":8080", capacity: 10 }))
+              { region: "region-b", endpoint: "http://" + topo.edge_b + ":8080", capacity: 10 }))
           ];
         } },
       { scenario: "s004", persona: "tom", label: "Unrestricted placement -> region-b",

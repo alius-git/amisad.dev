@@ -235,20 +235,20 @@ echo "${HTTP_CODE:-200}"
             self.assertLess(actions.index(saves[0]), actions.index(helms[0]))
             for service, helm in zip(SERVICES, helms):
                 self.assertIn(f'upgrade --install {service} workloads/services/{service}', helm)
-                self.assertIn(f'--set image=amisad/{service}:poc --set pullPolicy=Never', helm)
+                self.assertIn(f'--set image=amisad/{service}:poc --set pull_policy=Never', helm)
                 self.assertIn('--namespace amisad --create-namespace', helm)
                 durable = service in ('ledger-svc', 'seller-svc', 'resource-svc')
-                self.assertEqual('databaseUrl=' in helm, durable)
+                self.assertEqual('database_url=' in helm, durable)
                 # The pod builds the URL from the per-build Secret; the release carries no password.
-                self.assertEqual('--set-string databaseUrl=postgres://amisad:$(AMISAD_DB_PASSWORD)@$(NODE_IP):5432/amisad'
-                                 ' --set-string databasePasswordSecret=amisad-database' in helm, durable, helm)
-                self.assertEqual('databasePasswordSecret=' in helm, durable, helm)
+                self.assertEqual('--set-string database_url=postgres://amisad:$(AMISAD_DB_PASSWORD)@$(NODE_IP):5432/amisad'
+                                 ' --set-string database_password_secret=amisad-database' in helm, durable, helm)
+                self.assertEqual('database_password_secret=' in helm, durable, helm)
                 # That URL is the release's only one, so no other carries a password.
                 self.assertEqual(helm.count('postgres://'), 1 if durable else 0, helm)
                 # The ledger and the services that append to it read the per-build ledger write token.
                 writer = service in ('ledger-svc', 'seller-svc', 'fabric-coordinator', 'platform-svc')
-                self.assertEqual(helm.endswith(' --set-string ledgerWriteSecret=amisad-ledger-write'), writer, helm)
-                self.assertEqual('ledgerWriteSecret=' in helm, writer, helm)
+                self.assertEqual(helm.endswith(' --set-string ledger_write_secret=amisad-ledger-write'), writer, helm)
+                self.assertEqual('ledger_write_secret=' in helm, writer, helm)
             waits = [a for a in actions if ' wait ' in a]
             self.assertEqual(waits, [f'kubectl -n amisad wait --for=condition=available deployment/{service} --timeout=600s'
                                      for service in SERVICES])

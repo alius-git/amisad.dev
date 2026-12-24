@@ -516,8 +516,8 @@
   "use strict";
   var slides = [].slice.call(document.querySelectorAll(".slide"));
   var hud = document.getElementById("hud");
-  var edgePrev = document.getElementById("edge-prev");
-  var edgeNext = document.getElementById("edge-next");
+  var edge_prev = document.getElementById("edge-prev");
+  var edge_next = document.getElementById("edge-next");
   var clamp = function (i) { return Math.min(Math.max(i, 0), slides.length - 1); };
   var fromHash = function () {
     var n = parseInt(location.hash.slice(1), 10);
@@ -530,11 +530,11 @@
       if (j === at) { slides[j].className = slides[j].className.indexOf("divider") >= 0 ? "slide divider current" : "slide current"; }
       else { slides[j].className = slides[j].className.indexOf("divider") >= 0 ? "slide divider" : "slide"; }
     }
-    var onDivider = slides[at].className.indexOf("divider") >= 0;
+    var on_divider = slides[at].className.indexOf("divider") >= 0;
     var cls = document.body.className.replace(/\bon-divider\b/, "").replace(/\s+/g, " ").trim();
-    document.body.className = onDivider ? (cls + " on-divider").trim() : cls;
-    edgePrev.disabled = at === 0;
-    edgeNext.disabled = at === slides.length - 1;
+    document.body.className = on_divider ? (cls + " on-divider").trim() : cls;
+    edge_prev.disabled = at === 0;
+    edge_next.disabled = at === slides.length - 1;
     hud.textContent = (at + 1) + " / " + slides.length + " -- N next - P prev - S notes";
   }
   // One history entry per slide, so the browser's Back button walks the deck
@@ -576,8 +576,8 @@
       : (c + " show-notes").trim();
   }
 
-  edgePrev.addEventListener("click", function () { show(at - 1); });
-  edgeNext.addEventListener("click", function () { show(at + 1); });
+  edge_prev.addEventListener("click", function () { show(at - 1); });
+  edge_next.addEventListener("click", function () { show(at + 1); });
   addEventListener("click", function (e) {
     // The edge strips carry their own handlers; the notes panel and links are
     // read/clicked, not navigated through.

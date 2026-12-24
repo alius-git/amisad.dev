@@ -21,7 +21,7 @@ spec:
       containers:
         - name: {{ .Chart.Name }}
           image: {{ .Values.image }}
-          imagePullPolicy: {{ .Values.pullPolicy | default "IfNotPresent" }}
+          imagePullPolicy: {{ .Values.pull_policy | default "IfNotPresent" }}
           ports:
             - containerPort: {{ .Values.port }}
           env:
@@ -50,4 +50,4 @@ spec:
     app: {{ .Chart.Name }}
   ports:
     - port: {{ .Values.port }}
-      targetPort: {{ .Values.port }}
+      target_port: {{ .Values.port }}

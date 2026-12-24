@@ -7,7 +7,7 @@
 ---
 # --- REGION: workloads
 workloads:
-- context: "${env:runTag}-${env:project}-${env:runID}"
+- context: "${env:run_tag}-${env:project}-${env:run_id}"
   deployments:
     # Uninstall previous workloads: idempotent
     - kubectl: "delete namespace ${env:namespace} --ignore-not-found=true --timeout=300s --v=1"
@@ -15,33 +15,33 @@ workloads:
     - kubectl: "config set-context --current --namespace=${env:namespace} --v=1"
     - chart: "services/seller-svc"
       variables:
-        installName: "seller-svc"
+        install_name: "seller-svc"
     - chart: "services/resource-svc"
       variables:
-        installName: "resource-svc"
+        install_name: "resource-svc"
     - chart: "services/ads-svc"
       variables:
-        installName: "ads-svc"
+        install_name: "ads-svc"
     - chart: "services/insights-svc"
       variables:
-        installName: "insights-svc"
+        install_name: "insights-svc"
     - chart: "services/platform-svc"
       variables:
-        installName: "platform-svc"
+        install_name: "platform-svc"
     - chart: "services/audit-svc"
       variables:
-        installName: "audit-svc"
+        install_name: "audit-svc"
     - chart: "services/connect-svc"
       variables:
-        installName: "connect-svc"
+        install_name: "connect-svc"
     - chart: "services/fabric-coordinator"
       variables:
-        installName: "fabric-coordinator"
+        install_name: "fabric-coordinator"
     - chart: "services/identity-mock"
       variables:
-        installName: "identity-mock"
+        install_name: "identity-mock"
     - chart: "services/ledger-svc"
       variables:
-        installName: "ledger-svc"
+        install_name: "ledger-svc"
     - shell: 'Write-Information "-- Check containers started: kubectl get pods --all-namespaces"'
     - shell: 'Write-Information ">>    Test: kubectl -n ${env:namespace} get deployments"'

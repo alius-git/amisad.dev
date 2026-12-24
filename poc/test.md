@@ -78,44 +78,44 @@ Bazel runfiles, or the pinned container image toolchain.
    Setup makes `host/config/current/test.config.yml` in the data folder
    from its template, with owner-only access. Edit the current copy.
 
-   - `repositories.projectUrl`: `https://github.com/alius-git/amisad.dev.git`
+   - `repositories.project_url`: `https://github.com/alius-git/amisad.dev.git`
      (or a local clone path) -- sequences are discovered under `poc/test/`.
    - If a guest must read a private repository, use a GitHub PAT with read access.
-     Run these commands on the host. Then set `repositories.gitHubToken` to `vault:github-token`.
+     Run these commands on the host. Then set `repositories.git_hub_token` to `vault:github-token`.
 
      ```powershell
      Import-Module ./framework/runner/extension/authentication/default.psm1
-     Set-Password -Username github-token -NewPassword (Read-Host -MaskInput 'GitHub PAT')
+     Set-Password -Username github-token -new_password (Read-Host -MaskInput 'GitHub PAT')
      ```
 
      Git on the host does not use this key. For a private repository, set the environment
      variable `GH_TOKEN` on the host or run `gh auth login`.
    - The cycle runs the sequences listed in this repository's `test/test.runner.yml`
-     (`amisad.end-to-end`); `guestSequence` is read only when that file resolves no plan.
+     (`amisad.end-to-end`); `guest_sequence` is read only when that file resolves no plan.
 
 3. **Seed the vault.** From the `yuruna` folder in `pwsh`:
 
    ```powershell
    Import-Module ./framework/runner/extension/authentication/default.psm1
    # Guest PAT for the production clone path (lab mode does not use it):
-   Set-UserVaultKey -LogicalUser amisad-pat -VaultKey amisad-pat
-   Set-Password -Username amisad-pat -NewPassword '<the PAT>'
+   Set-UserVaultKey -logical_user amisad-pat -vault_key amisad-pat
+   Set-Password -Username amisad-pat -new_password '<the PAT>'
    # One keystroke-safe (alphanumeric) password per username -- see usernames.md:
-   Set-Password -Username amisad-build-admin  -NewPassword '<alnum>'
-   Set-Password -Username amisad-core-admin   -NewPassword '<alnum>'
-   Set-Password -Username amisad-edge-a-admin -NewPassword '<alnum>'
-   Set-Password -Username amisad-edge-b-admin -NewPassword '<alnum>'
-   Set-Password -Username maya  -NewPassword '<alnum>'
-   Set-Password -Username elena -NewPassword '<alnum>'
-   Set-Password -Username tom   -NewPassword '<alnum>'
-   Set-Password -Username priya -NewPassword '<alnum>'
-   Set-Password -Username marcel -NewPassword '<alnum>'
-   Set-Password -Username kai    -NewPassword '<alnum>'
-   Set-Password -Username pat    -NewPassword '<alnum>'
-   Set-Password -Username alex   -NewPassword '<alnum>'
-   Set-Password -Username sam    -NewPassword '<alnum>'
-   Set-Password -Username dana   -NewPassword '<alnum>'
-   Set-Password -Username ingrid -NewPassword '<alnum>'
+   Set-Password -Username amisad-build-admin  -new_password '<alnum>'
+   Set-Password -Username amisad-core-admin   -new_password '<alnum>'
+   Set-Password -Username amisad-edge-a-admin -new_password '<alnum>'
+   Set-Password -Username amisad-edge-b-admin -new_password '<alnum>'
+   Set-Password -Username maya  -new_password '<alnum>'
+   Set-Password -Username elena -new_password '<alnum>'
+   Set-Password -Username tom   -new_password '<alnum>'
+   Set-Password -Username priya -new_password '<alnum>'
+   Set-Password -Username marcel -new_password '<alnum>'
+   Set-Password -Username kai    -new_password '<alnum>'
+   Set-Password -Username pat    -new_password '<alnum>'
+   Set-Password -Username alex   -new_password '<alnum>'
+   Set-Password -Username sam    -new_password '<alnum>'
+   Set-Password -Username dana   -new_password '<alnum>'
+   Set-Password -Username ingrid -new_password '<alnum>'
    ```
 
    The vault is a local, gitignored file. Seed every new username before its
@@ -133,7 +133,7 @@ Bazel runfiles, or the pinned container image toolchain.
      pool aggregator and this host reads the address back (nothing to
      configure beyond the caching proxy this host already uses);
    - state it: `$env:YURUNA_STASH_SERVICE_HOST = '<address>'`, or
-     `pwsh test/Initialize-AmisAdLab.ps1 -StashServiceHost '<address>'` from this
+     `pwsh test/Initialize-AmisAdLab.ps1 -stash_service_host '<address>'` from this
      repository.
 
    The preflight probes `/healthz` on each candidate before anything long
@@ -177,7 +177,7 @@ independent without per-scenario VMs. Hostnames are set with the framework's
                       authorized_keys over the harness SSH channel, and
                       amisad-core's login to each is proved.
 [5] scenarios in order, each: restore amisad-core -> drive over SSH
-    (sshWaitReady + sshFetchAndExecute; no OCR, so live edge VMs cannot
+    (ssh_wait_ready + ssh_fetch_and_execute; no OCR, so live edge VMs cannot
     disturb it) -> check every target verification point. slice-runtime runs on amisad-edge-a
     (s004 also on amisad-edge-b, with attested region identity).
 ```
@@ -198,7 +198,7 @@ hypervisor as the invoking user, so they need no elevation; the driver asserts
 whichever applies to the detected host before it touches a VM):
 
 ```powershell
-pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -SkipPreCycleConfigCheck
+pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -skip_pre_cycle_config_check
 ```
 
 `Invoke-AmisAdScenarioSuite.ps1` removes all amisad lab VMs and the `test-*` VMs
@@ -210,7 +210,7 @@ list in sequence. Green ends with `ALL SCENARIOS PASSED`,
 leaving `amisad-core` and both edge VMs live as the demo environment.
 
 The stage logs go to `amisad-tests` in the `work/tmp` folder of the Yuruna data folder.
-To use a different folder, use `-LogDir`. To monitor the progress, open
+To use a different folder, use `-log_dir`. To monitor the progress, open
 `http://localhost:8080/status/`. Expect ~15 min for the build, ~15 min per
 edge, ~20 min for the cluster VM, and a few minutes per scenario.
 
@@ -224,7 +224,7 @@ installation.
 **Repo delivery.** Guests fetch the project source archive (`/yuruna-project-archive.tar.gz`)
 from the host service. The archive contains HEAD of the project clone in the `work/project` folder
 of the Yuruna data folder. The archive root contains `poc/`, `test/`, and the other project files. The
-runner clones the project from `repositories.projectUrl`. The archive does not
+runner clones the project from `repositories.project_url`. The archive does not
 include uncommitted edits.
 
 Both the [compile script](test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh)
@@ -249,8 +249,8 @@ when a policy is set.
 so it fits in a URL): psql reads it on standard input with statement logging
 turned off, and only the Secret `amisad-database` keeps it. `deploy.sh` passes
 `DATABASE_URL` (node IP:5432) to ledger-svc, seller-svc, and resource-svc via
-the `databaseUrl` helm value, written with `$(AMISAD_DB_PASSWORD)` and
-`$(NODE_IP)`, and names the Secret in the `databasePasswordSecret` value, so
+the `database_url` helm value, written with `$(AMISAD_DB_PASSWORD)` and
+`$(NODE_IP)`, and names the Secret in the `database_password_secret` value, so
 each pod builds the URL when it starts and neither the Helm release nor the
 Deployment holds the password; writes go to PostgreSQL first, and pods reload
 state on start. s001 asserts the rows
@@ -270,7 +270,7 @@ Other scenarios assert these results:
 - s008: the compensating adjustment entries, the disclosure grant and its one use.
 - s010: the independent certification in four dimensions and the location of the tamper.
 
-If `databaseUrl` is empty (the chart default), a service keeps its data in memory.
+If `database_url` is empty (the chart default), a service keeps its data in memory.
 `cargo test` and the skeleton services use this mode.
 
 **Ledger write token.** `deploy.sh`'s `amisad_publish_ledger_write_token`, run
@@ -278,7 +278,7 @@ right after the database password, makes a 64-hex token for each build and
 publishes it only as Secret `amisad/amisad-ledger-write` (key `token`; the old
 one is deleted, the new one created from standard input). The ledger-svc,
 fabric-coordinator, seller-svc and platform-svc charts read it into
-`LEDGER_WRITE_TOKEN` (`ledgerWriteSecret`). ledger-svc answers any POST without
+`LEDGER_WRITE_TOKEN` (`ledger_write_secret`). ledger-svc answers any POST without
 `Authorization: Bearer <token>` with 401 `write_token_required`; GETs stay open.
 `test/amisad-scenario.sh` reads the Secret on `amisad-core` and pipes the token
 into the edge's SSH standard input, where the start command reads it into
@@ -294,7 +294,7 @@ removes and rebuilds these VMs automatically. For a retained lab, apply the curr
 database. Recapture the repaired infrastructure snapshot and rebuild the deployed
 `amisad-core` snapshot from it; for a running deployed VM, restart seller after
 applying the grants. resource-svc reads the policy table once a deploy passes it
-`databaseUrl`.
+`database_url`.
 
 ```sql
 GRANT SELECT, INSERT, UPDATE ON seller.inventory TO amisad;
@@ -316,7 +316,7 @@ the stash service through HTTP without encryption:
 
 The program that sends a file controls the contents of that file. So every such input is checked
 against a SHA-256 carried by the **same launch command** (the `command:` of the
-`sshFetchAndExecute` step), computed on the host at step time, and **before** it
+`ssh_fetch_and_execute` step), computed on the host at step time, and **before** it
 is extracted, installed or executed.
 
 The digest is the trust boundary. The host service supplies only HTTP.
@@ -326,7 +326,7 @@ Thus, a more secure transport is not available.
 | --- | --- | --- | --- |
 | Project source archive | compile, deploy | `AMISAD_PROJECT_ARCHIVE_SHA256` | `${ext:digest.GetArchiveSha256(project)}`: the host service is asked for the tarball over loopback and the bytes it answers are hashed. |
 | `poc/db/schema.sql` | db | `AMISAD_SCHEMA_SHA256` | `${ext:digest.GetFileSha256(data/work/project/poc/db/schema.sql)}`: the file the service serves. |
-| Architecture-specific binary archive | deploy | `AMISAD_BINARIES_SHA256` | `${ext:digest.GetPublishedSha256(amisad-binaries)}`: right after the build uploads, the compile sequence's `callExtension` step asks the **build VM** for the SHA-256 of the file it built, over the harness SSH channel. |
+| Architecture-specific binary archive | deploy | `AMISAD_BINARIES_SHA256` | `${ext:digest.GetPublishedSha256(amisad-binaries)}`: right after the build uploads, the compile sequence's `call_extension` step asks the **build VM** for the SHA-256 of the file it built, over the harness SSH channel. |
 
 Each script verifies, deletes the download on a mismatch, and fails closed with
 exit 7 and a message naming the variable when the digest is **absent** -- an empty
@@ -413,7 +413,7 @@ passwords. Large, recently written files are lost first: an 8 MB binary
 installed as a script's last action has not aged past the file system's
 writeback interval, while the small files written seconds earlier have. The
 guest scripts flush at the end of their own runs; a sequence whose last write
-rides an inline `sshExec` (which has no such tail) adds an explicit `sync`
+rides an inline `ssh_exec` (which has no such tail) adds an explicit `sync`
 step before the snapshot instead.
 
 ## Stash artifact naming
@@ -439,13 +439,13 @@ foreign build.
 1. Implement the guest run script under `poc/test/ubuntu.server.24/`
    (`ubuntu.server.24.amisad-core.sNNN.<word>.sh`) and the sequence under
    `poc/test/`. Start from the s001-s004 set: chain to
-   `...amisad-core.deploy`, `requiresSnapshot`/`loadDiskSnapshot`
+   `...amisad-core.deploy`, `requires_snapshot`/`load_disk_snapshot`
    `amisad-core`, `username: amisad-core-admin`, `hostname: amisad-core`.
-   `component:` is a single `retry` block -- `loadDiskSnapshot`,
-   `sshWaitReady`, then `sshFetchAndExecute` of
+   `component:` is a single `retry` block -- `load_disk_snapshot`,
+   `ssh_wait_ready`, then `ssh_fetch_and_execute` of
    `...amisad-core.ready.sh`, which restarts the deployed services onto pods
    that exist now and waits for every NodePort to answer. `workload:` is
-   `sshFetchAndExecute` of the scenario script plus `saveSystemDiagnostic`,
+   `ssh_fetch_and_execute` of the scenario script plus `save_system_diagnostic`,
    outside the retry on purpose: putting the cluster in position is
    idempotent and worth a second attempt, while a scenario that passes only
    on a replay is reporting a defect. The scenario script therefore assumes a

@@ -23,38 +23,38 @@ param()
 $ErrorActionPreference = 'Stop'
 $root=Split-Path $PSScriptRoot -Parent
 # --- REGION: Read-FunctionDefinition
-function Read-FunctionDefinition($Path,$Names) {
-    $ast=[Management.Automation.Language.Parser]::ParseFile($Path,[ref]$null,[ref]$null)
-    ($ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in $Names}.GetNewClosure(),$true) | ForEach-Object {$_.Extent.Text}) -join "`n"
+function Read-FunctionDefinition($path,$names) {
+    $ast=[Management.Automation.Language.Parser]::ParseFile($path,[ref]$null,[ref]$null)
+    ($ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in $names}.GetNewClosure(),$true) | ForEach-Object {$_.Extent.Text}) -join "`n"
 }
 $count=0
 # --- REGION: Assert-Contract
-function Assert-Contract($Condition,$Message) { if (-not $Condition) {throw $Message};$script:count++ }
+function Assert-Contract($condition,$message) { if (-not $condition) {throw $message};$script:count++ }
 . ([scriptblock]::Create((Read-FunctionDefinition (Join-Path $root 'demo/AmisAd.DemoHost.psm1') @('Invoke-DemoNativeCommand','Add-DemoFirewallRuleLinux','Add-DemoFirewallRuleWindows','Add-DemoFirewallRuleMacOS'))))
 # --- REGION: Test-DemoAdministrator
 function Test-DemoAdministrator { $script:admin }
 # --- REGION: ufw
-function ufw { $script:nativeCalls+=,@($args);$global:LASTEXITCODE=$script:nativeExit; if ($args[0] -eq 'status') {'Status: active'} }
+function ufw { $script:native_calls+=,@($args);$global:LASTEXITCODE=$script:native_exit; if ($args[0] -eq 'status') {'Status: active'} }
 # --- REGION: sudo
-function sudo { $script:sudoCalls++;$program=$args[0];$rest=$args[1..($args.Count-1)]; & $program @rest }
+function sudo { $script:sudo_calls++;$program=$args[0];$rest=$args[1..($args.Count-1)]; & $program @rest }
 foreach ($admin in @($true,$false)) {
     $script:admin=$admin
-    foreach ($exitCode in @(0,13)) {
-        $script:nativeExit=$exitCode;$script:nativeCalls=@();$script:sudoCalls=0
+    foreach ($exit_code in @(0,13)) {
+        $script:native_exit=$exit_code;$script:native_calls=@();$script:sudo_calls=0
         $actual=Add-DemoFirewallRuleLinux -Port 18080 -Confirm:$false
-        Assert-Contract ($actual -eq ($exitCode -eq 0)) 'ufw failure reported success'
-        Assert-Contract ($admin -or $script:sudoCalls -gt 0) 'Nonroot status was not elevated'
-        if ($exitCode -ne 0) { Assert-Contract ($script:nativeCalls.Count -eq 1) 'Mutation attempted after failed status' }
+        Assert-Contract ($actual -eq ($exit_code -eq 0)) 'ufw failure reported success'
+        Assert-Contract ($admin -or $script:sudo_calls -gt 0) 'Nonroot status was not elevated'
+        if ($exit_code -ne 0) { Assert-Contract ($script:native_calls.Count -eq 1) 'Mutation attempted after failed status' }
     }
 }
 # --- REGION: ufw
 function ufw { $global:LASTEXITCODE=0;'Status: inactive' }
 # --- REGION: firewall-cmd
-function firewall-cmd { $global:LASTEXITCODE=$script:nativeExit;if ($args[0] -eq '--state') {'running'} }
+function firewall-cmd { $global:LASTEXITCODE=$script:native_exit;if ($args[0] -eq '--state') {'running'} }
 $script:admin=$true
-foreach ($exitCode in @(0,13)) {
-    $script:nativeExit=$exitCode
-    Assert-Contract ((Add-DemoFirewallRuleLinux -Port 18080 -Confirm:$false) -eq ($exitCode -eq 0)) 'firewalld exit ignored'
+foreach ($exit_code in @(0,13)) {
+    $script:native_exit=$exit_code
+    Assert-Contract ((Add-DemoFirewallRuleLinux -Port 18080 -Confirm:$false) -eq ($exit_code -eq 0)) 'firewalld exit ignored'
 }
 Remove-Item function:firewall-cmd
 # --- REGION: Get-NetFirewallRule
@@ -62,23 +62,23 @@ function Get-NetFirewallRule { param($DisplayName,$ErrorAction) @{DisplayName=$D
 # --- REGION: New-NetFirewallRule
 function New-NetFirewallRule { throw 'Existing rule must not be recreated' }
 # --- REGION: netsh
-function netsh { if ($args[1] -eq 'show') {$global:LASTEXITCODE=1} else {$script:reserved++;$global:LASTEXITCODE=$script:nativeExit} }
-foreach ($exitCode in @(0,5)) {
-    $script:reserved=0;$script:nativeExit=$exitCode
-    Assert-Contract ((Add-DemoFirewallRuleWindows -Port 18080 -RuleName 'fixture' -Confirm:$false) -eq ($exitCode -eq 0)) 'URL ACL failure ignored'
+function netsh { if ($args[1] -eq 'show') {$global:LASTEXITCODE=1} else {$script:reserved++;$global:LASTEXITCODE=$script:native_exit} }
+foreach ($exit_code in @(0,5)) {
+    $script:reserved=0;$script:native_exit=$exit_code
+    Assert-Contract ((Add-DemoFirewallRuleWindows -Port 18080 -rule_name 'fixture' -Confirm:$false) -eq ($exit_code -eq 0)) 'URL ACL failure ignored'
     Assert-Contract ($script:reserved -eq 1) 'Existing firewall rule prevented URL reservation'
 }
 # --- REGION: Start-Process
-function Start-Process { param($FilePath,$ArgumentList,$Verb,[switch]$Wait,[switch]$PassThru,$WindowStyle) @{ExitCode=5} }
+function Start-Process { param($FilePath,$ArgumentList,$verb,[switch]$wait,[switch]$PassThru,$WindowStyle) @{ExitCode=5} }
 $script:admin=$false
-Assert-Contract (-not (Add-DemoFirewallRuleWindows -Port 18080 -RuleName 'fixture' -Confirm:$false)) 'Elevation failure ignored'
+Assert-Contract (-not (Add-DemoFirewallRuleWindows -Port 18080 -rule_name 'fixture' -Confirm:$false)) 'Elevation failure ignored'
 # --- REGION: Test-Path
 function Test-Path { param($LiteralPath) $true }
 # --- REGION: Invoke-DemoNativeCommand
-function Invoke-DemoNativeCommand { param($FilePath,[string[]]$ArgumentList,[switch]$Elevated) if ($ArgumentList[0] -eq '--getglobalstate') {'Firewall is enabled'} elseif ($script:nativeExit -ne 0) {throw 'native denied'} }
-foreach ($exitCode in @(0,5)) {
-    $script:nativeExit=$exitCode
-    Assert-Contract ((Add-DemoFirewallRuleMacOS -Confirm:$false) -eq ($exitCode -eq 0)) 'macOS exit ignored'
+function Invoke-DemoNativeCommand { param($file_path,[string[]]$argument_list,[switch]$elevated) if ($argument_list[0] -eq '--getglobalstate') {'Firewall is enabled'} elseif ($script:native_exit -ne 0) {throw 'native denied'} }
+foreach ($exit_code in @(0,5)) {
+    $script:native_exit=$exit_code
+    Assert-Contract ((Add-DemoFirewallRuleMacOS -Confirm:$false) -eq ($exit_code -eq 0)) 'macOS exit ignored'
 }
 . ([scriptblock]::Create((Read-FunctionDefinition (Join-Path $root 'build/Test-AmisAdToolchain.ps1') @('Test-Tool'))))
 # --- REGION: fakeBad
@@ -86,7 +86,7 @@ function fakeBad { $global:LASTEXITCODE=8;'tool 99.0.0' }
 # --- REGION: fakeThrow
 function fakeThrow { throw 'not executable' }
 # --- REGION: fakeGood
-function fakeGood { $global:LASTEXITCODE=0;$script:versionText }
+function fakeGood { $global:LASTEXITCODE=0;$script:version_text }
 foreach ($probe in @(
     @{Name='bazel';Candidates=@('fakeBad','fakeThrow','fakeGood');Version='tool 9.3.0';Fails=0},
     @{Name='bazel';Candidates=@('fakeBad');Version='tool 9.3.0';Fails=1},
@@ -97,8 +97,8 @@ foreach ($probe in @(
     @{Name='node';Candidates=@('fakeGood');Version='v22.12.0';Fails=0},
     @{Name='node';Candidates=@('fakeGood');Version='v20.19.0';Fails=0}
 )) {
-    $script:failures=@();$script:versionText=$probe.Version
-    Test-Tool -Name $probe.Name -Candidates $probe.Candidates -VersionArgs '--version' -Required $true -Hint 'fixture'
+    $script:failures=@();$script:version_text=$probe.Version
+    Test-Tool -Name $probe.Name -Candidates $probe.Candidates -version_args '--version' -Required $true -Hint 'fixture'
     Assert-Contract ($script:failures.Count -eq $probe.Fails) 'Test-AmisAdToolchain accepted an unusable tool'
 }
 "Host contracts: $count assertions passed; all platform commands are fixtures."

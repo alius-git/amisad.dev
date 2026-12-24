@@ -14,11 +14,11 @@
 var AD = (function () {
 
   // --- REGION: Cast
-  var PERSONAS = AmisAdScript.PERSONAS;
-  var PERSONA_ORDER = AmisAdScript.PERSONA_ORDER;
-  var ACTS = AmisAdScript.ACTS;
-  var SCENARIOS = AmisAdScript.SCENARIOS;
-  var NOTEBOOK = AmisAdScript.NOTEBOOK;
+  var PERSONAS = amis_ad_script.PERSONAS;
+  var PERSONA_ORDER = amis_ad_script.PERSONA_ORDER;
+  var ACTS = amis_ad_script.ACTS;
+  var SCENARIOS = amis_ad_script.SCENARIOS;
+  var NOTEBOOK = amis_ad_script.NOTEBOOK;
 
   // --- REGION: Notebook state
   var LS_STATE = "amisad-dv-state";
@@ -42,7 +42,7 @@ var AD = (function () {
     save();
   }
 
-  var topo = { core: "", edgeA: "", edgeB: "" };
+  var topo = { core: "", edge_a: "", edge_b: "" };
   var subjects = { maya: "", pat: "" };
 
   // --- REGION: Plumbing
@@ -82,7 +82,7 @@ var AD = (function () {
   }
 
   // --- REGION: The script
-  var STEPS = AmisAdScript.steps({ state: state, post: post, get: get, token: token, topo: topo });
+  var STEPS = amis_ad_script.steps({ state: state, post: post, get: get, token: token, topo: topo });
 
   function scenarioByID(id) {
     for (var i = 0; i < SCENARIOS.length; i++) { if (SCENARIOS[i].id === id) return SCENARIOS[i]; }
@@ -203,11 +203,11 @@ var AD = (function () {
       note: "The carrier share includes any refund adjustments. Campaigns fund ad partner credit.",
       pick: function (d) {
         // Signed ledger entries use the network recipient for the carrier.
-        var carrierCents = (d.entries || []).reduce(function (sum, entry) {
+        var carrier_cents = (d.entries || []).reduce(function (sum, entry) {
           return entry.party === "network" ? sum + entry.amount_cents : sum;
         }, 0);
         return [["value", money(d.value_cents)],
-                ["carrier share", money(carrierCents)],
+                ["carrier share", money(carrier_cents)],
                 ["confirmed", d.confirmed ? "yes" : "no"],
                 ["entries", len(d.entries)],
                 ["net", money(d.total_cents)]];
@@ -341,9 +341,9 @@ var AD = (function () {
       note: "Verified about the verifier: every certification access is a read.",
       pick: function (d) {
         var list = d.access || [];
-        var allGet = true;
-        for (var i = 0; i < list.length; i++) { if (list[i].method !== "GET") allGet = false; }
-        return [["accesses", list.length], ["all reads", list.length ? (allGet ? "yes" : "NO") : "--"]];
+        var all_get = true;
+        for (var i = 0; i < list.length; i++) { if (list[i].method !== "GET") all_get = false; }
+        return [["accesses", list.length], ["all reads", list.length ? (all_get ? "yes" : "NO") : "--"]];
       } },
 
     { id: "identity.presence", vm: "core", svc: "identity-mock", port: 30084,
@@ -393,16 +393,16 @@ var AD = (function () {
   var PII_KEYS = /"(full_?name|given_?name|surname|address|email|phone|postcode|zip)"\s*:/i;
   var CONTEXT_MARKERS = ["wedding", "anniversary", "warm-weather", "office"];
 
-  var identityRe = [];
+  var identity_re = [];
   (function () {
     for (var i = 0; i < IDENTITY_MARKERS.length; i++) {
-      identityRe.push({ m: IDENTITY_MARKERS[i], re: new RegExp("\\b" + IDENTITY_MARKERS[i] + "\\b", "i") });
+      identity_re.push({ m: IDENTITY_MARKERS[i], re: new RegExp("\\b" + IDENTITY_MARKERS[i] + "\\b", "i") });
     }
   })();
 
   function scanIdentity(text) {
-    for (var i = 0; i < identityRe.length; i++) {
-      if (identityRe[i].re.test(text)) return identityRe[i].m;
+    for (var i = 0; i < identity_re.length; i++) {
+      if (identity_re[i].re.test(text)) return identity_re[i].m;
     }
     if (PII_KEYS.test(text)) return "PII field";
     return null;
@@ -483,11 +483,11 @@ var AD = (function () {
         this.polling = false;
       }
     },
-    start(intervalMs) {
+    start(interval_ms) {
       var self = this;
       if (self.timer) clearInterval(self.timer);
       self.poll();
-      self.timer = setInterval(function () { self.poll(); }, intervalMs || 1000);
+      self.timer = setInterval(function () { self.poll(); }, interval_ms || 1000);
     }
   };
 
@@ -516,11 +516,11 @@ var AD = (function () {
       var sc = SCENARIOS[i];
       var count = 0;
       for (var j = 0; j < STEPS.length; j++) { if (STEPS[j].scenario === sc.id) count++; }
-      var cellW = mini ? 9 : 44;
+      var cell_w = mini ? 9 : 44;
       var blk = document.createElement("div");
       blk.className = "tl-sc";
-      blk.style.width = (count * cellW) + "px";
-      blk.style.minWidth = (count * cellW) + "px";
+      blk.style.width = (count * cell_w) + "px";
+      blk.style.minWidth = (count * cell_w) + "px";
       blk.style.borderTop = "2px solid " + (sc.act === "I" ? "var(--act-1)" : sc.act === "II" ? "var(--act-2)" : "var(--act-3)");
       blk.textContent = mini ? sc.id : sc.id.replace("s00", "s");
       blk.title = sc.name;
@@ -595,8 +595,8 @@ var AD = (function () {
     BOXES: BOXES, boxByID: boxByID,
     state: state, done: done, save: save, clearLocal: clearLocal,
     topo: topo, subjects: subjects,
-    call: call, post: post, get: get, token: token, mk: AmisAdScript.mk, offer: AmisAdScript.offer,
-    deepFind: AmisAdScript.deepFind, deepFindAll: AmisAdScript.deepFindAll,
+    call: call, post: post, get: get, token: token, mk: amis_ad_script.mk, offer: amis_ad_script.offer,
+    deepFind: amis_ad_script.deepFind, deepFindAll: amis_ad_script.deepFindAll,
     hooks: hooks,
     scenarioByID: scenarioByID, stepByID: stepByID, actOf: actOf,
     missingNeeds: missingNeeds, verdictFor: verdictFor,

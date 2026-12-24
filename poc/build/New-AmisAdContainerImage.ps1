@@ -19,8 +19,8 @@
 # workspace root (the Dockerfiles expect it) and optionally pushes.
 [CmdletBinding()]
 param(
-    [string]$Registry = 'localhost:5000',
-    [switch]$Push
+    [string]$registry = 'localhost:5000',
+    [switch]$push
 )
 $ErrorActionPreference = 'Stop'
 $poc = Split-Path -Parent $PSScriptRoot
@@ -38,24 +38,24 @@ $services = @(
 Push-Location $poc
 try {
     foreach ($svc in $services) {
-        $tag = "$Registry/amisad/${svc}:latest"
+        $tag = "$registry/amisad/${svc}:latest"
         docker build -f "components/services/$svc/Dockerfile" -t $tag .
         if ($LASTEXITCODE -ne 0) { throw "docker build failed for $svc" }
-        if ($Push) {
+        if ($push) {
             docker push $tag
             if ($LASTEXITCODE -ne 0) { throw "docker push failed for $svc" }
         }
     }
     # slice-runtime image (runs on edge VMs, not in the cluster)
-    $tag = "$Registry/amisad/slice-runtime:latest"
+    $tag = "$registry/amisad/slice-runtime:latest"
     docker build -f 'components/edge/slice-runtime/Dockerfile' -t $tag .
     if ($LASTEXITCODE -ne 0) { throw 'docker build failed for slice-runtime' }
-    if ($Push) {
+    if ($push) {
         docker push $tag
         if ($LASTEXITCODE -ne 0) { throw 'docker push failed for slice-runtime' }
     }
 
-    Write-Information "New-AmisAdContainerImage OK - 11 images built$(if ($Push) { ' and pushed' })" -InformationAction Continue
+    Write-Information "New-AmisAdContainerImage OK - 11 images built$(if ($push) { ' and pushed' })" -InformationAction Continue
 }
 finally {
     Pop-Location

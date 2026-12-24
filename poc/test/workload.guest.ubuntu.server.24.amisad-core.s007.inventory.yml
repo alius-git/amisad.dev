@@ -6,17 +6,17 @@
 # The snapshot sets the initial state for each scenario.
 # The test starts slice-runtime with SSH on the edge VM (amisad-edge-a).
 
-sequenceGuid: 421e4385-ea9e-48bf-becf-7ac4e635da8d
-sequenceRevision: 3
+sequence_guid: 421e4385-ea9e-48bf-becf-7ac4e635da8d
+sequence_revision: 3
 
 description: "AmisAd s007.inventory — The stockroom. Restore amisad-core. The connector sends the offer catalog and stock. The test includes grants, refusals, order events and revocation."
-keystrokeMechanism: ssh
+keystroke_mechanism: ssh
 
-# --- REGION: guestPrerequisites
-guestPrerequisites:
+# --- REGION: guest_prerequisites
+guest_prerequisites:
   ubuntu.server.24:
     - workload.guest.ubuntu.server.24.amisad-core.deploy
-requiresSnapshot:
+requires_snapshot:
   id: "amisad-core"
 variables:
   username: amisad-core-admin
@@ -29,26 +29,26 @@ component:
   - action: retry
     description: "Prepare amisad-core for s007.inventory."
     steps:
-      - action: loadDiskSnapshot
+      - action: load_disk_snapshot
         id: "amisad-core"
         description: "Restore the amisad-core snapshot to set the initial state."
 
-      - action: sshWaitReady
-        timeoutSeconds: 300
+      - action: ssh_wait_ready
+        timeout_seconds: 300
         description: "Wait for SSH after the restore."
 
-      - action: sshFetchAndExecute
+      - action: ssh_fetch_and_execute
         command: "/usr/local/lib/yuruna/fetch-and-execute.sh data/work/project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.ready.sh"
-        timeoutSeconds: 900
+        timeout_seconds: 900
         description: "Restart the deployments. Make sure that each NodePort gives a response."
 
 # --- REGION: workload
 workload:
-  - action: sshFetchAndExecute
+  - action: ssh_fetch_and_execute
     command: "/usr/local/lib/yuruna/fetch-and-execute.sh data/work/project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s007.inventory.sh"
-    timeoutSeconds: 1800
+    timeout_seconds: 1800
     description: "Run s007.inventory for inventory updates and connector access with the edge on amisad-edge-a. Examine each test result."
 
-  - action: saveSystemDiagnostic
+  - action: save_system_diagnostic
     id: "amisad.s007.inventory"
     description: "After s007.inventory, save the diagnostics."

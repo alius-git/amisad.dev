@@ -29,8 +29,8 @@ keyboard.
 Imported with -Force by each serve script; nothing here touches the lab.
 #>
 
-$script:personaCache = $null
-$script:personaCacheKey = ''
+$script:persona_cache = $null
+$script:persona_cache_key = ''
 
 # Resolve-DemoVMIP gets the hand-off folder from the shared helper. The
 # helper sets strict mode for this module. The functions of this module
@@ -119,32 +119,32 @@ function Add-DemoFirewallRule {
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([bool])]
     param(
-        [Parameter(Mandatory)][int]$Port,
-        [Parameter(Mandatory)][string]$RuleName
+        [Parameter(Mandatory)][int]$port,
+        [Parameter(Mandatory)][string]$rule_name
     )
     # Opening an inbound port is a real change to the machine, so it is
     # announced before it happens, it is idempotent, and every failure is a
     # warning rather than a stop: the demo still works for anyone who can
     # already reach the port.
-    if ($IsWindows) { return Add-DemoFirewallRuleWindows -Port $Port -RuleName $RuleName }
+    if ($IsWindows) { return Add-DemoFirewallRuleWindows -Port $port -rule_name $rule_name }
     if ($IsMacOS) { return Add-DemoFirewallRuleMacOS }
-    return Add-DemoFirewallRuleLinux -Port $Port
+    return Add-DemoFirewallRuleLinux -Port $port
 }
 
 # --- REGION: Invoke-DemoNativeCommand
 function Invoke-DemoNativeCommand {
     [CmdletBinding()]
     [OutputType([object[]])]
-    param([string]$FilePath, [string[]]$ArgumentList, [switch]$Elevated)
-    $program = $FilePath
-    $nativeArgs = $ArgumentList
-    if ($Elevated -and -not (Test-DemoAdministrator)) {
+    param([string]$file_path, [string[]]$argument_list, [switch]$elevated)
+    $program = $file_path
+    $native_args = $argument_list
+    if ($elevated -and -not (Test-DemoAdministrator)) {
         $program = 'sudo'
-        $nativeArgs = @($FilePath) + $ArgumentList
+        $native_args = @($file_path) + $argument_list
     }
     $global:LASTEXITCODE = 0
-    $output = @(& $program @nativeArgs 2>&1)
-    if ($LASTEXITCODE -ne 0) { throw "$FilePath exited $LASTEXITCODE`: $($output -join ' ')" }
+    $output = @(& $program @native_args 2>&1)
+    if ($LASTEXITCODE -ne 0) { throw "$file_path exited $LASTEXITCODE`: $($output -join ' ')" }
     return $output
 }
 
@@ -156,19 +156,19 @@ function Add-DemoFirewallRuleWindows {
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([bool])]
-    param([int]$Port, [string]$RuleName)
+    param([int]$port, [string]$rule_name)
 
-    if (-not $PSCmdlet.ShouldProcess("port $Port", 'open inbound firewall port and reserve listener URL')) { return $false }
-    $quotedRule = $RuleName.Replace("'", "''")
-    $quotedUser = "$env:USERDOMAIN\$env:USERNAME".Replace("'", "''")
+    if (-not $PSCmdlet.ShouldProcess("port $port", 'open inbound firewall port and reserve listener URL')) { return $false }
+    $quoted_rule = $rule_name.Replace("'", "''")
+    $quoted_user = "$env:USERDOMAIN\$env:USERNAME".Replace("'", "''")
     $inner = @"
 `$ErrorActionPreference = 'Stop'
-if (-not (Get-NetFirewallRule -DisplayName '$quotedRule' -ErrorAction SilentlyContinue)) {
-    New-NetFirewallRule -DisplayName '$quotedRule' -Direction Inbound -Protocol TCP -LocalPort $Port -Action Allow -Profile Any -ErrorAction Stop | Out-Null
+if (-not (Get-NetFirewallRule -DisplayName '$quoted_rule' -ErrorAction SilentlyContinue)) {
+    New-NetFirewallRule -DisplayName '$quoted_rule' -Direction Inbound -Protocol TCP -LocalPort $port -Action Allow -Profile Any -ErrorAction Stop | Out-Null
 }
-`$reservation = @(& netsh http show urlacl 'url=http://+:$Port/' 2>&1) -join ' '
-if (`$LASTEXITCODE -ne 0 -or `$reservation -notmatch [regex]::Escape('http://+:$Port/')) {
-    & netsh http add urlacl 'url=http://+:$Port/' 'user=$quotedUser' | Out-Null
+`$reservation = @(& netsh http show urlacl 'url=http://+:$port/' 2>&1) -join ' '
+if (`$LASTEXITCODE -ne 0 -or `$reservation -notmatch [regex]::Escape('http://+:$port/')) {
+    & netsh http add urlacl 'url=http://+:$port/' 'user=$quoted_user' | Out-Null
     if (`$LASTEXITCODE -ne 0) { throw 'Listener URL reservation failed.' }
 }
 "@
@@ -182,10 +182,10 @@ if (`$LASTEXITCODE -ne 0 -or `$reservation -notmatch [regex]::Escape('http://+:$
                 -Verb RunAs -Wait -PassThru -WindowStyle Hidden
             if ($process.ExitCode -ne 0) { throw "Elevated helper exited $($process.ExitCode)." }
         }
-        Write-Information "Firewall: opened inbound TCP $Port." -InformationAction Continue
+        Write-Information "Firewall: opened inbound TCP $port." -InformationAction Continue
         return $true
     } catch {
-        Write-Warning "Firewall: could not open TCP $Port ($($_.Exception.Message))."
+        Write-Warning "Firewall: could not open TCP $port ($($_.Exception.Message))."
         return $false
     }
 }
@@ -203,12 +203,12 @@ function Add-DemoFirewallRuleMacOS {
     $fw = '/usr/libexec/ApplicationFirewall/socketfilterfw'
     if (-not (Test-Path -LiteralPath $fw)) { return $true }
     try {
-        $globalState = (Invoke-DemoNativeCommand -FilePath $fw -ArgumentList '--getglobalstate') -join ' '
-        if ($globalState -notmatch 'enabled') { return $true }
-        $pwshPath = (Get-Process -Id $PID).Path
-        if (-not $PSCmdlet.ShouldProcess($pwshPath, 'allow incoming connections')) { return $false }
-        Invoke-DemoNativeCommand -FilePath $fw -ArgumentList @('--add', $pwshPath) -Elevated | Out-Null
-        Invoke-DemoNativeCommand -FilePath $fw -ArgumentList @('--unblockapp', $pwshPath) -Elevated | Out-Null
+        $global_state = (Invoke-DemoNativeCommand -file_path $fw -argument_list '--getglobalstate') -join ' '
+        if ($global_state -notmatch 'enabled') { return $true }
+        $pwsh_path = (Get-Process -Id $PID).Path
+        if (-not $PSCmdlet.ShouldProcess($pwsh_path, 'allow incoming connections')) { return $false }
+        Invoke-DemoNativeCommand -file_path $fw -argument_list @('--add', $pwsh_path) -Elevated | Out-Null
+        Invoke-DemoNativeCommand -file_path $fw -argument_list @('--unblockapp', $pwsh_path) -Elevated | Out-Null
         Write-Information 'Firewall: this PowerShell may accept incoming connections.' -InformationAction Continue
         return $true
     } catch {
@@ -225,30 +225,30 @@ function Add-DemoFirewallRuleLinux {
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([bool])]
-    param([int]$Port)
+    param([int]$port)
 
     try {
         if (Get-Command ufw -ErrorAction SilentlyContinue) {
-            $status = (Invoke-DemoNativeCommand -FilePath 'ufw' -ArgumentList 'status' -Elevated) -join ' '
+            $status = (Invoke-DemoNativeCommand -file_path 'ufw' -argument_list 'status' -Elevated) -join ' '
             if ($status -match 'Status:\s*active') {
-                if ($status -match "\b$Port/tcp\s+ALLOW") { return $true }
-                if (-not $PSCmdlet.ShouldProcess("$Port/tcp", 'ufw allow')) { return $false }
-                Invoke-DemoNativeCommand -FilePath 'ufw' -ArgumentList @('allow', "$Port/tcp") -Elevated | Out-Null
+                if ($status -match "\b$port/tcp\s+ALLOW") { return $true }
+                if (-not $PSCmdlet.ShouldProcess("$port/tcp", 'ufw allow')) { return $false }
+                Invoke-DemoNativeCommand -file_path 'ufw' -argument_list @('allow', "$port/tcp") -Elevated | Out-Null
                 return $true
             }
         }
         if (Get-Command firewall-cmd -ErrorAction SilentlyContinue) {
-            $state = (Invoke-DemoNativeCommand -FilePath 'firewall-cmd' -ArgumentList '--state' -Elevated) -join ' '
+            $state = (Invoke-DemoNativeCommand -file_path 'firewall-cmd' -argument_list '--state' -Elevated) -join ' '
             if ($state -match '^running$') {
-                if (-not $PSCmdlet.ShouldProcess("$Port/tcp", 'firewall-cmd --add-port')) { return $false }
-                Invoke-DemoNativeCommand -FilePath 'firewall-cmd' -ArgumentList "--add-port=$Port/tcp" -Elevated | Out-Null
+                if (-not $PSCmdlet.ShouldProcess("$port/tcp", 'firewall-cmd --add-port')) { return $false }
+                Invoke-DemoNativeCommand -file_path 'firewall-cmd' -argument_list "--add-port=$port/tcp" -Elevated | Out-Null
                 return $true
             }
         }
-        Write-Information "Firewall: no active ufw or firewalld found; inbound $Port needs nothing here." -InformationAction Continue
+        Write-Information "Firewall: no active ufw or firewalld found; inbound $port needs nothing here." -InformationAction Continue
         return $true
     } catch {
-        Write-Warning "Firewall: could not open TCP $Port ($($_.Exception.Message))."
+        Write-Warning "Firewall: could not open TCP $port ($($_.Exception.Message))."
         return $false
     }
 }
@@ -262,21 +262,21 @@ function New-DemoListener {
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([System.Net.HttpListener])]
     param(
-        [Parameter(Mandatory)][int]$Port,
-        [string]$BindAddress = 'any'
+        [Parameter(Mandatory)][int]$port,
+        [string]$bind_address = 'any'
     )
     # 'localhost' as an HttpListener prefix binds the loopback interface alone
     # - not "every interface, addressed by name" - so anything reachable from
     # another machine needs the wildcard or that NIC's own address.
     $listener = [System.Net.HttpListener]::new()
-    $wildcard = $BindAddress -in @('any', '*', '+', '0.0.0.0', '::')
+    $wildcard = $bind_address -in @('any', '*', '+', '0.0.0.0', '::')
     if ($wildcard) {
-        $listener.Prefixes.Add("http://+:$Port/")
+        $listener.Prefixes.Add("http://+:$port/")
     } else {
-        $listener.Prefixes.Add("http://${BindAddress}:$Port/")
+        $listener.Prefixes.Add("http://${bind_address}:$port/")
         # A single-NIC binding would otherwise lock the host's own browser out,
         # and loopback clients are the ones allowed to see vault passwords.
-        if ($BindAddress -ne 'localhost') { $listener.Prefixes.Add("http://localhost:$Port/") }
+        if ($bind_address -ne 'localhost') { $listener.Prefixes.Add("http://localhost:$port/") }
     }
     if (-not $PSCmdlet.ShouldProcess(($listener.Prefixes -join ', '), 'start HTTP listener')) { return $null }
     try {
@@ -287,7 +287,7 @@ function New-DemoListener {
         if ($_.Exception.ErrorCode -eq 5) {
             throw ("Access denied binding $($listener.Prefixes -join ', '). On Windows a non-loopback " +
                 "prefix needs a reservation - rerun from an elevated shell (this script offers to add " +
-                "it), or once as admin: netsh http add urlacl url=http://+:$Port/ user=$env:USERDOMAIN\$env:USERNAME")
+                "it), or once as admin: netsh http add urlacl url=http://+:$port/ user=$env:USERDOMAIN\$env:USERNAME")
         }
         throw
     }
@@ -358,7 +358,7 @@ function Test-DemoStopKey {
 # app's own routing and proxy policy, not drift.
 
 # --- REGION: Resolve-DemoVMIP
-function Resolve-DemoVMIP([string]$Name, [string]$YurunaRoot) {
+function Resolve-DemoVMIP([string]$name, [string]$yuruna_root) {
     <#
     .SYNOPSIS
     Resolve the demo VM's reachable IP, then try the explicitly supplied root's IP address file.
@@ -367,21 +367,21 @@ function Resolve-DemoVMIP([string]$Name, [string]$YurunaRoot) {
     #>
     if (Get-Command -Name 'Get-VMIP' -ErrorAction SilentlyContinue) {
         try {
-            $ip = Get-VMIP -VMName $Name
+            $ip = Get-VMIP -vm_name $name
             if ($ip) { return [string]$ip }
         } catch {
-            Write-Verbose "Get-VMIP '$Name' failed: $($_.Exception.Message); trying the IP address file."
+            Write-Verbose "Get-VMIP '$name' failed: $($_.Exception.Message); trying the IP address file."
         }
     }
-    if (-not $YurunaRoot) { return '' }
+    if (-not $yuruna_root) { return '' }
     try {
-        $handoff = Resolve-AmisAdLocation -YurunaRoot $YurunaRoot -Name 'log/cycle/handoff'
+        $handoff = Resolve-AmisAdLocation -yuruna_root $yuruna_root -Name 'log/cycle/handoff'
     } catch {
-        Write-Warning "The hand-off folder of '$YurunaRoot' is not available: $($_.Exception.Message)"
+        Write-Warning "The hand-off folder of '$yuruna_root' is not available: $($_.Exception.Message)"
         return ''
     }
-    $ipFile = Join-Path $handoff "$Name.ip.txt"
-    if (Test-Path -LiteralPath $ipFile) { return (Get-Content -LiteralPath $ipFile -Raw).Trim() }
+    $ip_file = Join-Path $handoff "$name.ip.txt"
+    if (Test-Path -LiteralPath $ip_file) { return (Get-Content -LiteralPath $ip_file -Raw).Trim() }
     return ''
 }
 
@@ -399,31 +399,31 @@ function Get-DemoPersonaSecret {
     [CmdletBinding()]
     [OutputType([object[]])]
     param(
-        [AllowEmptyString()][string]$YurunaRoot,
-        [Parameter(Mandatory)][string[]]$Usernames
+        [AllowEmptyString()][string]$yuruna_root,
+        [Parameter(Mandatory)][string[]]$usernames
     )
-    $cacheKey = ConvertTo-Json -InputObject ([ordered]@{ root = $YurunaRoot; users = @($Usernames) }) -Compress
-    if ($null -ne $script:personaCache -and $script:personaCacheKey -ceq $cacheKey) { return ,$script:personaCache }
-    $vaultError = ''
-    if (-not $YurunaRoot) {
-        $vaultError = 'framework checkout not located; pass -YurunaRoot or set YURUNA_ROOT'
+    $cache_key = ConvertTo-Json -InputObject ([ordered]@{ root = $yuruna_root; users = @($usernames) }) -Compress
+    if ($null -ne $script:persona_cache -and $script:persona_cache_key -ceq $cache_key) { return ,$script:persona_cache }
+    $vault_error = ''
+    if (-not $yuruna_root) {
+        $vault_error = 'framework checkout not located; pass -yuruna_root or set YURUNA_ROOT'
     } else {
-        try { Import-Module (Join-Path $YurunaRoot 'framework/runner/extension/authentication/default.psm1') -Force -ErrorAction Stop }
-        catch { $vaultError = $_.Exception.Message }
+        try { Import-Module (Join-Path $yuruna_root 'framework/runner/extension/authentication/default.psm1') -Force -ErrorAction Stop }
+        catch { $vault_error = $_.Exception.Message }
     }
-    $list = foreach ($u in $Usernames) {
+    $list = foreach ($u in $usernames) {
         $pw = ''
-        if ($vaultError) { $pw = "<vault error: $vaultError>" }
+        if ($vault_error) { $pw = "<vault error: $vault_error>" }
         else { try { $pw = Get-Password -Username $u } catch { $pw = "<vault error: $($_.Exception.Message)>" } }
         [ordered]@{ username = $u; password = $pw }
     }
-    $script:personaCache = @($list)
-    $script:personaCacheKey = $cacheKey
-    return ,$script:personaCache
+    $script:persona_cache = @($list)
+    $script:persona_cache_key = $cache_key
+    return ,$script:persona_cache
 }
 
 # --- REGION: Test-DemoLoopbackClient
-function Test-DemoLoopbackClient($Request) {
+function Test-DemoLoopbackClient($request) {
     <#
     .SYNOPSIS
     Whether a request arrived from this machine, addressed to it by a loopback
@@ -433,12 +433,12 @@ function Test-DemoLoopbackClient($Request) {
     (DNS rebinding): its requests then arrive from a loopback peer but name
     that site in Host, so the peer alone does not prove a local caller.
     #>
-    $addr = $Request.RemoteEndPoint.Address
+    $addr = $request.RemoteEndPoint.Address
     # A dual-stack listener reports IPv4 peers as ::ffff:127.0.0.1, which
     # IsLoopback does not recognize in its mapped form.
     if ($addr.IsIPv4MappedToIPv6) { $addr = $addr.MapToIPv4() }
     if (-not [System.Net.IPAddress]::IsLoopback($addr)) { return $false }
-    $name = [string]$Request.Url.DnsSafeHost
+    $name = [string]$request.Url.DnsSafeHost
     $literal = $null
     return ($name -eq 'localhost' -or ([System.Net.IPAddress]::TryParse($name, [ref]$literal) -and [System.Net.IPAddress]::IsLoopback($literal)))
 }
@@ -456,10 +456,10 @@ function Test-DemoRequestHost {
     #>
     [CmdletBinding()]
     [OutputType([bool])]
-    param([Parameter(Mandatory)]$Request, [string]$BindAddress = 'any')
-    $name = [string]$Request.Url.DnsSafeHost
+    param([Parameter(Mandatory)]$request, [string]$bind_address = 'any')
+    $name = [string]$request.Url.DnsSafeHost
     if (-not $name) { return $false }
-    if ($name -eq 'localhost' -or $name -eq [Environment]::MachineName -or $name -eq $BindAddress) { return $true }
+    if ($name -eq 'localhost' -or $name -eq [Environment]::MachineName -or $name -eq $bind_address) { return $true }
     $literal = $null
     if ([System.Net.IPAddress]::TryParse($name, [ref]$literal)) {
         if ([System.Net.IPAddress]::IsLoopback($literal)) { return $true }
@@ -481,35 +481,35 @@ function Test-DemoSameOrigin {
     #>
     [CmdletBinding()]
     [OutputType([bool])]
-    param([Parameter(Mandatory)]$Request)
-    $origin = [string]$Request.Headers['Origin']
+    param([Parameter(Mandatory)]$request)
+    $origin = [string]$request.Headers['Origin']
     if (-not $origin) { return $true }
-    $own = '{0}://{1}' -f $Request.Url.Scheme, $Request.Url.Authority
+    $own = '{0}://{1}' -f $request.Url.Scheme, $request.Url.Authority
     return [string]::Equals($origin.TrimEnd('/'), $own, [StringComparison]::OrdinalIgnoreCase)
 }
 
 # --- REGION: Write-DemoResponse
-function Write-DemoResponse($Response, [int]$Status, [byte[]]$Bytes, [string]$ContentType) {
+function Write-DemoResponse($response, [int]$status, [byte[]]$bytes, [string]$content_type) {
     <#
     .SYNOPSIS
     Write a byte payload to an HttpListener response and close it.
     #>
-    $Response.StatusCode = $Status
-    $Response.ContentType = $ContentType
-    $Response.ContentLength64 = $Bytes.Length
-    $Response.OutputStream.Write($Bytes, 0, $Bytes.Length)
-    $Response.OutputStream.Close()
+    $response.StatusCode = $status
+    $response.ContentType = $content_type
+    $response.ContentLength64 = $bytes.Length
+    $response.OutputStream.Write($bytes, 0, $bytes.Length)
+    $response.OutputStream.Close()
 }
 
 # --- REGION: Write-DemoJsonResponse
-function Write-DemoJsonResponse($Response, [int]$Status, $Object, [int]$Depth = 8) {
+function Write-DemoJsonResponse($response, [int]$status, $object, [int]$depth = 8) {
     <#
     .SYNOPSIS
     Write an object as a JSON response body. -Depth defaults to 8, the depth both demo servers rely on.
     #>
-    $Response.Headers['Cache-Control'] = 'no-store'
-    $bytes = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $Object -Depth $Depth))
-    Write-DemoResponse -Response $Response -Status $Status -Bytes $bytes -ContentType 'application/json'
+    $response.Headers['Cache-Control'] = 'no-store'
+    $bytes = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $object -Depth $depth))
+    Write-DemoResponse -Response $response -Status $status -Bytes $bytes -content_type 'application/json'
 }
 
 Export-ModuleMember -Function Get-DemoHostAddress, Get-DemoHostIPv4Address, Test-DemoAdministrator,

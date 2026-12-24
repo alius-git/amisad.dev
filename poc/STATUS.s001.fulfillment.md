@@ -47,7 +47,7 @@ the pre-rotation password had only `-` (cycle 2393 passed); the post-rotation
 one had `@` (every cycle after failed identically). Fix (operator-authorized):
 reset `yamisad`'s vault password to a keystroke-safe alphanumeric value, clear
 `runner.quarantine.json` (the guest had been circuit-broken after 3 failures),
-and set `testCycle.guestQuarantine.enabled: false`. Next cold cycle cleared
+and set `testCycle.guest_quarantine.enabled: false`. Next cold cycle cleared
 step 6/9 and ran green end-to-end.
 
 **Caveats (framework, not AmisAd code):**
@@ -172,7 +172,7 @@ log. That is independent of the AmisAd project code.
 - **Operator policy updates applied**: everything committed AND pushed from
   now on; framework stays pristine (my `New-GuestVM.ps1` memory edit reverted --
   and note: the as-is framework has NO memory parameter in
-  `guest.ubuntu.server.24/New-GuestVM.ps1` (only VMName/CachingProxyUrl/
+  `guest.ubuntu.server.24/New-GuestVM.ps1` (only vm_name/CachingProxyUrl/
   Username), so VMs are fixed at 12GB until a parameter lands upstream).
 - **Fresh-runner cycles 2-3**: Start-YurunaVM OOM caused by a ZOMBIE
   `test-ubuntu-server-24-01` (12GB, VHDX locked) at 192.168.7.148 from an
@@ -191,7 +191,7 @@ log. That is independent of the AmisAd project code.
   `.dockerignore` blocking `COPY target/release/*`. Fixed in `e370b0d`
   (per-service /tmp contexts).
 - **Cycles 249-251**: vacuous passes -- my comment edit broke
-  `sequenceGuid:` YAML (missing space); fixed in `36c4057`; lab reset
+  `sequence_guid:` YAML (missing space); fixed in `36c4057`; lab reset
   (operator-authorized) deleted all VMs and restarted the runner clean.
 
 - **Cycle 245**: `Start-YurunaVM` failed -- host memory exhaustion (operator
@@ -250,10 +250,10 @@ automatically if it appears.
 
 ## What is armed
 
-- **Yuruna config** (`c:\git\yuruna\test\test.config.yml`): `projectUrl` ->
+- **Yuruna config** (`c:\git\yuruna\test\test.config.yml`): `project_url` ->
   `C:/git/alius-git/amisad.dev` (local), `GH_TOKEN` set (PAT), guest list
   trimmed to `guest.ubuntu.server.24`, `shouldStopOnFailure: true`,
-  `cycleDelaySeconds: 60`, `stepTimeoutMinutes: 75`.
+  `cycle_delay_seconds: 60`, `stepTimeoutMinutes: 75`.
 - **Auth vault**: `amisad-pat` (operator-owned key) holds the PAT for the
   production GitHub-clone path; lab mode doesn't need it.
 - **Guest source (lab mode)**: guest fetches
@@ -296,7 +296,7 @@ new runner requires Hyper-V, hence Administrator.
 2. If the scenario step fails: fix in `C:\git\alius-git\amisad.dev`, commit,
    run `poc\build\serve-local.ps1`, let the next cycle retry (warm-paths
    from `build.amisad`, so retries cost ~20-30 min, not 2 h).
-3. When green: consider restoring `cycleDelaySeconds: 300` and
+3. When green: consider restoring `cycle_delay_seconds: 300` and
    `shouldStopOnFailure: false`, and un-parking sequences as later
    scenarios are implemented.
 

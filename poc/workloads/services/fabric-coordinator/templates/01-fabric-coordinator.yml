@@ -21,19 +21,19 @@ spec:
       containers:
         - name: {{ .Chart.Name }}
           image: {{ .Values.image }}
-          imagePullPolicy: {{ .Values.pullPolicy | default "IfNotPresent" }}
+          imagePullPolicy: {{ .Values.pull_policy | default "IfNotPresent" }}
           ports:
             - containerPort: {{ .Values.port }}
           env:
             - name: PORT
               value: {{ .Values.port | quote }}
-            {{- if .Values.ledgerWriteSecret }}
+            {{- if .Values.ledger_write_secret }}
             # The bearer token ledger-svc requires on appends. Only this Secret
             # carries it; the deploy step makes a new one for each build.
             - name: LEDGER_WRITE_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.ledgerWriteSecret | quote }}
+                  name: {{ .Values.ledger_write_secret | quote }}
                   key: token
             {{- end }}
           livenessProbe:
@@ -59,4 +59,4 @@ spec:
     app: {{ .Chart.Name }}
   ports:
     - port: {{ .Values.port }}
-      targetPort: {{ .Values.port }}
+      target_port: {{ .Values.port }}

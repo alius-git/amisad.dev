@@ -91,45 +91,45 @@ os arquivos de execução do Bazel nem a cadeia de ferramentas das imagens de co
    A configuração cria `host/config/current/test.config.yml` na pasta de dados a partir
    do modelo, com acesso restrito ao proprietário. Edite a cópia atual.
 
-   - `repositories.projectUrl`: `https://github.com/alius-git/amisad.dev.git`
+   - `repositories.project_url`: `https://github.com/alius-git/amisad.dev.git`
      (ou o caminho de um clone local) -- as sequências são descobertas em `poc/test/`.
    - Se um convidado precisar ler um repositório privado, use um PAT do GitHub com acesso
      de leitura. Execute estes comandos no hospedeiro. Depois, defina
-     `repositories.gitHubToken` como `vault:github-token`.
+     `repositories.git_hub_token` como `vault:github-token`.
 
      ```powershell
      Import-Module ./framework/runner/extension/authentication/default.psm1
-     Set-Password -Username github-token -NewPassword (Read-Host -MaskInput 'GitHub PAT')
+     Set-Password -Username github-token -new_password (Read-Host -MaskInput 'GitHub PAT')
      ```
 
      O Git no hospedeiro não usa essa chave. Para um repositório privado, defina a variável
      de ambiente `GH_TOKEN` no hospedeiro ou execute `gh auth login`.
    - O ciclo executa as sequências listadas em `test/test.runner.yml` deste repositório
-     (`amisad.end-to-end`); `guestSequence` só é lido quando esse arquivo não resolve nenhum plano.
+     (`amisad.end-to-end`); `guest_sequence` só é lido quando esse arquivo não resolve nenhum plano.
 
 3. **Preencha o cofre.** Na pasta `yuruna`, em `pwsh`:
 
    ```powershell
    Import-Module ./framework/runner/extension/authentication/default.psm1
    # Guest PAT for the production clone path (lab mode does not use it):
-   Set-UserVaultKey -LogicalUser amisad-pat -VaultKey amisad-pat
-   Set-Password -Username amisad-pat -NewPassword '<the PAT>'
+   Set-UserVaultKey -logical_user amisad-pat -vault_key amisad-pat
+   Set-Password -Username amisad-pat -new_password '<the PAT>'
    # One keystroke-safe (alphanumeric) password per username -- see usernames.md:
-   Set-Password -Username amisad-build-admin  -NewPassword '<alnum>'
-   Set-Password -Username amisad-core-admin   -NewPassword '<alnum>'
-   Set-Password -Username amisad-edge-a-admin -NewPassword '<alnum>'
-   Set-Password -Username amisad-edge-b-admin -NewPassword '<alnum>'
-   Set-Password -Username maya  -NewPassword '<alnum>'
-   Set-Password -Username elena -NewPassword '<alnum>'
-   Set-Password -Username tom   -NewPassword '<alnum>'
-   Set-Password -Username priya -NewPassword '<alnum>'
-   Set-Password -Username marcel -NewPassword '<alnum>'
-   Set-Password -Username kai    -NewPassword '<alnum>'
-   Set-Password -Username pat    -NewPassword '<alnum>'
-   Set-Password -Username alex   -NewPassword '<alnum>'
-   Set-Password -Username sam    -NewPassword '<alnum>'
-   Set-Password -Username dana   -NewPassword '<alnum>'
-   Set-Password -Username ingrid -NewPassword '<alnum>'
+   Set-Password -Username amisad-build-admin  -new_password '<alnum>'
+   Set-Password -Username amisad-core-admin   -new_password '<alnum>'
+   Set-Password -Username amisad-edge-a-admin -new_password '<alnum>'
+   Set-Password -Username amisad-edge-b-admin -new_password '<alnum>'
+   Set-Password -Username maya  -new_password '<alnum>'
+   Set-Password -Username elena -new_password '<alnum>'
+   Set-Password -Username tom   -new_password '<alnum>'
+   Set-Password -Username priya -new_password '<alnum>'
+   Set-Password -Username marcel -new_password '<alnum>'
+   Set-Password -Username kai    -new_password '<alnum>'
+   Set-Password -Username pat    -new_password '<alnum>'
+   Set-Password -Username alex   -new_password '<alnum>'
+   Set-Password -Username sam    -new_password '<alnum>'
+   Set-Password -Username dana   -new_password '<alnum>'
+   Set-Password -Username ingrid -new_password '<alnum>'
    ```
 
    O cofre é um arquivo local ignorado pelo Git. Cadastre cada novo nome de usuário antes de sua
@@ -146,7 +146,7 @@ os arquivos de execução do Bazel nem a cadeia de ferramentas das imagens de co
      agregador do grupo e este hospedeiro obtém o endereço de volta (não há nada para
      configurar além do proxy de cache que este hospedeiro já usa);
    - informe-o: `$env:YURUNA_STASH_SERVICE_HOST = '<address>'` ou
-     `pwsh test/Initialize-AmisAdLab.ps1 -StashServiceHost '<address>'`, neste
+     `pwsh test/Initialize-AmisAdLab.ps1 -stash_service_host '<address>'`, neste
      repositório.
 
    O preflight consulta `/healthz` em cada candidato antes de iniciar qualquer etapa demorada,
@@ -192,7 +192,7 @@ os cenários independentes sem VMs por cenário. Os nomes dos hospedeiros são d
                       authorized_keys over the harness SSH channel, and
                       amisad-core's login to each is proved.
 [5] scenarios in order, each: restore amisad-core -> drive over SSH
-    (sshWaitReady + sshFetchAndExecute; no OCR, so live edge VMs cannot
+    (ssh_wait_ready + ssh_fetch_and_execute; no OCR, so live edge VMs cannot
     disturb it) -> check every target verification point. slice-runtime runs on amisad-edge-a
     (s004 also on amisad-edge-b, with attested region identity).
 ```
@@ -215,7 +215,7 @@ hipervisor como o usuário que fez a chamada, portanto não precisam de elevaç�
 o requisito aplicável ao hospedeiro detectado antes de acessar uma VM):
 
 ```powershell
-pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -SkipPreCycleConfigCheck
+pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -skip_pre_cycle_config_check
 ```
 
 `Invoke-AmisAdScenarioSuite.ps1` remove todas as VMs de laboratório amisad e as VMs `test-*`
@@ -227,7 +227,7 @@ lista. Uma execução bem-sucedida termina com `ALL SCENARIOS PASSED`,
 deixando `amisad-core` e as duas VMs de borda em execução como ambiente da demonstração.
 
 Os logs das etapas ficam em `amisad-tests`, na pasta `work/tmp` da pasta de dados do Yuruna.
-Para usar uma pasta diferente, use `-LogDir`. Para acompanhar o progresso, abra
+Para usar uma pasta diferente, use `-log_dir`. Para acompanhar o progresso, abra
 `http://localhost:8080/status/`. Espere ~15 min para a compilação, ~15 min por
 nó de borda, ~20 min para a VM do cluster e alguns minutos por cenário.
 
@@ -241,7 +241,7 @@ instalação.
 **Entrega do repositório.** Os convidados baixam o arquivo de código-fonte do projeto
 (`/yuruna-project-archive.tar.gz`) do serviço do hospedeiro. O arquivo contém o HEAD do clone do projeto, na pasta `work/project`
 da pasta de dados do Yuruna. A raiz do arquivo contém `poc/`, `test/` e os outros arquivos do projeto. O
-executor clona o projeto a partir de `repositories.projectUrl`. O arquivo não
+executor clona o projeto a partir de `repositories.project_url`. O arquivo não
 inclui edições sem commit.
 
 Tanto o [script de compilação](../../../poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh)
@@ -265,8 +265,8 @@ quando uma política é definida.
 para caber em uma URL): o psql a lê pela entrada padrão com o registro de
 instruções desativado, e somente o Secret `amisad-database` a guarda. `deploy.sh` passa
 `DATABASE_URL` (IP do nó:5432) para ledger-svc, seller-svc e resource-svc pelo valor Helm
-`databaseUrl`, escrita com `$(AMISAD_DB_PASSWORD)` e `$(NODE_IP)`, e indica o
-Secret no valor `databasePasswordSecret`, de modo que cada pod monta a URL ao
+`database_url`, escrita com `$(AMISAD_DB_PASSWORD)` e `$(NODE_IP)`, e indica o
+Secret no valor `database_password_secret`, de modo que cada pod monta a URL ao
 iniciar e nem a release do Helm nem o Deployment guardam a senha; as gravações
 vão primeiro para o PostgreSQL, e os pods recarregam o estado na inicialização. s001 verifica se as linhas
 foram gravadas e se um `kubectl rollout restart` recarrega as cadeias verificáveis e o
@@ -285,7 +285,7 @@ Outros cenários verificam estes resultados:
 - s008: os lançamentos de ajuste compensatórios, a concessão de divulgação e seu único uso.
 - s010: a certificação independente em quatro dimensões e a localização da adulteração.
 
-Se `databaseUrl` estiver vazio (o padrão do chart), um serviço mantém seus dados em memória.
+Se `database_url` estiver vazio (o padrão do chart), um serviço mantém seus dados em memória.
 `cargo test` e os serviços básicos usam esse modo.
 
 **Token de gravação do ledger.** A função `amisad_publish_ledger_write_token` de `deploy.sh`,
@@ -293,7 +293,7 @@ executada logo após a senha do banco de dados, cria um token de 64 caracteres h
 o publica somente como o Secret `amisad/amisad-ledger-write` (chave `token`; o
 anterior é excluído, e o novo é criado a partir da entrada padrão). Os charts de ledger-svc,
 fabric-coordinator, seller-svc e platform-svc o leem em
-`LEDGER_WRITE_TOKEN` (`ledgerWriteSecret`). O ledger-svc responde a qualquer POST sem
+`LEDGER_WRITE_TOKEN` (`ledger_write_secret`). O ledger-svc responde a qualquer POST sem
 `Authorization: Bearer <token>` com 401 `write_token_required`; os GETs continuam abertos.
 `test/amisad-scenario.sh` lê o Secret em `amisad-core` e envia o token pela
 entrada padrão do ssh da borda, onde o comando de inicialização o carrega no ambiente
@@ -309,7 +309,7 @@ remove e recria essas VMs automaticamente. Para um laboratório mantido, aplique
 `amisad`. Capture novamente o snapshot de infraestrutura reparado e reconstrua a partir dele
 o snapshot `amisad-core` implantado; para uma VM implantada em execução, reinicie seller após
 aplicar as concessões. O resource-svc lê a tabela de políticas assim que uma implantação lhe passa
-`databaseUrl`.
+`database_url`.
 
 ```sql
 GRANT SELECT, INSERT, UPDATE ON seller.inventory TO amisad;
@@ -333,7 +333,7 @@ do stash service por HTTP sem criptografia:
 
 O programa que envia um arquivo controla o conteúdo desse arquivo. Portanto, cada uma dessas entradas é verificada
 contra um SHA-256 incluído no **mesmo comando de inicialização** (o `command:` da
-etapa `sshFetchAndExecute`), calculado no hospedeiro durante a etapa e **antes** de a entrada
+etapa `ssh_fetch_and_execute`), calculado no hospedeiro durante a etapa e **antes** de a entrada
 ser extraída, instalada ou executada.
 
 O digest é a fronteira de confiança. O serviço do hospedeiro oferece apenas HTTP.
@@ -343,7 +343,7 @@ Portanto, um transporte mais seguro não está disponível.
 | --- | --- | --- | --- |
 | Arquivo de código-fonte do projeto | compile, deploy | `AMISAD_PROJECT_ARCHIVE_SHA256` | `${ext:digest.GetArchiveSha256(project)}`: o arquivo tar é solicitado ao host service por loopback, e os bytes da resposta são submetidos ao hash. |
 | `poc/db/schema.sql` | db | `AMISAD_SCHEMA_SHA256` | `${ext:digest.GetFileSha256(data/work/project/poc/db/schema.sql)}`: o arquivo servido pelo serviço. |
-| Arquivo de binários específico da arquitetura | deploy | `AMISAD_BINARIES_SHA256` | `${ext:digest.GetPublishedSha256(amisad-binaries)}`: logo após a compilação enviar os binários, a etapa `callExtension` da sequência de compilação solicita à **VM de compilação** o SHA-256 do arquivo que ela criou, pelo canal SSH do harness. |
+| Arquivo de binários específico da arquitetura | deploy | `AMISAD_BINARIES_SHA256` | `${ext:digest.GetPublishedSha256(amisad-binaries)}`: logo após a compilação enviar os binários, a etapa `call_extension` da sequência de compilação solicita à **VM de compilação** o SHA-256 do arquivo que ela criou, pelo canal SSH do harness. |
 
 Cada script verifica o download, exclui-o quando há divergência e falha de forma segura com
 código de saída 7 e uma mensagem que identifica a variável quando o digest está **ausente** -- um valor vazio
@@ -433,7 +433,7 @@ antigas. Arquivos grandes gravados recentemente são perdidos primeiro: um biná
 instalado como última ação de um script ainda não ultrapassou o intervalo de
 gravação pendente do sistema de arquivos, ao contrário dos arquivos pequenos gravados segundos antes.
 Os scripts de convidado descarregam o cache no fim de suas próprias execuções; uma sequência cuja última gravação
-é feita por um `sshExec` inline (que não tem essa etapa final) acrescenta uma etapa explícita de `sync`
+é feita por um `ssh_exec` inline (que não tem essa etapa final) acrescenta uma etapa explícita de `sync`
 antes do snapshot.
 
 <a id="stash-artifact-naming"></a>
@@ -463,13 +463,13 @@ de outra arquitetura.
 1. Implemente o script de execução do convidado em `poc/test/ubuntu.server.24/`
    (`ubuntu.server.24.amisad-core.sNNN.<word>.sh`) e a sequência em
    `poc/test/`. Comece pelo conjunto s001-s004: encadeie para
-   `...amisad-core.deploy`, use `requiresSnapshot`/`loadDiskSnapshot`
+   `...amisad-core.deploy`, use `requires_snapshot`/`load_disk_snapshot`
    `amisad-core`, `username: amisad-core-admin` e `hostname: amisad-core`.
-   `component:` é um único bloco `retry` -- `loadDiskSnapshot`,
-   `sshWaitReady` e depois `sshFetchAndExecute` de
+   `component:` é um único bloco `retry` -- `load_disk_snapshot`,
+   `ssh_wait_ready` e depois `ssh_fetch_and_execute` de
    `...amisad-core.ready.sh`, que reinicia os serviços implantados nos pods
    existentes agora e espera que todos os NodePorts respondam. `workload:` é
-   `sshFetchAndExecute` do script do cenário mais `saveSystemDiagnostic`,
+   `ssh_fetch_and_execute` do script do cenário mais `save_system_diagnostic`,
    deliberadamente fora do retry: preparar o cluster é
    idempotente e justifica uma segunda tentativa, enquanto um cenário que só passa
    ao ser repetido está apontando um defeito. Portanto, o script do cenário pressupõe um

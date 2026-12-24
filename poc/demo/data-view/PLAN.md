@@ -115,10 +115,10 @@ existing deck.
 Copy-adapt from `poc/demo/by-act/Start-AmisAdByActDemo.ps1` (do not dot-source it). Carry over
 verbatim-in-behavior:
 
-- `param` block: `-Port` (default **8092**), `-YurunaRoot`, `-CoreIP`,
-  `-EdgeAIP`, `-EdgeBIP`, `-BindAddress` (default `localhost`; `any`/`*`/`+`
+- `param` block: `-Port` (default **8092**), `-yuruna_root`, `-core_ip`,
+  `-edge_aip`, `-edge_bip`, `-bind_address` (default `localhost`; `any`/`*`/`+`
   = wildcard; a single hostname/IP binds that NIC **plus** localhost),
-  `-SharePersonaPasswords`.
+  `-share_persona_passwords`.
 - Framework bootstrap: dot-source `../../../test/Import-AmisAdHostHelper.ps1`,
   `Resolve-YurunaRoot` (warn-and-degrade), `Initialize-AmisAdHost`
   (warn-and-degrade), forward-slash relative paths.
@@ -126,7 +126,7 @@ verbatim-in-behavior:
 - `Get-DemoPersonaSecret` with the 11-user list and per-process cache.
 - `Test-DemoLoopbackClient` and the per-request vault-password gate on
   `/api/personas` (`<withheld: remote viewer>` for remote clients unless
-  `-SharePersonaPasswords`).
+  `-share_persona_passwords`).
 - Listener prefix + wildcard handling, the Windows http.sys
   access-denied rethrow with the `netsh http add urlacl` hint, and the
   startup banner that enumerates reachable non-loopback URLs.
@@ -146,15 +146,15 @@ Changes and additions:
    `/slides.html` -> `slides.html`; everything else falls through to the
    normal static resolver (`ui/...`, `art/...`).
 3. **`GET /api/topology`** -- unchanged shape:
-   `{ core, edgeA, edgeB }`.
+   `{ core, edge_a, edge_b }`.
 4. **`GET /api/vms`** -- `[ { name, state, ip } ]` for `amisad-core`,
    `amisad-edge-a`, `amisad-edge-b`. `state` from the host driver's
    `Get-VMState` (contract values `absent|stopped|running|unknown`, portable
    across KVM/Hyper-V/UTM); guard with
    `Get-Command Get-VMState -ErrorAction SilentlyContinue` and report
    `unknown` when the driver is absent, exactly like `Resolve-DemoVMIP` guards
-   `Get-VMIP`. `ip` from the already-resolved `$CoreIP`/`$EdgeAIP`/
-   `$EdgeBIP`. Cache the whole answer for 5 seconds (`$script:vmCache`,
+   `Get-VMIP`. `ip` from the already-resolved `$core_ip`/`$edge_aip`/
+   `$edge_bip`. Cache the whole answer for 5 seconds (`$script:vmCache`,
    `$script:vmCacheAt`) -- `virsh domstate` per VM per poll is cheap but the
    KVM IP fallback chain is not, and the UI polls.
 5. **`GET /api/subjects`** -- `{ maya: "<hash>", pat: "<hash>" }` where
@@ -540,7 +540,7 @@ table is authoritative -- do not add speculative touches.
 
 - Both windows poll the journal each second; the actions window is the only
   writer. Any number of viewers can open `/` or `/data` on any machine that
-  can reach the port (with `-BindAddress any`); they all reconstruct the
+  can reach the port (with `-bind_address any`); they all reconstruct the
   same timeline and see the same flashes.
 - Reload-safe: timeline and notebook rebuild from the journal; box values
   rebuild from the next sweep.
@@ -604,7 +604,7 @@ the s008 countdown talk-over).
 Sections: what this demo is (two windows + deck, one server); prerequisites
 (green end-to-end run, VMs still up, Yuruna checkout for vault passwords --
 same as `poc/demo/by-act`); start (`pwsh poc/demo/data-view/Start-AmisAdDataViewDemo.ps1`,
-`-BindAddress any` for presenting from another machine, firewall + Windows
+`-bind_address any` for presenting from another machine, firewall + Windows
 urlacl notes); the three URLs; stage setup (section 9); the 30-minute budget table
 below; "what the boxes can and cannot show" (the hidden-state list from
 section 7.2 -- invisibility as feature); troubleshooting (core IP unresolved; 502s;
@@ -654,7 +654,7 @@ Optional steps remain the schedule buffer.
    rendering new events (no silently-frozen windows).
 7. Refusal path: run s006 through s006-08 (out-of-scope) -- shield glyph in
    Pat's lane, `refused-pass` in the journal.
-8. Remote path: restart with `-BindAddress any`; from the LAN IP: both
+8. Remote path: restart with `-bind_address any`; from the LAN IP: both
    windows load, `/api/personas` returns withheld passwords, journal sync
    still works across two machines.
 9. `git -C /home/ytest/git/amisad.dev status --short` shows only

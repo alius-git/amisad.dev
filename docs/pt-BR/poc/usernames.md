@@ -18,7 +18,7 @@ a partir da raiz do checkout do Yuruna em `pwsh`:
 
 ```powershell
 Import-Module ./framework/runner/extension/authentication/default.psm1
-Set-Password -Username <name> -NewPassword '<alphanumeric>'
+Set-Password -Username <name> -new_password '<alphanumeric>'
 ```
 
 <a id="vms-and-administrators"></a>

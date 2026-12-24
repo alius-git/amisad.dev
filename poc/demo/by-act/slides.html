@@ -517,7 +517,7 @@
     <li><b>Budget:</b> intro 3 - Act I 9 - Act II 8 - Act III 8 - close 2 = 30 min. Optional steps are the buffer.</li>
     <li><b>Recovery:</b> any step can be re-run; "Reset demo state" only clears the browser notebook, never the lab.</li>
   </ul>
-  <div class="notes">Not an audience slide. If a VM rebooted before the demo, re-arm per poc/demo.md (coordinator memory is lost on reboot; ledgers survive). If the core IP is unresolved, restart the server with -CoreIP. Persona passwords come from the host authentication vault via the persona card.</div>
+  <div class="notes">Not an audience slide. If a VM rebooted before the demo, re-arm per poc/demo.md (coordinator memory is lost on reboot; ledgers survive). If the core IP is unresolved, restart the server with -core_ip. Persona passwords come from the host authentication vault via the persona card.</div>
   <div class="footer">AmisAd demo</div>
 </section>
 
@@ -525,8 +525,8 @@
   "use strict";
   const slides = [...document.querySelectorAll(".slide")];
   const hud = document.getElementById("hud");
-  const edgePrev = document.getElementById("edge-prev");
-  const edgeNext = document.getElementById("edge-next");
+  const edge_prev = document.getElementById("edge-prev");
+  const edge_next = document.getElementById("edge-next");
   const clamp = (i) => Math.min(Math.max(i, 0), slides.length - 1);
   const fromHash = () => {
     const n = parseInt(location.hash.slice(1), 10);
@@ -537,8 +537,8 @@
   function render() {
     slides.forEach((s, j) => s.classList.toggle("current", j === at));
     document.body.classList.toggle("on-divider", slides[at].classList.contains("divider"));
-    edgePrev.disabled = at === 0;
-    edgeNext.disabled = at === slides.length - 1;
+    edge_prev.disabled = at === 0;
+    edge_next.disabled = at === slides.length - 1;
     hud.textContent = (at + 1) + " / " + slides.length + " -- N next - P prev - S notes";
   }
   // One history entry per slide, so the browser's Back button walks the deck
@@ -573,8 +573,8 @@
     else if (k === "s") { e.preventDefault(); document.body.classList.toggle("show-notes"); }
   });
 
-  edgePrev.addEventListener("click", () => show(at - 1));
-  edgeNext.addEventListener("click", () => show(at + 1));
+  edge_prev.addEventListener("click", () => show(at - 1));
+  edge_next.addEventListener("click", () => show(at + 1));
   addEventListener("click", (e) => {
     // The edge strips carry their own handlers; the notes panel and links are
     // read/clicked, not navigated through.

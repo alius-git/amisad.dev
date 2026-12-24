@@ -117,7 +117,7 @@ The differences do not change the API contracts in `contracts/openapi/`.
   incidents, and identity-mock's tokens, stay in process behind the real APIs.
 - **Ledger write token.** The deployment script makes a token for each build.
   It keeps the token in the Kubernetes Secret `amisad/amisad-ledger-write`.
-  The charts for `ledger-svc`, `fabric-coordinator`, `seller-svc` and `platform-svc` use `ledgerWriteSecret` to read this Secret.
+  The charts for `ledger-svc`, `fabric-coordinator`, `seller-svc` and `platform-svc` use `ledger_write_secret` to read this Secret.
   The test script sends the token to `slice-runtime` on standard input through SSH.
 
   If `ledger-svc` has a token, each POST must include `Authorization: Bearer <LEDGER_WRITE_TOKEN>` with that token.

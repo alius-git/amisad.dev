@@ -3,35 +3,35 @@
 # GUID: 421d0494-a56a-4975-9082-7f4d73a1bf30
 # AmisAd POC - Components information - localhost (skeleton).
 # NOTE: The Dockerfiles for the services use the Rust workspace root (poc/)
-# as the build context. Each buildPath identifies a component directory.
-# The buildCommand supplies the path to the workspace root.
+# as the build context. Each build_path identifies a component directory.
+# The build_command supplies the path to the workspace root.
 ---
-# --- REGION: globalVariables
-globalVariables:
+# --- REGION: global_variables
+global_variables:
   DOCKER_SCAN_SUGGEST:   "false"
-  buildCommand: docker build --progress=plain --rm -f "${env:buildPath}/Dockerfile" -t "${env:containerPrefix}/${env:project}:latest" ../..
-  tagCommand: docker tag "${env:containerPrefix}/${env:project}:latest" "$([Environment]::GetEnvironmentVariable("${env:registryName}.registryLocation"))/${env:containerPrefix}/${env:project}:latest"
-  pushCommand: docker push "$([Environment]::GetEnvironmentVariable("${env:registryName}.registryLocation"))/${env:containerPrefix}/${env:project}:latest"
+  build_command: docker build --progress=plain --rm -f "${env:build_path}/Dockerfile" -t "${env:container_prefix}/${env:project}:latest" ../..
+  tag_command: docker tag "${env:container_prefix}/${env:project}:latest" "$([Environment]::GetEnvironmentVariable("${env:registry_name}.registry_location"))/${env:container_prefix}/${env:project}:latest"
+  push_command: docker push "$([Environment]::GetEnvironmentVariable("${env:registry_name}.registry_location"))/${env:container_prefix}/${env:project}:latest"
 
 # --- REGION: components
 components:
 - project: "seller-svc"
-  buildPath: "services/seller-svc"
+  build_path: "services/seller-svc"
 - project: "resource-svc"
-  buildPath: "services/resource-svc"
+  build_path: "services/resource-svc"
 - project: "ads-svc"
-  buildPath: "services/ads-svc"
+  build_path: "services/ads-svc"
 - project: "insights-svc"
-  buildPath: "services/insights-svc"
+  build_path: "services/insights-svc"
 - project: "platform-svc"
-  buildPath: "services/platform-svc"
+  build_path: "services/platform-svc"
 - project: "audit-svc"
-  buildPath: "services/audit-svc"
+  build_path: "services/audit-svc"
 - project: "connect-svc"
-  buildPath: "services/connect-svc"
+  build_path: "services/connect-svc"
 - project: "fabric-coordinator"
-  buildPath: "services/fabric-coordinator"
+  build_path: "services/fabric-coordinator"
 - project: "identity-mock"
-  buildPath: "services/identity-mock"
+  build_path: "services/identity-mock"
 - project: "ledger-svc"
-  buildPath: "services/ledger-svc"
+  build_path: "services/ledger-svc"
