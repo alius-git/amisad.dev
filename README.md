@@ -61,7 +61,8 @@ Before a commit, `tools/githooks/pre-commit` does a check of the source
 metadata in the Git index.
 If `pwsh` or `Test-SourceMetadata.ps1` is missing, the hook gives a warning and continues without this check.
 The hook also updates the inventories.
-The hook runs only in a clone with `git config core.hooksPath tools/githooks`.
+The `tools/githooks/commit-msg` hook refuses a commit message that contains a credit for a tool.
+The hooks run only in a clone with `git config core.hooksPath tools/githooks`.
 The host installation scripts enable the hook only in the framework repository.
 
 ---

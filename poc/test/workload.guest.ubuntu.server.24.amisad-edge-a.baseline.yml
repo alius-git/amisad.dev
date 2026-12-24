@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../yuruna/framework/runner/schemas/sequence.schema.yml
 
 # LICENSEURI https://yuruna.link/license
-# Copyright (c) 2019-2026 by Alisson Sol et al.
+# Copyright (c) 2026 by Alisson Sol et al.
 #
 # AmisAd POC - region A edge VM: boot-time IP reporter, snapshotted as "amisad-edge-a".
 # See https://yuruna.link/42010605-00b9

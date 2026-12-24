@@ -1,5 +1,5 @@
 // LICENSEURI https://yuruna.link/license
-// Copyright (c) 2019-2026 by Alisson Sol et al.
+// Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 423d242b-3c48-4bc0-ad9a-7a849cb5afda
 // A review of the machine translations is necessary.
 // English is the source language and the language fallback.

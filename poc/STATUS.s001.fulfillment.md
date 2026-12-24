@@ -121,8 +121,8 @@ failure that is NOT in the AmisAd code:
   (`Get-LocalOSPassword`) and the login sequence (`Get-Password`) key on
   `vault[yuuser24]`; the fresh VMs and the vault have diverged. **Remediation
   (operator):** refresh/clear the `yuuser24` entry in
-  `test/status/extension/authentication/vault.yml`, or force a base-image
-  rebuild (`vmImage.alwaysRedownload: true` for one cycle), then re-run.
+  `test/status/extension/authentication/vault.yml`, or remove the
+  base image of the guest to rebuild it, then re-run.
 
 - **The runner cannot be stopped from the automation session** (it is elevated;
   this UAC-filtered session can neither `Stop-Process` it nor `Remove-YurunaVM` its

@@ -238,3 +238,77 @@ test('the shared script holds the Safari 13.1 baseline of the data-view pages', 
   assert.doesNotMatch(text, /^\s*(import|export)\b/m, 'a plain script, not a module');
   for (const api of ['replaceAll(', '.at(', 'structuredClone(']) assert.ok(!text.includes(api), api);
 });
+
+// A page for the question: only the parts of the document that question.js uses.
+function questionPage() {
+  const listeners = [];
+  const element = () => {
+    const el = { style: {}, attributes: {}, children: [], parent: null, hidden: false, value: '', textContent: '', id: '',
+      setAttribute(name, value) { el.attributes[name] = value; },
+      appendChild(child) { child.parent = el; el.children.push(child); },
+      removeChild(child) { el.children.splice(el.children.indexOf(child), 1); },
+      focus() { document.activeElement = el; } };
+    return el;
+  };
+  const document = { createElement: element, body: element(),
+    addEventListener: (_, fn) => listeners.push(fn),
+    removeEventListener: (_, fn) => listeners.splice(listeners.indexOf(fn), 1) };
+  const context = vm.createContext({ document });
+  vm.runInContext(read('common/question.js'), context, { filename: 'question.js' });
+  const opener = element();
+  opener.focus();
+  const all = (el) => [el].concat(...el.children.map(all));
+  const page = {
+    opener, document, listeners,
+    ask: () => vm.runInContext('AmisAdQuestion', context).ask('Reset?'),
+    find: (test) => all(document.body).find(test),
+    key(key) {
+      const event = { key, target: document.activeElement, preventDefault() {}, stopPropagation() {} };
+      listeners.slice().forEach((fn) => fn(event));
+    }
+  };
+  return page;
+}
+const settled = (answer) => Promise.race([answer, new Promise((resolve) => setImmediate(resolve, 'open'))]);
+
+test('a console asks a numbered question before a reset, and only a typed CONFIRM is Yes', async () => {
+  for (const file of ['by-act/ui/app.js', 'data-view/ui/actions.js', 'data-view/ui/data.js']) {
+    assert.doesNotMatch(read(file), /(^|[^.\w])(window\.)?confirm\(/m, file);
+    assert.match(read(file), /if \(!await AmisAdQuestion\.ask\(/, file);
+  }
+  for (const html of ['by-act/ui/index.html', 'data-view/ui/actions.html', 'data-view/ui/data.html']) {
+    assert.ok(read(html).includes('<script src="/common/question.js"></script>'), html);
+  }
+
+  for (const key of ['2', 'Escape']) {
+    const page = questionPage();
+    const answer = page.ask();
+    const box = page.find((el) => el.attributes.role === 'dialog');
+    assert.equal(box.attributes['aria-labelledby'], page.find((el) => el.textContent === 'Reset?').id);
+    assert.equal(page.document.activeElement.textContent, '2 No');
+    page.key(key);
+    assert.equal(await settled(answer), false, key);
+    assert.equal(page.document.activeElement, page.opener);
+    assert.equal(page.document.body.children.length + page.listeners.length, 0, 'the question leaves nothing on the page');
+  }
+
+  const page = questionPage();
+  const answer = page.ask();
+  page.key('1');
+  const word = page.document.activeElement;
+  assert.equal(word.id, 'question-word');
+  for (const wrong of ['', 'yes', 'confirm']) {
+    word.value = wrong;
+    page.key('Enter');
+    assert.equal(await settled(answer), 'open', wrong);
+  }
+  assert.equal(word.attributes['aria-invalid'], 'true');
+  page.key('Tab');
+  assert.equal(page.document.activeElement.textContent, '1 Yes');
+  page.key('Tab');
+  page.key('Tab');
+  assert.equal(page.document.activeElement, word, 'Tab keeps the focus in the question');
+  word.value = 'CONFIRM';
+  page.key('Enter');
+  assert.equal(await settled(answer), true);
+});

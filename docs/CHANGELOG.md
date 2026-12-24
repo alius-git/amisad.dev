@@ -7,7 +7,12 @@ See [yuruna/docs/CHANGELOG.md](https://github.com/alissonsol/yuruna/blob/main/do
 
 ## 2026.12.23
 
-- The script versions and software inventories agree with Yuruna `2026.12.23`.
+- **Dependency upgrades.** The k8s workload script uses Distribution 3 for its local
+  registry and keeps the registry data. The NATS Server version is 2.15.4.
+- **Also in this release.** The seller service does not accept a 409 answer from the ledger
+  as a settlement confirmation. The guest scripts stop if the account has no home folder.
+  The lab scripts refuse unknown options. The script versions and inventories use
+  Yuruna release `2026.12.23`.
 
 ## 2026.11.08
 
@@ -73,7 +78,7 @@ See [yuruna/docs/CHANGELOG.md](https://github.com/alissonsol/yuruna/blob/main/do
 
 LICENSEURI https://yuruna.link/license
 
-Copyright (c) 2019-2026 by Alisson Sol et al.
+Copyright (c) 2026 by Alisson Sol et al.
 
 Last review: 2026.12.23
 

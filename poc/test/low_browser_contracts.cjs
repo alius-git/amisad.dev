@@ -1,5 +1,5 @@
 // LICENSEURI https://yuruna.link/license
-// Copyright (c) 2019-2026 by Alisson Sol et al.
+// Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 427c3c48-cc3a-4a7e-bede-9fa2a942a288
 // Drives Chrome through its DevTools protocol with Node built-ins only, so the
 // check needs no browser automation package.

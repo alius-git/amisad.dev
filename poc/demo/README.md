@@ -25,6 +25,9 @@ The ports and browser storage are different, but the 2 consoles can change data 
 
 The consoles use the same [scenario script](common/scenario-script.js) for the user roles, acts, steps and API calls.
 The 2 servers supply the file at `/common/scenario-script.js`.
+Before a reset, the consoles ask a [numbered question](common/question.js).
+To reset, select `1` and type `CONFIRM`.
+To keep the data, select `2`.
 Each console has a different proxy and uses different browser storage.
 
 ## The scenario script

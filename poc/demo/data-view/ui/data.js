@@ -357,7 +357,7 @@
 
   // --- REGION: Reset
   async function resetDemo() {
-    if (!window.confirm(
+    if (!await AmisAdQuestion.ask(
       "This reset clears the diagram, saved IDs and check marks in all open demo windows.\n\n" +
       "The lab keeps the offers and orders. This window does not change consent records.")) return;
     await AD.journal.reset();

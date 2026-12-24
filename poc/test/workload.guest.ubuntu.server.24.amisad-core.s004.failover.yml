@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../yuruna/framework/runner/schemas/sequence.schema.yml
 
 # LICENSEURI https://yuruna.link/license
-# Copyright (c) 2019-2026 by Alisson Sol et al.
+# Copyright (c) 2026 by Alisson Sol et al.
 #
 # The snapshot sets the initial state for each scenario.
 # The test starts slice-runtime with SSH on the 2 edge VMs.

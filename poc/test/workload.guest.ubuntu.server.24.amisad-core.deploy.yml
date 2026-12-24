@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../yuruna/framework/runner/schemas/sequence.schema.yml
 
 # LICENSEURI https://yuruna.link/license
-# Copyright (c) 2019-2026 by Alisson Sol et al.
+# Copyright (c) 2026 by Alisson Sol et al.
 #
 # AmisAd POC - cluster VM deploy tier: restore the amisad-core-k8s snapshot, deploy the ten
 # services + demo users from the stash binaries, then snapshot as "amisad-core".

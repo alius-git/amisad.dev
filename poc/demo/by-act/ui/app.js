@@ -283,8 +283,8 @@ async function boot() {
     sel.appendChild(opt);
   }
   sel.onchange = () => selectPersona(sel.value);
-  $("#reset-state").onclick = () => {
-    if (!confirm("This reset clears the saved IDs and check marks in this browser. It does not change the lab records.")) return;
+  $("#reset-state").onclick = async () => {
+    if (!await AmisAdQuestion.ask("This reset clears the saved IDs and check marks in this browser. It does not change the lab records.")) return;
     for (const k of Object.keys(state)) delete state[k];
     for (const k of Object.keys(done)) delete done[k];
     save();

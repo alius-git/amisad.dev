@@ -57,4 +57,4 @@ VERSION text eol=lf
 docs/sbom/** text eol=lf
 tools/Sync-Sbom.py text eol=lf
 tools/sbom_*.py text eol=lf
-tools/githooks/pre-commit text eol=lf
+tools/githooks/* text eol=lf

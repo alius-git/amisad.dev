@@ -1,5 +1,5 @@
 // LICENSEURI https://yuruna.link/license
-// Copyright (c) 2019-2026 by Alisson Sol et al.
+// Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 42cfd1eb-922d-4ddc-86d9-1c735b91bd65
 import 'package:amisad_buyer/main.dart';
 import 'package:flutter_test/flutter_test.dart';

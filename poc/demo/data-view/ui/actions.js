@@ -368,7 +368,7 @@
 
   // --- REGION: Reset
   async function resetDemo() {
-    if (!window.confirm(
+    if (!await AmisAdQuestion.ask(
       "This reset clears the diagram, saved IDs and check marks in all open demo windows.\n\n" +
       "The lab keeps the offers and orders. If Maya revoked permission for participation or contribution, this window tries to give that permission again. A new grant adds a consent record.")) return;
     var btn = $("#reset-demo");
