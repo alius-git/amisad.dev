@@ -147,6 +147,14 @@ Look for increases in scope, abstractions without a requirement and missing erro
 Also look for changes to files that are not part of the task.
 If you find these problems, examine your method again before you continue.
 
+## Use snake_case for variables and configuration settings
+
+Use lowercase `snake_case` for each new variable and configuration setting.
+This rule includes parameters, fields and configuration keys. An example is `host_id`.
+Use `UPPER_SNAKE_CASE` for constants and environment variables.
+
+Keep a different name only if an external interface or the programming language makes it mandatory.
+
 ## Preserve operator configuration
 
 When a tool writes an operator configuration file again, keep each value that the operator set.
