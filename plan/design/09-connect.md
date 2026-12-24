@@ -2,7 +2,7 @@
 
 > One sentence: connect-svc is the integration gateway -- versioned contracts, sandbox tenants, least-privilege workload credentials, and replayable event sync -- with no buyer-related surface in any contract, by construction.
 
-See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadconnect). Dashed = designed, not built. The registration and credentials box, the gateway and the order mirror are part of connect-svc (vm-core); the first box merges partner registration (sandbox until certified) with the workload credentials it unlocks (per tenant, per capability).
+See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadconnect). Dashed = designed, not built. The registration and credentials box, the gateway and the order mirror are part of connect-svc (amisad-core). The first box contains the partner registration (sandbox until certified) and its workload credentials (for each tenant and capability).
 
 ```mermaid
 flowchart TD

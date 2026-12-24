@@ -112,18 +112,13 @@ const EVENT_RESEND_WAITS: [Duration; 4] = [
     Duration::from_secs(8),
 ];
 
-/// Sends one event, at most 5 times, and says whether its consumer took it. A
-/// 2xx ends it. Any other status below 500 is logged once and not resent: the
-/// same bytes would be refused again. A transport error or a 5xx is resent
-/// after each wait in EVENT_RESEND_WAITS; when those run out, the last failure
-/// is logged with the attempt count and the event is dropped. request() never
-/// resends a POST whose bytes may have reached the peer; resending here is safe
-/// because both consumers tolerate a repeat: the coordinator's matching cycle
-/// removes each need it matches, so a repeat cannot match or order a need
-/// twice (it only dispatches the needs still open again), and connect-svc
-/// drops a repeated (match_id, state) delivery and never moves its mirror
-/// backwards. send and wait are parameters so tests can run the policy without
-/// a network or a clock.
+/// Sends one event, a maximum of 5 times, and tells if its consumer accepted it (2xx). A
+/// different status below 500 stops it, because the consumer gives the same answer to the
+/// same bytes. Only a transport error or a 5xx causes a new send, after each wait in
+/// EVENT_RESEND_WAITS. A second copy of an event is safe for the two consumers. send and
+/// wait are parameters, thus a test runs without a network and without a clock.
+/// See poc/README.md, "s001.fulfillment implementation notes" and "s007.inventory
+/// implementation notes".
 fn deliver_event(
     label: &str,
     mut send: impl FnMut() -> Result<(u16, String), String>,
@@ -173,15 +168,11 @@ fn send_order_webhook(match_id: String, tenant: String, state: String) {
     });
 }
 
-/// Offer-published event to the fabric (s003: a new offer may fit an open
-/// need). Detached thread on purpose: this server runs one handler at a time
-/// and must NOT block on the coordinator, whose matching cycle calls back
-/// into our catalog - a synchronous notify would deadlock the pair. The
-/// coordinator runs a matching cycle only on this event or a participation
-/// re-grant, so a lost event would leave a fitting open need unmatched;
-/// deliver_event resends it after a transport error or a 5xx, at most 5
-/// attempts in all. (Direct HTTP event; NATS JetStream remains the
-/// target transport - poc/README.md.)
+/// Sends the offer-published event to the fabric in a detached thread. Do not wait for
+/// the coordinator here. Its matching cycle reads the catalog of this server, and each
+/// service runs one handler at a time. Thus the two services can block each other.
+/// deliver_event sends the event again after a transport error or a 5xx.
+/// See poc/README.md, "s001.fulfillment implementation notes".
 fn notify_offer_published(offer: String) {
     std::thread::spawn(move || {
         let url = format!("{}/v1/offers/published", coordinator_url());
@@ -392,13 +383,9 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     &format!("{}/v1/settlements/confirm", ledger_url()),
                     &confirm_body,
                 ) {
+                    // The ledger gives 200 if a previous attempt confirmed this
+                    // settlement before the service recorded the order state.
                     Ok((200 | 201, _)) => final_state = String::from("settled"),
-                    // A previous attempt already confirmed (crash or 503
-                    // between confirm and persist): converge to settled
-                    // instead of wedging at fulfilled.
-                    Ok((409, body)) if body.contains("already confirmed") => {
-                        final_state = String::from("settled");
-                    }
                     Ok((status, body)) => {
                         eprintln!("settlement confirm returned {status}: {body}");
                         return Response::problem(503, "settlement_unavailable");

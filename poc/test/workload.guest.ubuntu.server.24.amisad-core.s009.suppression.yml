@@ -1,6 +1,7 @@
+# yaml-language-server: $schema=../../../yuruna/framework/runner/schemas/sequence.schema.yml
+
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2019-2026 by Alisson Sol et al.
-# yaml-language-server: $schema=../../../yuruna/framework/runner/schemas/sequence.schema.yml
 #
 # The snapshot sets the initial state for each scenario.
 # The test uses only the cluster VM.
@@ -10,6 +11,7 @@ sequenceRevision: 3
 
 description: "AmisAd s009.suppression — The forecast. Restore amisad-core. The test applies the anonymity threshold. It compares the forecast in the applications."
 keystrokeMechanism: ssh
+
 # --- REGION: guestPrerequisites
 guestPrerequisites:
   ubuntu.server.24:

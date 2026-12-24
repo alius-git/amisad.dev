@@ -22,11 +22,13 @@ SERVICES="seller-svc resource-svc ads-svc insights-svc platform-svc audit-svc co
 REGISTRY_IMAGE="registry:3.1.5"
 REGISTRY_DIGEST="sha256:4462e9291b968e7103f505f94c7613450e6939a5e74809470b3984353f116e8e"
 
+# --- REGION: registry_image_matches
 registry_image_matches() {
     docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$1" 2>/dev/null |
         cut -s -d '@' -f 2 | grep -Fx "$REGISTRY_DIGEST" >/dev/null
 }
 
+# --- REGION: Registry readiness and recovery
 # A proxy or a redirect can give HTTP 200 when the local registry is not in operation.
 registry_ready() {
     local attempt code
@@ -86,6 +88,7 @@ activate_registry() (
     if [ "$saved" = true ]; then docker rm "$previous" >/dev/null; fi
 )
 
+# --- REGION: Start local registry
 start_registry() {
     local binding="" image volume="" running candidate previous
     if previous=$(docker inspect --type container -f '{{.Id}}' registry 2>/dev/null); then
@@ -118,6 +121,7 @@ start_registry() {
 
 start_registry
 
+# --- REGION: Build and deploy services
 cd "$POC"
 for svc in $SERVICES; do
     docker build -f "components/services/${svc}/Dockerfile" \

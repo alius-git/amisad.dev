@@ -17,6 +17,9 @@
 # AmisAd POC full build: toolchain check -> Bazel (Rust workspace) -> app wrappers.
 # Bazel is the single entry point; the Flutter and Vite builds are `bazel run`
 # targets because their toolchains fight Bazel sandboxing (see poc/README.md).
+[CmdletBinding()]
+param()
+
 $ErrorActionPreference = 'Stop'
 $poc = Split-Path -Parent $PSScriptRoot
 

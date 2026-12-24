@@ -4,7 +4,7 @@
 openapi: 3.0.3
 info:
   title: fabric-coordinator
-  description: "Routes opaque need envelopes to match environments; never parses the envelope. Consent-gated execution, open needs, matching cycles, and automatic abort retry (s001-s004 surface). Every error is a catalog problem: code (stable, for clients to branch on), error (localized by Accept-Language), detail when present (an untranslated diagnostic, such as the upstream answer), and correlation_id (the X-Request-Id this response carries). Consent and mandate refusals keep status and reason."
+  description: "Routes opaque need envelopes to match environments; never parses the envelope. Consent-gated execution, open needs, matching cycles, and automatic abort retry (s001-s004 surface). Every error is a catalog problem: code (stable, for clients to branch on), error (localized by Accept-Language), detail when present (an untranslated diagnostic, such as the upstream answer), and correlation_id (the X-Request-Id this response carries). Consent and mandate refusals keep status and reason. The HTTP server can also give 400, 408, 413 or 503 for each operation, but not 503 for GET /version (see poc/contracts/service-behavior.md)."
   version: 0.2.0
 paths:
   /health:
@@ -12,6 +12,7 @@ paths:
       summary: "Liveness probe"
       responses:
         "200": { description: "Service is alive" }
+        "503": { description: "The current request did not start or complete a call to a different service for 120 seconds (service_stalled)" }
   /version:
     get:
       summary: "Build version"
@@ -27,13 +28,14 @@ paths:
             schema: { type: object }
       responses:
         "201": { description: "Match (handle, match_id, environment_id, offer), shortlist (handle, environment_id, shortlist) for manual policy, or open (handle, status='open') when nothing fits yet" }
+        "400": { description: "The body is not JSON, or the envelope is missing (invalid_request)" }
         "403": { description: "Participation consent revoked - no environment is created" }
         "401": { description: "Unverified actor (unverified_actor)" }
-        "404": { description: "No fitting offer" }
+        "502": { description: "A dependency rejected the request or gave an incorrect answer (upstream_failed). The other causes are a seller that is not available for the order (upstream_unavailable) and a fault in each of the three environments (environment_aborted)." }
         "503": { description: "No compliant edge (no_compliant_edge) or a dependency unavailable (upstream_unavailable, upstream_failed)" }
   /v1/bookings:
     post:
-      summary: "Book a shortlist offer's fitting slot (body: handle, offer_id, slot_id). This is the commitment for a manual-policy need: posts the settlement instruction and creates the seller order with the appointment - need context only, no buyer identity."
+      summary: "Book a shortlist offer's fitting slot (body: handle, offer_id, optional slot_id). This is the commitment for a manual-policy need: posts the settlement instruction and creates the seller order with the appointment - need context only, no buyer identity."
       requestBody:
         required: true
         content:
@@ -41,7 +43,8 @@ paths:
             schema: { type: object }
       responses:
         "201": { description: "Booking (handle, match_id, offer_id, slot_id, slot_day, state committed); delivers the booking-confirmed notification" }
-        "400": { description: "Missing handle/offer_id/slot_id" }
+        "400": { description: "The body is not JSON, or handle or offer_id is missing (invalid_request)" }
+        "403": { description: "The buyer revoked the participation consent. The service does not commit the match." }
         "404": { description: "Unknown handle / offer not on shortlist / slot not offered (unknown_handle, offer_not_on_shortlist, slot_not_offered)" }
         "200": { description: "Identical completed booking replay; no duplicate notification or attribution" }
         "409": { description: "Handle already booked with a different offer or slot (already_booked)" }
@@ -62,6 +65,8 @@ paths:
       responses:
         "200": { description: "handle, status" }
         "404": { description: "Unknown handle (unknown_handle)" }
+        "502": { description: "A dependency rejected the request or gave an incorrect answer (upstream_failed)" }
+        "503": { description: "A dependency was not available (upstream_unavailable)" }
   /v1/consents:
     post:
       summary: "Record a consent action for the verified subject and, on a participation grant, re-serve open needs (body: token, grant_type participation|contribution, action grant|revoke)"
@@ -72,6 +77,10 @@ paths:
             schema: { type: object }
       responses:
         "201": { description: "subject, grant_type, action, ts, hash, rematched" }
+        "400": { description: "The body is not JSON, or grant_type or action is missing or incorrect (invalid_request)" }
+        "401": { description: "Unverified actor (unverified_actor)" }
+        "502": { description: "A dependency rejected the request or gave an incorrect answer (upstream_failed)" }
+        "503": { description: "A dependency was not available (upstream_unavailable)" }
   /v1/consents/state:
     post:
       summary: "Current consent state + immutable history for the verified subject (body: token)"
@@ -82,6 +91,10 @@ paths:
             schema: { type: object }
       responses:
         "200": { description: "subject, participation, contribution, history" }
+        "400": { description: "The body is not JSON (invalid_request)" }
+        "401": { description: "Unverified actor (unverified_actor)" }
+        "502": { description: "A dependency rejected the request or gave an incorrect answer (upstream_failed)" }
+        "503": { description: "A dependency was not available (upstream_unavailable)" }
   /v1/offers/published:
     post:
       summary: "Offer-published event (from seller-svc): run a consent-gated matching cycle over the open needs"
@@ -92,19 +105,25 @@ paths:
       summary: "Count of open needs whose subject grants aggregate contribution (counts only; no identity, no content)"
       responses:
         "200": { description: "contributions: N" }
+        "502": { description: "A dependency rejected the request or gave an incorrect answer (upstream_failed)" }
+        "503": { description: "A dependency was not available (upstream_unavailable)" }
   /v1/mandates:
     post:
-      summary: "Principal grants a delegate a scoped mandate; recorded on the consent ledger (s006; body: token, delegate, category, per_item_cents)"
+      summary: "A principal gives a delegate a mandate with a scope, and the service records it in the consent ledger (s006, body: token, delegate, category, per_item_cents, optional expiry_ts)"
       requestBody:
         required: true
         content:
           application/json:
             schema: { type: object }
       responses:
-        "201": { description: "principal, delegate, scope, hash" }
+        "201": { description: "principal, delegate, category, per_item_cents, hash" }
+        "400": { description: "The body is not JSON, or delegate, category or per_item_cents is missing or incorrect (invalid_request)" }
+        "401": { description: "Unverified actor (unverified_actor)" }
+        "502": { description: "A dependency rejected the request or gave an incorrect answer (upstream_failed)" }
+        "503": { description: "A dependency was not available (upstream_unavailable)" }
   /v1/mandates/revoke:
     post:
-      summary: "Revoke a mandate (body: token, delegate); its held matches and pending under-cap commits are dropped"
+      summary: "Revoke a mandate and remove its held matches and its pending commits within the per-item limit (body: token, delegate)"
       requestBody:
         required: true
         content:
@@ -112,6 +131,10 @@ paths:
             schema: { type: object }
       responses:
         "201": { description: "revoked, hash" }
+        "400": { description: "The body is not JSON (invalid_request)" }
+        "401": { description: "Unverified actor (unverified_actor)" }
+        "502": { description: "A dependency rejected the request or gave an incorrect answer (upstream_failed)" }
+        "503": { description: "A dependency was not available (upstream_unavailable)" }
   /v1/mandates/approve:
     post:
       summary: "Principal approves a match above the per-item limit (body: token, handle). The match stays pending approval until its commit succeeds."
@@ -122,6 +145,8 @@ paths:
             schema: { type: object }
       responses:
         "201": { description: "committed via approval; the match leaves the held list" }
+        "400": { description: "The body is not JSON (invalid_request)" }
+        "401": { description: "Unverified actor (unverified_actor)" }
         "403": { description: "The mandate no longer covers the held match (mandate_not_valid): it expired, or was re-granted for another category; nothing is recorded and the match stays held" }
         "404": { description: "no held match for this principal and handle (held_match_not_found): never held, already committed, or revoked" }
         "502": { description: "The commit failed (upstream_failed, upstream_unavailable); the match stays held, and a retry records another mandate use and resumes the instruction and order, whose identical replays answer 200" }
@@ -136,6 +161,10 @@ paths:
             schema: { type: object }
       responses:
         "200": { description: "principals: [...]" }
+        "400": { description: "The body is not JSON (invalid_request)" }
+        "401": { description: "Unverified actor (unverified_actor)" }
+        "502": { description: "A dependency rejected the request or gave an incorrect answer (upstream_failed)" }
+        "503": { description: "A dependency was not available (upstream_unavailable)" }
   /v1/delegate/needs:
     post:
       summary: "A delegated need: scope-checked, then dispatched with policy manual whatever the sealed envelope says, so the environment returns a shortlist and the coordinator decides: a match within the per-item limit closes, and one above it stays pending approval (body: token, principal, category, jurisdiction, envelope)"
@@ -145,10 +174,12 @@ paths:
           application/json:
             schema: { type: object }
       responses:
-        "201": { description: "committed | held-for-approval | no-match; a retry of a need whose under-cap commit failed resumes that commit with the same match_id" }
+        "201": { description: "committed | held-for-approval | no-match. If a commit within the per-item limit was not successful, a retry of the need resumes that commit with the same match_id" }
+        "400": { description: "The body is not JSON, or the envelope is missing (invalid_request)" }
+        "401": { description: "Unverified actor (unverified_actor)" }
         "403": { description: "no valid mandate | out of scope" }
-        "502": { description: "The environment closed a match despite the manual dispatch (manual_dispatch_ignored), nothing recorded or ordered for it; or an under-cap commit failed (upstream_failed, upstream_unavailable) and stays pending: the delegate's retry of the same need (same envelope and jurisdiction, same principal) resumes it, whose identical instruction and order replays answer 200. A seller's outright refusal of the order (a 4xx) leaves nothing pending, so the next statement of the need dispatches anew" }
-        "503": { description: "A dependency was unavailable (upstream_unavailable); an under-cap commit stays pending for a retry, as for 502" }
+        "502": { description: "The environment closed a match although the dispatch was manual (manual_dispatch_ignored), and the coordinator does not record or order it. The second cause is an incorrect answer before the match (upstream_failed) or a fault in each of the three environments (environment_aborted). The third cause is a commit within the per-item limit that was not successful (upstream_failed, upstream_unavailable). This commit stays pending, and it resumes if the delegate gives the same need again (same envelope, jurisdiction and principal). The identical replays of its instruction and order return 200. A seller's outright refusal of the order (a 4xx) leaves nothing pending, so the next statement of the need dispatches anew" }
+        "503": { description: "A dependency was not available (upstream_unavailable) or did not give a placement (no_compliant_edge, upstream_failed). A commit within the per-item limit stays pending for a retry, as for 502" }
   /v1/activity:
     post:
       summary: "The principal's activity trail (dual attribution; body: token)"
@@ -159,6 +190,10 @@ paths:
             schema: { type: object }
       responses:
         "200": { description: "activity: [...]" }
+        "400": { description: "The body is not JSON (invalid_request)" }
+        "401": { description: "Unverified actor (unverified_actor)" }
+        "502": { description: "A dependency rejected the request or gave an incorrect answer (upstream_failed)" }
+        "503": { description: "A dependency was not available (upstream_unavailable)" }
   # s005: GET /v1/campaigns/region/{region} is served by ads-svc; the coordinator fetches it and
   # passes campaigns into the match environment. A boosted /v1/bookings settles agency+creator credit.
   /v1/disclosures:
@@ -171,3 +206,7 @@ paths:
             schema: { type: object }
       responses:
         "201": { description: "case_id, scope, expiry_ts, hash; the delivery to platform-svc carries LEDGER_WRITE_TOKEN as a bearer when this service has one" }
+        "400": { description: "The body is not JSON, or case_id or artifact is missing (invalid_request)" }
+        "401": { description: "Unverified actor (unverified_actor)" }
+        "502": { description: "A dependency rejected the request or gave an incorrect answer (upstream_failed)" }
+        "503": { description: "A dependency was not available (upstream_unavailable)" }

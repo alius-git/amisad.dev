@@ -168,6 +168,7 @@ Describe 'AmisAd guest deployment contracts' {
     It 'passes the native <Suite> contracts' -TestCases @(
         @{ Suite = 'bash_contracts.py' }
         @{ Suite = 'build_contracts.py' }
+        @{ Suite = 'check_messages.py' }
         @{ Suite = 'cluster_ready_contracts.py' }
         @{ Suite = 'database_secret_contracts.py' }
         @{ Suite = 'download_contracts.py' }
@@ -266,7 +267,7 @@ Describe 'AmisAd guest deployment contracts' {
             $output = & node (Join-Path $script:RepoRoot 'poc/test/low_browser_contracts.cjs') 2>&1
             $exitCode = $LASTEXITCODE
         } finally {
-            foreach ($name in $saved.Keys) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
+            foreach ($name in $saved.Keys) { Set-Item -LiteralPath "Env:$name" -Value $saved[$name] }
         }
         $exitCode | Should -Be 0 -Because ($output -join "`n")
         @(Get-ChildItem -LiteralPath $userConfig, $userData -Recurse -Force).FullName | Should -BeNullOrEmpty -Because 'the browser must write its files only in its profile'
@@ -317,6 +318,23 @@ Describe 'AmisAd build wrappers' {
     }
 }
 
+Describe 'AmisAd host commands with an unknown parameter name' {
+    # A script without [CmdletBinding()] puts an unknown name in $args and continues.
+    # Thus a misspelled option has no effect and gives no error.
+    It '<Command> refuses a misspelled option' -ForEach @(
+        foreach ($path in 'test/Initialize-AmisAdLab.ps1', 'test/Clear-AmisAdLab.ps1', 'poc/build/Invoke-AmisAdBuild.ps1',
+            'poc/build/Invoke-AmisAdScenarioSuite.ps1', 'poc/build/New-AmisAdContainerImage.ps1', 'poc/build/Publish-ProjectArchive.ps1',
+            'poc/build/Test-AmisAdToolchain.ps1',
+            'poc/demo/by-act/Start-AmisAdByActDemo.ps1', 'poc/demo/data-view/Start-AmisAdDataViewDemo.ps1') { @{ Command = $path } }
+    ) {
+        $block = [Management.Automation.Language.Parser]::ParseFile((Join-Path $script:RepoRoot $Command), [ref]$null, [ref]$null).ParamBlock
+        $block | Should -Not -BeNullOrEmpty -Because 'without a parameter block, the script ignores the option'
+        # The parameter block without the operation. The call uses the PowerShell binder.
+        $binder = [scriptblock]::Create((@($block.Attributes) + $block | ForEach-Object { $_.Extent.Text }) -join "`n")
+        { & $binder -YurunaRot 'value' } | Should -Throw -ExceptionType ([Management.Automation.ParameterBindingException]) -ExpectedMessage "*'YurunaRot'*"
+    }
+}
+
 Describe 'AmisAd project archive publisher' {
     It 'writes the archive in work/transfer/archive of the data folder, not in the checkout root' {
         $framework = Join-Path $TestDrive 'archive framework'
@@ -357,6 +375,15 @@ Export-ModuleMember -Function Resolve-YurunaProcessLocation
         foreach ($file in 'poc/test.md', 'docs/pt-BR/poc/test.md', 'poc/build/Publish-ProjectArchive.ps1') {
             Get-Content -Raw -LiteralPath (Join-Path $script:RepoRoot $file) | Should -Not -Match '/yuruna-repo/project-poc\.tar\.gz' -Because "$file must not name a URL that the host service does not give"
         }
+    }
+}
+
+Describe 'AmisAd changelog' {
+    It 'gives each release one heading, with the newest release first' {
+        $text = Get-Content -LiteralPath (Join-Path $script:RepoRoot 'docs/CHANGELOG.md') -Raw
+        $releases = @([regex]::Matches($text, '(?m)^## (\d+(?:\.\d+){2,3})\r?$') | ForEach-Object { [version]$_.Groups[1].Value })
+        $releases | Should -Not -BeNullOrEmpty
+        $releases -join ' ' | Should -BeExactly (($releases | Sort-Object -Descending -Unique) -join ' ')
     }
 }
 
@@ -927,7 +954,13 @@ function Start-AmisAdEdge {
     param($Name, $LogRoot)
     Add-Trace "logroot:$LogRoot"
     Add-Trace 'start:edges'
-    return @{ Ok = $true; Lines = @(); Address = @{}; ReportedAt = @{} }
+    return @{ Ok = $env:AMISAD_FIXTURE_BLOCK -ne 'EdgeStart'; Lines = @(); Address = @{}; ReportedAt = @{} }
+}
+function Get-AmisAdEdgeFailure { return @{ FailureClass = 'provisioning_failure'; ErrorMessage = 'amisad-edge-b did not start'; DependencyFailures = @() } }
+function Save-AmisAdControlSnapshot {
+    param($EdgeStartup, $LogDir)
+    Add-Trace "snapshot:$($EdgeStartup.Ok):$LogDir"
+    return @{ Written = $true; Path = 'fixture-snapshot.json' }
 }
 function Sync-AmisAdDemoKey {
     Add-Trace 'start:core'
@@ -945,7 +978,7 @@ function Save-AmisAdEdgeAddressEvidence {
     return @{ Lines = @(); Written = $true }
 }
 function Write-AmisAdLabFailure {
-    param($YurunaRoot, $HostPlatform, $Stage, $FailureClass, $ErrorMessage, $VMName, $StartupFailure, $Address, $ProbeFailure)
+    param($YurunaRoot, $HostPlatform, $Stage, $FailureClass, $ErrorMessage, $VMName, $StartupFailure, $Address, $ProbeFailure, $DependencyFailures)
     @{ Stage = $Stage; VMName = $VMName; StartupFailure = $StartupFailure; Address = $Address; ProbeFailure = $ProbeFailure } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath "$env:AMISAD_FIXTURE_TRACE.json"
     return $true
 }
@@ -975,6 +1008,28 @@ Export-ModuleMember -Function *
         $trace | Should -Contain "admission:$Gate"
         @($trace | Where-Object { $_ -like 'stage:*' }).Count | Should -Be $Stages
         @($trace | Where-Object { $_ -like 'start:*' }).Count | Should -Be 0
+    }
+
+    It '<Entry> stops before the scenarios and keeps the evidence if an edge does not start' -TestCases @(
+        @{ Entry = 'test/Initialize-AmisAdLab.ps1' }
+        @{ Entry = 'poc/build/Invoke-AmisAdScenarioSuite.ps1' }
+    ) {
+        param($Entry)
+        $env:AMISAD_FIXTURE_TRACE = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+        $env:AMISAD_FIXTURE_BLOCK = 'EdgeStart'
+        $arguments = @('-YurunaRoot', $script:EntryFramework, '-LogDir', $script:Logs)
+        Invoke-AmisAdScript -ScriptPath (Join-Path $script:EntryProject $Entry) -ScriptArguments $arguments `
+            -OutputPath "$env:AMISAD_FIXTURE_TRACE.out" -ErrorPath "$env:AMISAD_FIXTURE_TRACE.err" | Should -Be 1
+        $trace = @(Get-Content -LiteralPath $env:AMISAD_FIXTURE_TRACE)
+        $trace | Should -Contain 'diagnostics:amisad-core'
+        $trace | Should -Contain "snapshot:False:$script:Logs"
+        $trace | Should -Not -Contain 'start:core'
+        @($trace | Where-Object { $_ -like 'stage:s0*' }) | Should -BeNullOrEmpty
+        (Get-Content -LiteralPath "$env:AMISAD_FIXTURE_TRACE.json" -Raw | ConvertFrom-Json).Stage | Should -Be 'Start-AmisAdEdge'
+        $output = Get-Content -LiteralPath "$env:AMISAD_FIXTURE_TRACE.out" -Raw
+        $output | Should -Match 'Hypervisor control snapshot: fixture-snapshot\.json'
+        $output | Should -Not -Match 'Warm-up complete|ALL SCENARIOS PASSED'
+        Get-Content -LiteralPath "$env:AMISAD_FIXTURE_TRACE.err" -Raw | Should -Match 'amisad-edge-b did not start'
     }
 
     It '<Entry> records the core startup cause and captures the failed core' -TestCases @(
@@ -1051,6 +1106,21 @@ Export-ModuleMember -Function *
         } finally {
             Remove-Item -LiteralPath $pidFile -Force
         }
+    }
+}
+
+Describe 'AmisAd scenario lists' {
+    It 'has each scenario sequence in <List>' -TestCases @(
+        @{ List = 'poc/build/Invoke-AmisAdScenarioSuite.ps1' }
+        @{ List = 'test/amisad.end-to-end.yml' }
+    ) {
+        param($List)
+        $sequences = @(Get-ChildItem -LiteralPath (Join-Path $script:RepoRoot 'poc/test') -Filter 'workload.guest.ubuntu.server.24.amisad-core.s*.yml' |
+            Sort-Object Name | ForEach-Object BaseName)
+        $sequences | Should -Not -BeNullOrEmpty
+        $text = Get-Content -LiteralPath (Join-Path $script:RepoRoot $List) -Raw
+        $listed = @([regex]::Matches($text, 'workload\.guest\.ubuntu\.server\.24\.amisad-core\.s\d{3}\.\w+') | ForEach-Object Value)
+        $listed -join ' ' | Should -BeExactly ($sequences -join ' ')
     }
 }
 
@@ -1151,7 +1221,7 @@ Describe 'AmisAd control snapshot' {
         $result = Save-AmisAdControlSnapshot -EdgeStartup $script:SnapshotStartup -LogDir $script:Logs
         $result.Written | Should -BeTrue
         $script:SnapshotArgs.OutputDirectory | Should -Be $script:Logs
-        $script:SnapshotArgs.Trigger | Should -Be 'Initialize-AmisAdLab-edge-start'
+        $script:SnapshotArgs.Trigger | Should -Be 'amisad-edge-start'
         $script:SnapshotArgs.VMName | Should -Be 'amisad-edge-a'
     }
 

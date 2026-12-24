@@ -1,6 +1,7 @@
+# yaml-language-server: $schema=../../../yuruna/framework/runner/schemas/sequence.schema.yml
+
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2019-2026 by Alisson Sol et al.
-# yaml-language-server: $schema=../../../yuruna/framework/runner/schemas/sequence.schema.yml
 #
 # AmisAd POC - cluster VM infrastructure tier: Ubuntu Server (hostname
 # amisad-core, admin amisad-core-admin) + Kubernetes + PostgreSQL + NATS,
@@ -12,6 +13,7 @@ sequenceRevision: 4
 
 description: "Ubuntu Server: provision amisad-core (admin amisad-core-admin), install Kubernetes + PostgreSQL + NATS over SSH, snapshot amisad-core-k8s."
 keystrokeMechanism: ssh
+
 # --- REGION: guestPrerequisites
 guestPrerequisites:
   ubuntu.server.24:

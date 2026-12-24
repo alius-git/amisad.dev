@@ -99,7 +99,7 @@ amisad_curl -X POST "${SELLER}/v1/orders/advance" -d "{\"match_id\":\"${MATCH_ID
 # The order-event webhooks are async (detached thread); wait for the ERP
 # mirror to converge to the seller state.
 for _ in $(seq 1 15); do
-    ERP=$(curl -sf "${CONNECT}/v1/erp/orders/${MATCH_ID}" 2>/dev/null | python3 -c 'import sys,json;print(json.load(sys.stdin).get("state",""))' 2>/dev/null || true)
+    ERP=$(curl --max-time 2 -sf "${CONNECT}/v1/erp/orders/${MATCH_ID}" 2>/dev/null | python3 -c 'import sys,json;print(json.load(sys.stdin).get("state",""))' 2>/dev/null || true)
     if [ "$ERP" = "settled" ]; then break; fi
     sleep 2
 done

@@ -41,7 +41,7 @@ application page's POC notes describe the code under [poc/](../../poc/README.md)
 - [s005.attribution](seq.s005.attribution.md) -- Creative rides into the match
   environment, and closing yields agency and creator credit.
 - [s006.mandate](seq.s006.mandate.md) -- A mandate lets a delegate close
-  within its cap, and the principal must approve a closing over it.
+  within its per-item limit, and the principal must approve a closing over it.
 - [s007.inventory](seq.s007.inventory.md) -- A certified connector syncs ERP truth
   into matching and is refused beyond its scope.
 - [s008.mediation](seq.s008.mediation.md) -- A dispute resolves on metadata and one

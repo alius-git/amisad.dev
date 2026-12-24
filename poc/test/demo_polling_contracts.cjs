@@ -98,6 +98,12 @@ test('the carrier share uses network entries and includes refund adjustments', (
   assert.equal(entries[0].party, 'network');
 });
 
+test('the workbench box shows the demand that insights-svc sends for each region', () => {
+  const workbench = journalClient().boxes.find(box => box.id === 'insights.workbench');
+  const reply = { threshold: 5, aggregates: [{ category: 'picnicware', region: 'region-a', demand: 6 }] };
+  assert.equal(Object.fromEntries(workbench.pick(reply))['picnicware - region-a'], 6);
+});
+
 test('a journal tick during a slow poll neither requests nor delivers twice', async () => {
   const { journal, requests, delivered, answer } = journalClient();
   const first = journal.poll();

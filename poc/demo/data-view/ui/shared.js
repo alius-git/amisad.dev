@@ -13,14 +13,14 @@
 
 var AD = (function () {
 
-  // --- REGION: cast
+  // --- REGION: Cast
   var PERSONAS = AmisAdScript.PERSONAS;
   var PERSONA_ORDER = AmisAdScript.PERSONA_ORDER;
   var ACTS = AmisAdScript.ACTS;
   var SCENARIOS = AmisAdScript.SCENARIOS;
   var NOTEBOOK = AmisAdScript.NOTEBOOK;
 
-  // --- REGION: notebook state
+  // --- REGION: Notebook state
   var LS_STATE = "amisad-dv-state";
   var LS_DONE = "amisad-dv-done";
 
@@ -45,7 +45,7 @@ var AD = (function () {
   var topo = { core: "", edgeA: "", edgeB: "" };
   var subjects = { maya: "", pat: "" };
 
-  // --- REGION: plumbing
+  // --- REGION: Plumbing
   // Every window's single hook for lab traffic. onCall lets the Actions window
   // draw a call log and the Data window feed its leak scanner, without either
   // reaching into the other's rendering.
@@ -81,7 +81,7 @@ var AD = (function () {
     return r.data.token;
   }
 
-  // --- REGION: the script
+  // --- REGION: The script
   var STEPS = AmisAdScript.steps({ state: state, post: post, get: get, token: token, topo: topo });
 
   function scenarioByID(id) {
@@ -111,9 +111,10 @@ var AD = (function () {
     return out;
   }
 
-  // --- REGION: verdict
+  // --- REGION: Verdict
   // step.check wins outright; otherwise a refusal step passes on a 4xx from
   // its LAST call, and any other 4xx/5xx fails the step.
+  // If a call gets no response, its status is 0, and the step does not pass.
   function verdictFor(step, results) {
     if (step.check) return step.check(results);
     var last = results[results.length - 1];
@@ -123,14 +124,14 @@ var AD = (function () {
         : { ok: false, note: "Expected a 4xx refusal, got " + (last ? last.status : "nothing") + "." };
     }
     for (var i = 0; i < results.length; i++) {
-      if (results[i].status >= 400) {
+      if (results[i].status === 0 || results[i].status >= 400) {
         return { ok: false, note: results[i].label + " returned " + results[i].status + "." };
       }
     }
     return { ok: true, note: "" };
   }
 
-  // --- REGION: data-view box registry
+  // --- REGION: Data-view box registry
   // Every box reads ONE endpoint, and every endpoint here is a GET: the data
   // window must never mutate what it observes. `pick` projects the response
   // into the displayed rows, and change detection compares that projection -
@@ -256,7 +257,7 @@ var AD = (function () {
       pick: function (d) {
         var rows = [["threshold", n(d.threshold)]], cells = d.aggregates || [];
         for (var i = 0; i < cells.length; i++) {
-          rows.push([(cells[i].category || "?") + " - " + (cells[i].region || "?"), n(cells[i].needs)]);
+          rows.push([(cells[i].category || "?") + " - " + (cells[i].region || "?"), n(cells[i].demand)]);
         }
         if (!cells.length) rows.push(["cells above it", 0]);
         return rows;
@@ -384,7 +385,7 @@ var AD = (function () {
     return null;
   }
 
-  // --- REGION: privacy scanner
+  // --- REGION: Privacy scanner
   // The login names and field names can show a possible disclosure.
   // A word from the context can occur in an order or in the egress log.
   // See poc/demo/data-view/README.md, "The privacy strip".
@@ -414,7 +415,7 @@ var AD = (function () {
     return null;
   }
 
-  // --- REGION: journal client
+  // --- REGION: Journal client
   // One writer (the Actions window), any number of readers, one poll at a
   // time. See poc/demo/data-view/README.md, "How it works".
 
@@ -490,7 +491,7 @@ var AD = (function () {
     }
   };
 
-  // --- REGION: swimlane renderer
+  // --- REGION: Swimlane renderer
   // Both windows draw the same chart from the same data: the Actions window at
   // full size and interactive, the Data window as a compact read-only strip so
   // a single projector still carries the parallel-persona picture.
@@ -572,7 +573,7 @@ var AD = (function () {
     host.appendChild(inner);
   }
 
-  // --- REGION: misc
+  // --- REGION: Misc
   function hhmmss(ms) {
     var d = new Date(ms);
     var p = function (x) { return (x < 10 ? "0" : "") + x; };

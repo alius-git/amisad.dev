@@ -4,7 +4,7 @@
 # AmisAd POC - Resources information - localhost (skeleton).
 # Mirrors the yuruna-project three-phase format (Resources -> Components -> Workloads).
 ---
-# TO-SET: ensure source context has the right name
+# TO-SET. Make sure that sourceContext gives the correct name.
 # --- REGION: globalVariables
 globalVariables:
   runID:                 "$(-join ((97..122) | Get-Random -Count 6 | %{[char]$_}))"
@@ -18,6 +18,8 @@ globalVariables:
   registryName:          "componentsRegistry"
   sourceContext:         "docker-desktop"
 
+# Set each necessary Terraform variable in globalVariables or in the resource.
+# If a value is missing, OpenTofu stops with an error.
 # --- REGION: resources
 resources:
 - name:                  "componentsRegistry"

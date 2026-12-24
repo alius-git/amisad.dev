@@ -1,6 +1,7 @@
+# yaml-language-server: $schema=../../../yuruna/framework/runner/schemas/sequence.schema.yml
+
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2019-2026 by Alisson Sol et al.
-# yaml-language-server: $schema=../../../yuruna/framework/runner/schemas/sequence.schema.yml
 #
 # The snapshot sets the initial state for each scenario.
 # The test starts slice-runtime with SSH on the edge VM (amisad-edge-a).
@@ -10,6 +11,7 @@ sequenceRevision: 3
 
 description: "AmisAd s010.certification — The audit. Restore amisad-core. The test supplies data for the 4 audit dimensions. It examines certification, detection of a change and read-only access."
 keystrokeMechanism: ssh
+
 # --- REGION: guestPrerequisites
 guestPrerequisites:
   ubuntu.server.24:

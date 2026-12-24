@@ -17,6 +17,7 @@ if [ -z "$REAL_HOME" ]; then
     exit 1
 fi
 
+# --- REGION: amisad_wait_apiserver
 # kubectl does not retry a refused TCP dial, and the snapshot's static-pod
 # apiserver only starts answering seconds after shell login, so poll a raw
 # endpoint before asking the cluster for anything. Bound the dial itself as
@@ -41,6 +42,7 @@ amisad_wait_apiserver() {
     return 1
 }
 
+# --- REGION: amisad_wait_flannel
 # /run is a tmpfs, so this file exists only once flannel has written it during
 # THIS boot -- the point from which the CNI can place a sandbox. A pod created
 # before it fails with a missing subnet.env and comes back at a new address.
@@ -76,6 +78,7 @@ done
 # --- REGION: Resolve service endpoints
 NODE_IP=$(hostname -I | awk '{print $1}')
 
+# --- REGION: amisad_wait_nodeport
 # Each request and retry fits in the remaining readiness budget. A stale
 # NodePort can otherwise spend over a minute in curl's default TCP timeout,
 # even after its replacement pod is ready. These node-local checks must not

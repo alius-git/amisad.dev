@@ -4,7 +4,7 @@
 openapi: 3.0.3
 info:
   title: seller-svc
-  description: "Seller catalog with standing deals with automatic closing, fitting slots, and the order state machine (s001.fulfillment + s002.fitting surface). Order records structurally contain no buyer identity."
+  description: "Seller catalog with standing deals with automatic closing, fitting slots, and the order state machine (s001.fulfillment + s002.fitting surface). Order records structurally contain no buyer identity. The HTTP server can also give 400, 408, 413 or 503 for each operation, but not 503 for GET /version (see poc/contracts/service-behavior.md)."
   version: 0.2.0
 paths:
   /health:
@@ -12,6 +12,7 @@ paths:
       summary: "Liveness probe"
       responses:
         "200": { description: "Service is alive" }
+        "503": { description: "The current request did not start or complete a call to a different service for 120 seconds (service_stalled)" }
   /version:
     get:
       summary: "Build version"
@@ -29,6 +30,7 @@ paths:
         "201": { description: "Offer stored" }
         "400": { description: "Missing field" }
         "403": { description: "Existing offer belongs to another tenant; ownership is immutable" }
+        "503": { description: "The store is not available (store_unavailable). The service did not store the offer." }
   /v1/offers/region/{region}:
     get:
       summary: "Offers available in a region"
@@ -46,8 +48,10 @@ paths:
             schema: { type: object }
       responses:
         "201": { description: "Order committed" }
+        "400": { description: "The body is not JSON (invalid_request), or match_id, offer_id or tenant is missing. The other cause is an offer_id that the service does not know for this tenant." }
         "200": { description: "Identical order replay; returns the current order without another event" }
         "409": { description: "Existing match_id has different offer, tenant, context, or appointment" }
+        "503": { description: "The store is not available (store_unavailable). The service did not create the order." }
     get:
       summary: "The order board: every order, appointments included (also how the harness asserts zero pre-booking commitments)"
       responses:
@@ -62,9 +66,10 @@ paths:
             schema: { type: object }
       responses:
         "200": { description: "New state" }
+        "400": { description: "The body is not JSON (invalid_request)" }
         "404": { description: "No order" }
         "409": { description: "Illegal transition" }
-        "503": { description: "Settlement confirmation failed; order remains retryable" }
+        "503": { description: "The ledger did not confirm the settlement (settlement_unavailable), or the store is not available (store_unavailable). The order state does not change, thus the client can send the request again." }
   /v1/orders/match/{matchId}:
     get:
       summary: "Order by match id (need context only; no buyer identity field exists)"
@@ -84,9 +89,11 @@ paths:
       description: "The field delta_ts gives the inventory source version for this offer. The minimum and default are 0. The service accepts the same version again only if the stock is the same. It rejects previous versions."
       responses:
         "409": { description: "The service gives the error inventory_conflict and keeps the stock unchanged." }
+        "400": { description: "The body is not JSON or delta_ts is incorrect (invalid_request), or offer_id or stock is missing or incorrect" }
         "200": { description: "offer_id, stock" }
         "404": { description: "unknown offer_id" }
         "403": { description: "Missing tenant or tenant does not own the offer" }
+        "503": { description: "The store is not available (store_unavailable). The stock does not change." }
   /v1/demand-outlook/{version}:
     get:
       summary: "s009: Elena's demand-outlook view (a read of the published insights outlook)"
@@ -95,3 +102,5 @@ paths:
       responses:
         "200": { description: "the outlook" }
         "404": { description: "no such version" }
+        "502": { description: "insights-svc gave an incorrect answer" }
+        "503": { description: "insights-svc was not available" }

@@ -2,7 +2,7 @@
 
 > One sentence: insights-svc turns threshold-protected aggregate contributions from the fabric into versioned demand outlooks -- and the anonymity threshold is enforced in the pipeline, not by analyst discipline.
 
-See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadinsights). Dashed = designed, not built. Every box except fabric-coordinator, the SPA module and the outlook consumers is part of insights-svc (vm-core); the workbench box includes ecosystem health (the unmet-demand flags).
+See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadinsights). Dashed = designed, not built. Each box is part of insights-svc (amisad-core), but not fabric-coordinator, the SPA module and the outlook consumers. The workbench box includes the ecosystem health (the unmet-demand flags).
 
 ```mermaid
 flowchart TD

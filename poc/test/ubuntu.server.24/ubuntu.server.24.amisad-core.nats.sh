@@ -108,8 +108,8 @@ else
 fi
 
 for _ in $(seq 1 30); do
-    if curl -sf http://localhost:8222/healthz >/dev/null 2>&1 &&
-        curl -sf http://localhost:8222/varz | python3 -c 'import json,sys; sys.exit(json.load(sys.stdin).get("version") != sys.argv[1])' "${NATS_VERSION#v}"; then
+    if curl --max-time 2 -sf http://localhost:8222/healthz >/dev/null 2>&1 &&
+        curl --max-time 2 -sf http://localhost:8222/varz | python3 -c 'import json,sys; sys.exit(json.load(sys.stdin).get("version") != sys.argv[1])' "${NATS_VERSION#v}"; then
         # A snapshot without writeback would lose the just-written NATS
         # binary/unit -- see poc/test.md "Snapshot page-cache flush".
         sync

@@ -318,16 +318,21 @@ region appears in no view anywhere downstream.
 
 ## s010.certification implementation notes
 
-s010.certification is the capstone: audit-svc independently re-verifies the
-evidence trail across FOUR dimensions - attestation continuity (every
-environment's created -> attested -> executed|aborted -> destroyed lifecycle),
-residency (region satisfies jurisdiction), consent (the chain is intact, and
-replaying it shows every match was backed by a consent that held when it
-executed: participation not revoked, or an active in-scope mandate within its
-cap or approved, and every disclosure delivered inside its case and window),
-and settlement evidence (every party and amount matches
-its instruction, payments and refunds are complete, and cases do not conflict)
--- trusting no self-report from the ledger (it recomputes the SHA-256 chains
+s010.certification is the capstone. audit-svc examines the evidence trail again
+independently in four dimensions:
+
+- **Attestation continuity**: each environment has the lifecycle
+  created -> attested -> executed|aborted -> destroyed.
+- **Residency**: the region agrees with the jurisdiction.
+- **Consent**: the chain is intact. A replay of the chain shows that each match had an
+  applicable consent when it executed. This consent is a participation that is not
+  revoked, or an active mandate for the category. With a mandate, the price is within the
+  per-item limit, or the principal approved the match. Each disclosure is inside its case
+  and window.
+- **Settlement evidence**: each party and amount agrees with its instruction. The payments
+  and refunds are complete, and the cases do not conflict.
+
+audit-svc does not use the reports of the ledger about its data (it recomputes the SHA-256 chains
 from the raw dumps). Because each scenario restores a fresh snapshot, s010 self-seeds a
 representative corpus (a completed match + an injected abort, consent
 grant/revoke, a mandate, a disclosure + adjustment, each match and delivery

@@ -17,7 +17,7 @@
 
 var AmisAdScript = (function () {
 
-  // --- REGION: cast
+  // --- REGION: Cast
   var PERSONAS = {
     maya:   { name: "Maya",   role: "The Buyer",                   app: "AmisAd/buyer",
               blurb: "Maya sends a need envelope. The seller receives the context that Maya gives with the order." },
@@ -73,7 +73,7 @@ var AmisAdScript = (function () {
       tagline: "Ingrid certifies the very demo you just watched -- and catches a deliberate tamper." }
   ];
 
-  // --- REGION: notebook
+  // --- REGION: Notebook
   // The IDs a run captures, under the labels the notebook shows them with.
   var NOTEBOOK = {
     s001_handle: "s001 handle", s001_match: "s001 match",
@@ -87,7 +87,7 @@ var AmisAdScript = (function () {
     s008_case: "support case", s008_expiry: "disclosure expiry"
   };
 
-  // --- REGION: plumbing
+  // --- REGION: Plumbing
   function deepFind(node, key) {
     if (node === null || typeof node !== "object") return undefined;
     if (!Array.isArray(node) && key in node && typeof node[key] !== "object") return node[key];
@@ -130,7 +130,7 @@ var AmisAdScript = (function () {
     }, extra || {});
   }
 
-  // --- REGION: the script
+  // --- REGION: The script
   // Array order is presentation order; api is the calling console's state,
   // topology and transport. See poc/demo/README.md, "The scenario script".
   function steps(api) {

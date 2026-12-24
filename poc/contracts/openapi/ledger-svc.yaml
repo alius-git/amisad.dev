@@ -4,7 +4,7 @@
 openapi: 3.0.3
 info:
   title: ledger-svc
-  description: "Append-only hash-chained attestation log and settlement ledger with chain verification (s001.fulfillment surface). Every POST is an append and needs the per-build ledger write token as a bearer when the service was started with LEDGER_WRITE_TOKEN; reads are open, and the chains are plain SHA-256 so an auditor recomputes them without a secret."
+  description: "Append-only hash-chained attestation log and settlement ledger with chain verification (s001.fulfillment surface). Every POST is an append and needs the per-build ledger write token as a bearer when the service was started with LEDGER_WRITE_TOKEN; reads are open, and the chains are plain SHA-256 so an auditor recomputes them without a secret. The HTTP server can also give 400, 408, 413 or 503 for each operation, but not 503 for GET /version (see poc/contracts/service-behavior.md)."
   version: 0.1.0
 components:
   securitySchemes:
@@ -21,6 +21,7 @@ paths:
       summary: "Liveness probe"
       responses:
         "200": { description: "Service is alive" }
+        "503": { description: "The current request did not start or complete a call to a different service for 120 seconds (service_stalled)" }
   /version:
     get:
       summary: "Build version"
@@ -37,7 +38,9 @@ paths:
             schema: { type: object }
       responses:
         "201": { description: "Appended (index, hash)" }
+        "400": { description: "The body is not JSON (invalid_request), or environment_id or lifecycle is missing" }
         "401": { $ref: "#/components/responses/WriteTokenRequired" }
+        "503": { description: "The store is not available (store_unavailable). The service did not append the entry." }
     get:
       summary: "All attestation entries with hashes and head"
       responses:
@@ -56,7 +59,7 @@ paths:
         "200": { description: "instructions: [{match_id, value_cents, confirmed, splits: [{party, amount_cents}]}]" }
     post:
       security: [{ ledgerWrite: [] }]
-      summary: "Store a pending settlement instruction; splits must sum to value_cents (body: match_id, value_cents, splits{seller_cents, network_cents, platform_cents, ads_cents})"
+      summary: "Store a pending settlement instruction. The sum of the splits must be equal to value_cents (body: match_id, value_cents, splits{seller_cents, network_cents, platform_cents, ads_cents}). For a campaign, agency_cents and creator_cents replace ads_cents."
       requestBody:
         required: true
         content:
@@ -64,10 +67,11 @@ paths:
             schema: { type: object }
       responses:
         "201": { description: "Pending" }
-        "400": { description: "Splits do not sum to value" }
+        "400": { description: "The body is not JSON, a field is missing, a split is negative, or the sum of the splits is not equal to value_cents (invalid_request)" }
         "200": { description: "Identical instruction replay; existing pending or confirmed status" }
         "409": { description: "Existing match_id has a different value or splits" }
         "401": { $ref: "#/components/responses/WriteTokenRequired" }
+        "503": { description: "The store is not available (store_unavailable). The service did not store the instruction." }
   /v1/settlements/confirm:
     post:
       security: [{ ledgerWrite: [] }]
@@ -79,9 +83,11 @@ paths:
             schema: { type: object }
       responses:
         "201": { description: "Entries appended (entries, head)" }
+        "400": { description: "The body is not JSON (invalid_request)" }
         "404": { description: "No instruction" }
         "200": { description: "Already confirmed; no ledger entries appended" }
         "401": { $ref: "#/components/responses/WriteTokenRequired" }
+        "503": { description: "The store is not available (store_unavailable). The settlement stays pending." }
   /v1/settlements/match/{matchId}:
     get:
       summary: "Settlement view for a match"
@@ -97,7 +103,7 @@ paths:
   /v1/consents:
     post:
       security: [{ ledgerWrite: [] }]
-      summary: "Append a consent entry to the hash-chained consent ledger (body: subject, grant_type participation|contribution, action grant|revoke, ts)"
+      summary: "Append a consent entry to the hash-chained consent ledger (body: subject, grant_type participation|contribution|mandate|disclosure, action grant|revoke|use, ts). A use entry must also include match_id or scope."
       requestBody:
         required: true
         content:
@@ -105,7 +111,9 @@ paths:
             schema: { type: object }
       responses:
         "201": { description: "index, hash" }
+        "400": { description: "The body is not JSON (invalid_request), a field is missing or incorrect, or a use entry has no match_id and no scope" }
         "401": { $ref: "#/components/responses/WriteTokenRequired" }
+        "503": { description: "The store is not available (store_unavailable). The service did not append the entry." }
   /v1/consents/subject/{subject}:
     get:
       summary: "Newest-wins consent state per grant type + full immutable history for one pseudonymous subject"
@@ -126,7 +134,8 @@ paths:
         "201": { description: "adjustment_entries" }
         "404": { description: "no settlement" }
         "200": { description: "Identical refund replay; prior outcome with no new entries" }
-        "400": { description: "Missing or empty case_id" }
+        "400": { description: "The body is not JSON (invalid_request), or case_id is missing or empty" }
         "409": { description: "Unconfirmed settlement, conflicting case, or existing inconsistent adjustment" }
         "401": { $ref: "#/components/responses/WriteTokenRequired" }
+        "503": { description: "The store is not available (store_unavailable). The service did not append the entries." }
   # GET /v1/settlements and GET /v1/consents -> raw chain dumps ({payload, prev, hash}) for independent audit (s010)

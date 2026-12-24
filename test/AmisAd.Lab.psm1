@@ -544,7 +544,7 @@ function Save-AmisAdControlSnapshot {
         if ($edgeState -and $edgeState['Started'] -and -not $edgeState['Ready']) { $witness = [string]$edge; break }
     }
     try {
-        return (Save-UtmControlSnapshot -OutputDirectory $LogDir -Trigger 'Initialize-AmisAdLab-edge-start' -VMName $witness -Confirm:$false)
+        return (Save-UtmControlSnapshot -OutputDirectory $LogDir -Trigger 'amisad-edge-start' -VMName $witness -Confirm:$false)
     } catch {
         Write-Verbose "Save-AmisAdControlSnapshot: $($_.Exception.Message)"
         return $null

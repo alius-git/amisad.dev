@@ -17,6 +17,9 @@
 # AmisAd POC toolchain check. All three toolchains are REQUIRED (plus Bazel):
 # fails fast with a clear message before any build starts.
 # Optional tools (docker, helm, kubectl) are reported but do not fail the check.
+[CmdletBinding()]
+param()
+
 $ErrorActionPreference = 'Stop'
 
 $failures = @()

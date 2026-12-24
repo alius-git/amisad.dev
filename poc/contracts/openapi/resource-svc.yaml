@@ -4,7 +4,7 @@
 openapi: 3.0.3
 info:
   title: resource-svc
-  description: "Carrier control plane: edge registration with capacity and optional leases, capacity-greedy placement under allocation policies, slice telemetry, operator incident queue (s001.fulfillment + s004.failover surface). Every error is a catalog problem: code (stable, for clients to branch on), error (localized by Accept-Language), detail when present (an untranslated diagnostic), and correlation_id (the X-Request-Id this response carries)."
+  description: "Carrier control plane: edge registration with capacity and optional leases, capacity-greedy placement under allocation policies, slice telemetry, operator incident queue (s001.fulfillment + s004.failover surface). Every error is a catalog problem: code (stable, for clients to branch on), error (localized by Accept-Language), detail when present (an untranslated diagnostic), and correlation_id (the X-Request-Id this response carries). The HTTP server can also give 400, 408, 413 or 503 for each operation, but not 503 for GET /version (see poc/contracts/service-behavior.md)."
   version: 0.1.0
 paths:
   /health:
@@ -12,6 +12,7 @@ paths:
       summary: "Liveness probe"
       responses:
         "200": { description: "Service is alive" }
+        "503": { description: "The current request did not start or complete a call to a different service for 120 seconds (service_stalled)" }
   /version:
     get:
       summary: "Build version"
@@ -54,6 +55,7 @@ paths:
             schema: { type: object }
       responses:
         "200": { description: "Placement (region, endpoint)" }
+        "400": { description: "The body is not JSON, or jurisdiction is missing (invalid_request)" }
         "409": { description: "No compliant edge with capacity and an unexpired lease for the jurisdiction (no_compliant_edge)" }
   /v1/telemetry:
     post:
@@ -65,6 +67,7 @@ paths:
             schema: { type: object }
       responses:
         "200": { description: "Recorded" }
+        "400": { description: "The body is not JSON (invalid_request)" }
     get:
       summary: "List telemetry entries"
       responses:

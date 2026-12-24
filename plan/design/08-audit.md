@@ -2,7 +2,7 @@
 
 > One sentence: audit-svc independently verifies the hash chains, residency, consent, and settlement evidence of everything the other services produced -- holding read-only credentials and no personal-data scope, so its independence is architectural.
 
-See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadaudit). Dashed = designed, not built. The chain verifier, the dimension checks and the certification runner are part of audit-svc (vm-core); the dimension checks box groups the attestation lifecycle check (created -> attested -> executed or aborted -> destroyed), the residency checker, the consent auditor (participation, mandates, disclosures) and the settlement evidence check (exact amounts, unique parties, complete refunds).
+See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadaudit). Dashed = designed, not built. The chain verifier, the dimension checks and the certification runner are part of audit-svc (amisad-core). The dimension checks box contains the attestation lifecycle check (created -> attested -> executed or aborted -> destroyed), the residency checker, the consent auditor (participation, mandates, disclosures) and the settlement evidence check (exact amounts, unique parties, complete refunds).
 
 ```mermaid
 flowchart TD

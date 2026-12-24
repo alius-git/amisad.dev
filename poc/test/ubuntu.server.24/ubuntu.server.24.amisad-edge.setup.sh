@@ -62,6 +62,7 @@ sudo tee /etc/systemd/system/amisad-ip-report.timer >/dev/null <<'EOS'
 [Unit]
 Description=Keep this edge VM's reported IP current
 
+# --- REGION: [Timer]
 [Timer]
 # See https://yuruna.link/42010605-00c6
 OnBootSec=45s

@@ -4,7 +4,7 @@
 openapi: 3.0.3
 info:
   title: insights-svc
-  description: "Threshold-protected aggregate demand insights: consent-gated aggregation cycles (s003.silence); anonymity-threshold suppression, versioned outlooks, workbench, and unmet-demand flags (s009.suppression)"
+  description: "Threshold-protected aggregate demand insights: consent-gated aggregation cycles (s003.silence), anonymity-threshold suppression, versioned outlooks, workbench, and unmet-demand flags (s009.suppression). The HTTP server can also give 400, 408, 413 or 503 for each operation, but not 503 for GET /version (see poc/contracts/service-behavior.md)."
   version: 0.1.0
 paths:
   /health:
@@ -21,6 +21,7 @@ paths:
                 properties:
                   status: { type: string }
                   service: { type: string }
+        "503": { description: "The current request did not start or complete a call to a different service for 120 seconds (service_stalled)" }
   /version:
     get:
       summary: Build version
@@ -40,6 +41,8 @@ paths:
       summary: "Run one aggregation cycle: pull the consent-contributing open-need COUNT from the fabric (s003.silence minimal slice)"
       responses:
         "201": { description: "cycle, contributions" }
+        "502": { description: "fabric-coordinator gave an incorrect answer" }
+        "503": { description: "fabric-coordinator was not available" }
   /v1/aggregates:
     get:
       summary: "Aggregation cycle history (counts only; no identity, no content)"
@@ -55,6 +58,7 @@ paths:
             schema: { type: object }
       responses:
         "200": { description: "recorded" }
+        "400": { description: "The body is not JSON (invalid_request), or category or region is missing" }
   /v1/workbench:
     get:
       summary: "Above-threshold aggregates only; below-threshold cells are suppressed (absent)"
@@ -70,6 +74,7 @@ paths:
             schema: { type: object }
       responses:
         "201": { description: "the outlook" }
+        "400": { description: "The body is not JSON (invalid_request), or version is missing" }
         "409": { description: "version exists" }
   /v1/outlooks/{version}:
     get:

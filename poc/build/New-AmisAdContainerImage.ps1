@@ -17,6 +17,7 @@
 # AmisAd POC container images. Not part of the `bazel build //...` gate -
 # Docker may be absent on dev machines. Builds every service image from the
 # workspace root (the Dockerfiles expect it) and optionally pushes.
+[CmdletBinding()]
 param(
     [string]$Registry = 'localhost:5000',
     [switch]$Push

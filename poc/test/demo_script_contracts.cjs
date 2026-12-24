@@ -5,6 +5,7 @@
 // every page loads it first, neither console keeps a copy, each step runs
 // through the transport and notebook a console hands it, and the file holds
 // the Safari 13.1 baseline of the data-view pages that load it.
+// The tests also run the scripts of the console pages and examine the results that a page shows.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -159,6 +160,77 @@ test('the s003 silence step reads the notification list the coordinator answers'
   // fabric-coordinator answers GET /v1/notifications/<handle> with {"notifications": [...]}.
   assert.equal(silence.check([{ label: 'notifications', status: 200, data: { notifications: [] } }]).ok, true);
   assert.equal(silence.check([{ label: 'notifications', status: 200, data: { notifications: [{ kind: 'match' }] } }]).ok, false);
+});
+
+// This page element has only the parts that the consoles use. As in a browser, append() adds text and not markup.
+function element() {
+  return {
+    attributes: {}, children: [], classList: { add() {} }, html: '', style: {},
+    get childElementCount() { return this.children.length; },
+    get innerHTML() { return this.html; },
+    set innerHTML(value) { this.html = value; this.children = []; },
+    get lastChild() { return this.children[this.children.length - 1]; },
+    append(text) { this.html += text.replaceAll('&', '&amp;').replaceAll('<', '&lt;'); },
+    appendChild(child) { this.children.push(child); },
+    getAttribute(name) { return this.attributes[name]; },
+    insertBefore(child) { this.children.unshift(child); },
+    querySelector() { return null; },
+    querySelectorAll() { return this.children.flatMap((child) => [child, ...child.querySelectorAll()]); },
+    removeChild(child) { this.children.splice(this.children.indexOf(child), 1); },
+    setAttribute(name, value) { this.attributes[name] = value; }
+  };
+}
+
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+// Runs the scripts of a console page in the sequence of the page. No request gets a response.
+async function openConsole(page, storage = {}) {
+  const parts = {};
+  const $ = (selector) => parts[selector] || (parts[selector] = element());
+  const context = {
+    document: { querySelector: $, createElement: element },
+    localStorage: { getItem: (key) => storage[key] || null, setItem() {} },
+    setInterval() {},
+    fetch: async () => { throw new TypeError('fixture: no response'); }
+  };
+  vm.createContext(context);
+  for (const [, source] of read(page).matchAll(/<script src="\/([^"]+)"><\/script>/g)) {
+    const file = source.startsWith('common/') ? source : path.join(path.dirname(page), '..', source);
+    vm.runInContext(read(file), context, { filename: file });
+  }
+  await settle();
+  // A click on the slot of a step shows this step in the runner panel of the Actions window.
+  const show = (id) => {
+    $('#timeline').querySelectorAll().find((slot) => slot.getAttribute('data-step') === id).onclick();
+    return $('#runner').innerHTML;
+  };
+  return { $, show, AD: context.AD };
+}
+
+test('the Actions window shows no step as passed if no request gets a response', async () => {
+  const { $, show, AD } = await openConsole('data-view/ui/actions.html');
+  const passed = [];
+  for (const { id } of AD.STEPS) {
+    show(id);
+    $('#run-step').onclick();
+    await settle();
+    if (!show(id).includes('<div class="verdict bad">[X] ')) passed.push(id);
+  }
+  assert.ok(AD.STEPS.length > 0);
+  assert.deepEqual(passed, []);
+});
+
+test('the Actions window shows the label "done" only for a step that passed in a different window', async () => {
+  const { show, AD } = await openConsole('data-view/ui/actions.html');
+  const steps = { 's001-01': 'ok', 's001-02': 'refused-pass', 's001-03': 'fail' };
+  AD.journal.onEvents(Object.entries(steps).map(([id, status]) => ({ ts: 0, kind: 'step', step: { id, status } })));
+  const done = Object.keys(steps).filter((id) => show(id).includes('<span class="pill ok">done</span>'));
+  assert.deepEqual(done, ['s001-01', 's001-02']);
+});
+
+test('the by-act notebook shows a value from a lab service as text', async () => {
+  const { $ } = await openConsole('by-act/ui/index.html', { 'amisad-demo-state': '{"s001_match":"<b>m&1"}' });
+  assert.deepEqual($('#notebook').children.map((chip) => chip.innerHTML), ['<b>s001 match</b> &lt;b>m&amp;1']);
 });
 
 test('the shared script holds the Safari 13.1 baseline of the data-view pages', () => {

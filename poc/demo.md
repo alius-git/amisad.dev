@@ -129,8 +129,6 @@ curl -s http://$NODE_IP:30083/v1/orders                         # still just the
 curl -X POST http://$NODE_IP:30083/v1/orders/advance -d '{"match_id":"<id>","state":"provisioning"}'
 curl -X POST http://$NODE_IP:30083/v1/orders/advance -d '{"match_id":"<id>","state":"fulfilled"}'   # -> settled
 
-<a id="withdraw-entirely-then-resume---the-open-needs-are-served-immediately"></a>
-
 # Withdraw contribution, then resume - the open needs are served immediately:
 target/release/buyer-client withdraw
 curl -s -X POST http://$NODE_IP:30085/v1/aggregation/cycle   # contributions: 0
@@ -160,17 +158,11 @@ curl -sf -X POST http://$NODE_IP:30083/v1/offers -d '{"offer_id":"serving-set-01
 curl -sf -X POST http://<edge-a-ip>:8080/v1/faults -d '{"mode":"isolation","count":2}'
 target/release/buyer-client submit            # abort, abort, then the clean match
 
-<a id="toms-queue-and-the-evidence-trail"></a>
-
 # Tom's incident queue and the evidence trail:
 curl -s http://$NODE_IP:30082/v1/incidents                          # two isolation incidents
 curl -s http://$NODE_IP:30081/v1/attestations/env/<aborted_env_id>  # created-attested-aborted-destroyed
 curl -X POST http://$NODE_IP:30083/v1/orders/advance -d '{"match_id":"<id>","state":"provisioning"}'
 curl -X POST http://$NODE_IP:30083/v1/orders/advance -d '{"match_id":"<id>","state":"fulfilled"}'   # one settlement
-
-<a id="tom---priya-the-systemic-pattern-becomes-a-cross-party-case"></a>
-
-<a id="tom---priya-the-systemic-pattern-becomes-a-operations-case"></a>
 
 # Tom -> Priya: the systemic pattern becomes an operations case:
 curl -s -X POST http://$NODE_IP:30086/v1/incidents -d '{"summary":"systemic isolation faults in region-a","from":"resource-ops","environment_ids":["<env1>","<env2>"]}'

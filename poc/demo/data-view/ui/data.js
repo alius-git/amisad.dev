@@ -37,7 +37,7 @@
 
   var scan = { responses: 0, bytes: 0, identityHits: 0, identityWhat: "", contextHits: 0, contextWhere: {} };
 
-  // --- REGION: scanning
+  // --- REGION: Scanning
   // Runs over every lab response the pump receives. Host-side endpoints are
   // never scanned: /api/personas is the operator's own vault view, and
   // /api/journal legitimately carries persona labels for the UI.
@@ -79,7 +79,7 @@
       : "No context word found";
   }
 
-  // --- REGION: polling
+  // --- REGION: Polling
   function urlFor(box) {
     return typeof box.url === "function" ? box.url() : box.url;
   }
@@ -209,7 +209,7 @@
     renderVms();
   }
 
-  // --- REGION: journal
+  // --- REGION: Journal
   function onEvents(events) {
     for (var i = 0; i < events.length; i++) {
       var ev = events[i];
@@ -262,7 +262,7 @@
     renderBoxes();
   }
 
-  // --- REGION: rendering
+  // --- REGION: Rendering
   function renderVms() {
     var host = $("#vms");
     var byName = { "amisad-core": "core", "amisad-edge-a": "edge-a", "amisad-edge-b": "edge-b" };
@@ -355,7 +355,7 @@
     $("#ticker").innerHTML = html || "<div>waiting for the first step...</div>";
   }
 
-  // --- REGION: reset
+  // --- REGION: Reset
   async function resetDemo() {
     if (!window.confirm(
       "This reset clears the diagram, saved IDs and check marks in all open demo windows.\n\n" +

@@ -33,7 +33,7 @@ See the diagrams in [design/01-overview.md](design/01-overview.md).
 | Node | Role |
 |------|------|
 | **Dev host** | The development host runs the Yuruna test runner and the host service. It prepares the VMs with Hyper-V, KVM or UTM. |
-| **Stash service** | The lab can start a Yuruna stash VM on this host or use one in a pool. The operator can also supply the address of a service. The service sends the binary archive from the build VM (`vm-build`) to the cluster VM (`vm-core`). |
+| **Stash service** | The lab can start a Yuruna stash VM on this host or use one in a pool. The operator can also supply the address of a service. The service sends the binary archive from the build VM (`amisad-build`) to the cluster VM (`amisad-core`). |
 | **Build VM** | The VM has the Rust tools and Bazel. It does the Bazel check and runs the tests. For each run, it compiles the workspace one time for the release. It sends the archive for the target architecture to the stash service. |
 | **Cluster VM** | The Kubernetes cluster runs 7 application services and the shared services. The VM also runs PostgreSQL and NATS. It has no Rust tools and does not compile the source. |
 | **Edge VM in region A**, **edge VM in region B** | Each VM runs `slice-runtime`. An edge is an endpoint in a region. The registration in `resource-svc` gives the region, endpoint, and capacity. |

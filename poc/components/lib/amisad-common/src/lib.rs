@@ -118,6 +118,7 @@ fn status_text(status: u16) -> &'static str {
         408 => "Request Timeout",
         413 => "Content Too Large",
         409 => "Conflict",
+        410 => "Gone",
         502 => "Bad Gateway",
         503 => "Service Unavailable",
         _ => "Internal Server Error",
@@ -1192,6 +1193,18 @@ mod tests {
         assert_eq!(request.headers.len(), 5);
         assert_eq!(request.headers[3], (String::from("X-Trace"), String::from("second")));
         assert_eq!(request.body, "{}");
+    }
+
+    #[test]
+    fn an_expired_grant_answers_410_gone() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut client = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (server, _) = listener.accept().unwrap();
+        write_response(&server, &Response::error(410, "disclosure grant expired"), "unit");
+        drop(server);
+        let mut reply = String::new();
+        client.read_to_string(&mut reply).unwrap();
+        assert!(reply.starts_with("HTTP/1.1 410 Gone\r\n"), "{reply}");
     }
 
     #[test]

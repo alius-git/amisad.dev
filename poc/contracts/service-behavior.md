@@ -73,11 +73,12 @@ one busy with a slow database statement. The charts' liveness probe reads
   mandate expired, or was re-granted for another category -- answers 403
   `mandate_not_valid` with no mandate use, instruction or order recorded, and
   the match stays pending approval. The per-item limit is not checked again
-  because Maya can approve matches that exceed it. The approval executes under the mandate, so
-  one the mandate no longer covers would record a mandate use the auditor
-  counts as a violation; the scope is checked as on the under-cap resume, and
-  a repeat answers the same refusal. An under-cap delegated commit that fails
-  part-way answers 502 or 503 and stays pending for the same need: the same
+  because Maya can approve matches that exceed it. The approval executes under the
+  mandate and records a mandate use. If the mandate does not include the match, the
+  auditor counts this use as a violation. The scope check is the same as for the resume
+  of a commit within the per-item limit, and a repeat gives the same refusal. If a
+  delegated commit within the per-item limit is not completed, the response is 502
+  or 503. The commit stays pending for the same need: the same
   opaque envelope for the same jurisdiction, stated by the same delegate for
   the same principal. The delegate's retry of that need resumes it with the
   same environment, offer and match ID instead of a new dispatch, recording

@@ -18,6 +18,7 @@
 # windows and the deck, and proxies browser calls to the lab. Full behavior,
 # including the journal and vault password gating:
 # README.md#how-it-works
+[CmdletBinding()]
 param(
     [int]$Port = 8092,
     [string]$YurunaRoot,

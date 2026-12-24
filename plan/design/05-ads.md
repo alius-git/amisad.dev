@@ -2,7 +2,7 @@
 
 > One sentence: ads-svc runs campaigns and the creative studio as two role-scoped modes over one marketplace core, with creative rendered only inside match environments and credit arriving only from the fabric when a boosted match closes.
 
-See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadads). Dashed = designed, not built. Every box except insights-svc, fabric-coordinator and ledger-svc is part of ads-svc (vm-core); the creative studio box merges the brief marketplace (Kai's briefs) with the asset store, and the SPA ads module is not drawn because it is still a placeholder page.
+See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadads). Dashed = designed, not built. Each box is part of ads-svc (amisad-core), but not insights-svc, fabric-coordinator and ledger-svc. The creative studio box contains the brief marketplace (Kai's briefs) and the asset store. The diagram does not show the SPA ads module, because it is only a placeholder page.
 
 ```mermaid
 flowchart TD

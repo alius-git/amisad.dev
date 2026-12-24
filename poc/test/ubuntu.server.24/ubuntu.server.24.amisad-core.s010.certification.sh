@@ -45,7 +45,7 @@ amisad_curl -X POST "${SELLER}/v1/orders/advance" -d "{\"match_id\":\"${MATCH_ID
 
 # (2) an injected abort: the fabric retries to a clean completion, so the
 # attestation log carries an aborted lifecycle too (like s004.failover).
-curl -sf -X POST "${SLICE_EP}/v1/faults" -d '{"mode":"isolation","count":1}' >/dev/null
+amisad_curl -X POST "${SLICE_EP}/v1/faults" -d '{"mode":"isolation","count":1}' >/dev/null
 target/release/buyer-client submit >/dev/null
 
 # (3) consent grant + revoke, and (4) a mandate -> all three consent grant types.
@@ -60,9 +60,9 @@ SAM_TOKEN=$(amisad_curl -X POST "${IDENTITY_URL}/v1/tokens" -d '{"actor":"sam","
 CASE_ID=$(amisad_curl -X POST "${PLATFORM}/v1/support/cases" \
     -d "{\"token\":\"${SAM_TOKEN}\",\"match_id\":\"${MATCH_ID}\",\"metadata\":{\"order_state\":\"settled\"}}" \
     | python3 -c 'import sys,json;print(json.load(sys.stdin)["case_id"])')
-curl -sf -X POST "${PLATFORM}/v1/support/cases/disclosure/request" -d "{\"token\":\"${SAM_TOKEN}\",\"case_id\":\"${CASE_ID}\"}" >/dev/null
+amisad_curl -X POST "${PLATFORM}/v1/support/cases/disclosure/request" -d "{\"token\":\"${SAM_TOKEN}\",\"case_id\":\"${CASE_ID}\"}" >/dev/null
 target/release/buyer-client disclose "${CASE_ID}" "delivery-photo-ref-77" 120 >/dev/null
-curl -sf -X POST "${PLATFORM}/v1/support/cases/refund" -d "{\"token\":\"${SAM_TOKEN}\",\"case_id\":\"${CASE_ID}\"}" >/dev/null
+amisad_curl -X POST "${PLATFORM}/v1/support/cases/refund" -d "{\"token\":\"${SAM_TOKEN}\",\"case_id\":\"${CASE_ID}\"}" >/dev/null
 echo "corpus seeded"
 
 echo "== Ingrid runs the certification: all four dimensions, zero violations =="

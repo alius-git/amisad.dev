@@ -2,7 +2,7 @@
   "schema": "yuruna.sbom-inventory/v1",
   "generator": "tools/Sync-Sbom.py",
   "name": "amisad.dev",
-  "sourceInputsSha256": "03eb4fe7588f8be7be57e7af257c169e85cb0fc7e17a36d2dd303c6245fa23cb",
+  "sourceInputsSha256": "b4759396c4f46d8c3854817c8396dcb356aa038aa3edae3f4ee0adf356843cf3",
   "sourceFiles": {
     ".gitattributes": "256c1eeec3f767a8361490a35f23c177f0cc1f97cc487dd2de5e25f86ea5445a",
     ".gitignore": "06fed03f8ea5580fe49ec391fa6ef43935090193a347207acd856816b2d2c1e1",
@@ -207,7 +207,7 @@
     "poc/test/download_contracts.py": "45b59cdfd29e2a8924e135285d82f2d395dbcad26641047257e50185c88ce17e",
     "poc/test/fixtures/http_lifecycle.rs": "291130c1deddf0d641ef15131c06f904c414bf007e552c8f2e86c2edb3124dee",
     "poc/test/http_shutdown_contracts.py": "5a484a78089afe48ab70310c989791f8bc6068702e018c0fdbca494dc5d9e1d9",
-    "poc/test/image_import_contracts.py": "1d012088a20a7e674f9085760872f72f853fc2651aa0f3b23c6f759bd70dd59e",
+    "poc/test/image_import_contracts.py": "4e056434483d278a0c3a539e1bd142040656f66904a7acd6988a37027d461d09",
     "poc/test/low_browser_contracts.cjs": "407314f271f042b8b650ed7b28e4e3a034eec86f1c4104bebc22507eb13ce1a4",
     "poc/test/nats_installer_contracts.py": "a0cf254a09bd8116842405a93e743b0ff1f24af4c622ab34e8acfaad918089e1",
     "poc/test/service_contracts.py": "28d875680c9220adf1c8a5e6eecaeeb7a3ea0c40eabf71dc1556c65b378d8625",
@@ -231,7 +231,7 @@
     "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s010.certification.sh": "c766c565e999f63ab4d98055edad0d500da0eefa397404416b59cb576ad07ea7",
     "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.users.sh": "5d67b39a25bd559a0cbd2e875323c34380f8eb06b766b1b6a4b3571c69412525",
     "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-edge.setup.sh": "22dbd32f77735e37f897730d14faeac9d9b9ce37244784679c395ff015355d8e",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.workload.k8s.amisad.sh": "8e8b3c9def7587116d54e71140b929e46651868efae45a913e9acbb2f140ca15",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.workload.k8s.amisad.sh": "e581e7c453f2434e6e7914fe5dce9e3942a0e9f4a1a364779b481a0939646873",
     "poc/test/workload.guest.ubuntu.server.24.amisad-build.baseline.yml": "d72812e8fee30ef4913789e725ec2c176e220e30ca06d8d8237142602c5f5264",
     "poc/test/workload.guest.ubuntu.server.24.amisad-build.compile.yml": "4642a2fe950ce8af99123b12ae673623e1ab75b7b46d974609e6b3cfce96d91c",
     "poc/test/workload.guest.ubuntu.server.24.amisad-core.deploy.yml": "0e5fe5f810b6f3f8dd81ceea0b43d3a3b9823b298ca437b3161ea22667321eea",
@@ -6309,13 +6309,13 @@
         "evidence": [
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.workload.k8s.amisad.sh",
-            "line": 47,
-            "detail": "target=ubuntu-server-24; action=container pull; reference=registry:3.1.5; tags may move; transitive image contents unresolved"
+            "line": 114,
+            "detail": "target=ubuntu-server-24; action=container create; reference=registry:3.1.5); tags may move; transitive image contents unresolved"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.workload.k8s.amisad.sh",
-            "line": 56,
-            "detail": "target=ubuntu-server-24; action=container run; reference=registry:3.1.5; tags may move; transitive image contents unresolved"
+            "line": 108,
+            "detail": "target=ubuntu-server-24; action=container pull; reference=registry:3.1.5; tags may move; transitive image contents unresolved"
           }
         ],
         "hashes": [],
@@ -6470,7 +6470,7 @@
     },
     {
       "path": "poc/test/ubuntu.server.24/ubuntu.server.24.workload.k8s.amisad.sh",
-      "line": 34,
+      "line": 93,
       "detail": "container image declaration: unresolved image reference $(docker",
       "status": "unresolved"
     },

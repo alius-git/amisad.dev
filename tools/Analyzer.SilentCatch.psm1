@@ -17,23 +17,11 @@
 #requires -version 7
 
 # A PSScriptAnalyzer rule that PSScriptAnalyzerSettings.psd1 loads through
-# CustomRulePath. A catch block whose whole body discards the error -- an empty
-# body, or one whose only statement assigns $_ to $null -- hides the failure
-# from every log and from every later decision. The rule reads the parsed
-# script, never its text, so a catch inside a string (C# handed to Add-Type,
-# JavaScript, PowerShell written out for later) is never counted.
-#
-# The Pester suites (*.Tests.ps1) are exempt. Every other file may hold at most
-# the number of such catches listed for it in silent-catch.allowance.json beside
-# this module or, for a file under dev-only/, in
-# dev-only/tools/silent-catch.allowance.json, which the release strips with the
-# files it names. An unlisted file may hold none. The lists only shrink:
-# Test.SilentCatchRule fails while an entry differs from what its file holds,
-# so the change that fixes a catch also lowers its file's entry.
-#
-# PSScriptAnalyzer resolves a CustomRulePath against the current location, not
-# against the settings file, so the settings are used from the repository
-# root; from anywhere else the analyzer stops on the missing rule.
+# CustomRulePath. It reports each catch block that only discards the error. The
+# file silent-catch.allowance.json in the folder of this module gives the limit for
+# each file. For files in dev-only/, the list is in dev-only/tools/.
+# See "Catch blocks that discard the error" in .github/CONTRIBUTING.md of the
+# framework repository.
 
 $script:RuleRoot = Split-Path -Parent $PSScriptRoot
 if ((Split-Path -Leaf $script:RuleRoot) -eq 'framework') {

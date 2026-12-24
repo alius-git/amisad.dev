@@ -9,6 +9,7 @@ import http.server
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import socket
 import subprocess
@@ -131,6 +132,22 @@ class Contracts(unittest.TestCase):
         self.assertIn('Resume grants both participation and contribution.', usage.stderr)
         self.assertIn('Withdraw revokes contribution.', usage.stderr)
 
+    def test_buyer_help_lists_each_command_with_its_arguments(self):
+        source = Path(__file__).resolve().parents[1] / 'components/apps/buyer-client/src/main.rs'
+        commands = re.findall(r'^        Some\("([a-z-]+)"\) =>', source.read_text(encoding='utf-8'), re.MULTILINE)
+        prefix = 'usage: buyer-client '
+        general = subprocess.run([BIN / 'buyer-client'], capture_output=True, text=True, timeout=5).stderr
+        listed = general.split(prefix, 1)[1].splitlines()[0].split(' | ')
+        with self.subTest('commands'):
+            self.assertEqual(sorted(entry.split()[0] for entry in listed), sorted(commands))
+        # If its arguments are missing, each of these commands shows its usage and sends no request.
+        for command in ['wait', 'book', 'notifications', 'open', 'grant-mandate', 'revoke-mandate',
+                        'workspace', 'delegate-need', 'approve', 'disclose']:
+            with self.subTest(command=command):
+                one = subprocess.run([BIN / 'buyer-client', command], capture_output=True, text=True, timeout=5)
+                self.assertNotEqual(one.returncode, 0)
+                self.assertIn(one.stderr.split(prefix, 1)[-1].strip(), listed)
+
     def test_http_bounds_and_service_survival(self):
         with service('connect-svc') as url:
             for wire in [
@@ -192,6 +209,19 @@ class Contracts(unittest.TestCase):
             self.assertEqual(call(seller, '/v1/orders/advance', dict(match_id='m1', state='fulfilled'))[0], 503)
             self.assertEqual(call(seller, '/v1/orders/match/m1')[1]['state'], 'provisioning')
             answer[0] = 201
+            self.assertEqual(call(seller, '/v1/orders/advance', dict(match_id='m1', state='fulfilled'))[1]['state'], 'settled')
+
+    def test_only_a_confirmation_from_the_ledger_settles_an_order(self):
+        # The ledger gives 200 if a previous attempt confirmed the settlement. It does not give 409 to a confirmation.
+        answer = [409]
+        with peer(lambda *_: (answer[0], {'error': 'already confirmed'})) as ledger, service('seller-svc', LEDGER_URL=ledger, COORDINATOR_URL=ledger, CONNECT_URL=ledger) as seller:
+            call(seller, '/v1/offers', OFFER)
+            call(seller, '/v1/orders', dict(match_id='m1', offer_id='o1', tenant='tenant-b'))
+            self.assertEqual(call(seller, '/v1/orders/advance', dict(match_id='m1', state='provisioning'))[0], 200)
+            status, body = call(seller, '/v1/orders/advance', dict(match_id='m1', state='fulfilled'))
+            self.assertEqual((status, body.get('code')), (503, 'settlement_unavailable'))
+            self.assertEqual(call(seller, '/v1/orders/match/m1')[1]['state'], 'provisioning')
+            answer[0] = 200
             self.assertEqual(call(seller, '/v1/orders/advance', dict(match_id='m1', state='fulfilled'))[1]['state'], 'settled')
 
     def test_refund_replay_preserves_chain(self):
@@ -463,8 +493,9 @@ class Contracts(unittest.TestCase):
                     self.assertTrue(call(audit, '/v1/certify', {})[1]['consent']['ok'])
 
     def test_delegated_need_is_dispatched_manual_and_never_auto_closes(self):
-        # Only the coordinator may close a delegated need, against the mandate
-        # cap; an environment that closes anyway gets nothing recorded for it.
+        # Only the coordinator can close a delegated need. It compares the price with the
+        # per-item limit of the mandate. If an environment closes the need, the services
+        # make no record of it.
         pot = {**OFFER, 'offer_id': 'pot', 'category': 'housewares', 'price_cents': 12000}
         entry = dict(offer_id='pot', tenant='tenant-b', category='housewares', price_cents=12000)
         dispatches, closes = [], [False]
@@ -658,9 +689,10 @@ class Contracts(unittest.TestCase):
             self.assertEqual(call(seller, '/v1/orders')[1]['count'], 3)
 
     def test_a_pending_commit_the_re_granted_mandate_no_longer_covers_is_not_resumed(self):
-        # The resume re-checks the current mandate's cap and scope: after a
-        # re-grant below the price the need is dispatched anew and held, and
-        # after a re-grant for another category the match is out of scope.
+        # At a resume, the coordinator compares the need with the per-item limit and the
+        # scope of the new mandate. With a limit below the price, the coordinator makes a
+        # new dispatch and holds the match. With a different category, the match is out of
+        # scope.
         cases = [(dict(per_item_cents=10000), {}, (201, 'held-for-approval', None)),
                  (dict(category='dresses'), dict(category='dresses'), (403, 'refused', 'out of mandate scope'))]
         for regrant, need, expected in cases:
@@ -682,11 +714,11 @@ class Contracts(unittest.TestCase):
 
     @contextlib.contextmanager
     def under_cap_lab(self, first_order, lose_response=False):
-        """Seller, ledger and coordinator after Pat's under-cap pot need failed
-        part-way: the first order answers `first_order` (with the seller's own
-        201 lost first when `lose_response`), the instruction is written and the
-        coordinator answered 502. Every dispatch is environment e<n>. Yields
-        (coordinator, seller, ledger, dispatches)."""
+        """Seller, ledger and coordinator after an incomplete commit of Pat's pot need,
+        with a price within the per-item limit. The first order answers `first_order`
+        (with the seller's own 201 lost first when `lose_response`), the instruction is
+        written and the coordinator answered 502. Every dispatch is environment e<n>.
+        Yields (coordinator, seller, ledger, dispatches)."""
         pot = {**OFFER, 'offer_id': 'pot', 'category': 'housewares', 'price_cents': 12000}
         entry = dict(offer_id='pot', tenant='tenant-b', category='housewares', price_cents=12000)
         dispatches, failed = [], [False]

@@ -19,7 +19,7 @@
   var personaSecrets = {};
   var running = false;
 
-  // --- REGION: journal fold
+  // --- REGION: Journal fold
   // Everything on screen derives from journal events, so a reload or a second
   // window rebuilds the identical picture. localStorage is only a boot seed
   // for the notebook before the first poll lands.
@@ -52,7 +52,7 @@
     render();
   }
 
-  // --- REGION: current / selection
+  // --- REGION: Current / selection
   function currentStepID() {
     for (var i = 0; i < AD.STEPS.length; i++) {
       var s = AD.STEPS[i];
@@ -72,7 +72,7 @@
     return AD.missingNeeds(step).length === 0;
   }
 
-  // --- REGION: running a step
+  // --- REGION: Running a step
   async function runStep(step, btn) {
     running = true;
     btn.disabled = true;
@@ -134,7 +134,7 @@
     render();
   }
 
-  // --- REGION: rendering
+  // --- REGION: Rendering
   function logLine(method, url, status) {
     var el = document.createElement("div");
     el.className = "s" + String(status).charAt(0);
@@ -242,7 +242,7 @@
       '<span class="step-label">' + AD.escapeHtml(step.label) + "</span>" +
       (step.optional ? '<span class="pill">optional</span>' : "") +
       (step.refusal ? '<span class="pill warn">refusal proves it</span>' : "") +
-      (statuses[step.id] ? '<span class="pill ok">done</span>' : "") + "</div>" +
+      (statuses[step.id] && statuses[step.id] !== "fail" ? '<span class="pill ok">done</span>' : "") + "</div>" +
       '<p class="step-explain">' + AD.escapeHtml(step.explain) + "</p>" +
       '<div class="step-actions">';
 
@@ -325,7 +325,7 @@
     renderNotebook();
   }
 
-  // --- REGION: consent preflight
+  // --- REGION: Consent preflight
   // The coordinator refuses a need with 403 whenever the newest consent entry
   // for the buyer's subject is a revoke, and that state is durable: a pause
   // left behind by an earlier run would 403 her very first step here. Repair
@@ -366,7 +366,7 @@
     }
   }
 
-  // --- REGION: reset
+  // --- REGION: Reset
   async function resetDemo() {
     if (!window.confirm(
       "This reset clears the diagram, saved IDs and check marks in all open demo windows.\n\n" +

@@ -346,7 +346,7 @@ NODE_IP=$(hostname -I | awk '{print $1}')
 # (no registry), charts pinned pullPolicy=Never.
 IMAGES=()
 for svc in $SERVICES; do
-    ctx="/tmp/ctx-${svc}"
+    ctx="$AMISAD_WORK/ctx-${svc}"
     rm -rf "$ctx" && mkdir -p "$ctx"
     cp "target/release/${svc}" "$ctx/${svc}"
     printf 'FROM gcr.io/distroless/cc-debian12\nCOPY %s /usr/local/bin/%s\nENV PORT=8080\nEXPOSE 8080\nENTRYPOINT ["/usr/local/bin/%s"]\n' \

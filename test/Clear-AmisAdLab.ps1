@@ -49,10 +49,9 @@ $HostPlatform   = Initialize-AmisAdHost -YurunaRoot $YurunaRoot
 Write-Information -MessageData "Lab teardown on '$HostPlatform' (framework: $YurunaRoot)." -InformationAction Continue
 
 # --- REGION: Validate host requirements
-# Fail fast on a host that cannot drive its own hypervisor (Administrator on
-# Hyper-V, virsh + /dev/kvm on KVM, utmctl + UTM.app on macOS). Without this
-# gate the sweep dies inside the hypervisor with its own raw
-# message, which names the computer but not the fix.
+# If this host cannot control its hypervisor, stop here. Test-HostRequirement
+# gives the missing item and the correction. Without this check, the first VM
+# operation stops with a hypervisor message that does not give the correction.
 if (-not (Test-HostRequirement -HostPlatform $HostPlatform)) { exit 1 }
 
 # Every lab VM is named amisad-<role> (amisad-build, amisad-core,

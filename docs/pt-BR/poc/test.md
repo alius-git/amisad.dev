@@ -81,25 +81,29 @@ os arquivos de execução do Bazel nem a cadeia de ferramentas das imagens de co
    clona o framework em `~/git/yuruna` (`%USERPROFILE%\git\yuruna` no
    Windows).
 
-2. **Aponte o Yuruna para o AmisAd.** Na pasta `yuruna`:
+2. **Aponte o Yuruna para o AmisAd.** Se o instalador não tiver iniciado a
+   configuração, execute este comando na pasta `yuruna`:
 
    ```powershell
-   pwsh operate/Test-RunnerConfig.ps1
+   pwsh install/Invoke-YurunaSetup.ps1
    ```
 
-   O comando cria `host/config/current/test.config.yml` na pasta de dados a partir
+   A configuração cria `host/config/current/test.config.yml` na pasta de dados a partir
    do modelo, com acesso restrito ao proprietário. Edite a cópia atual.
 
    - `repositories.projectUrl`: `https://github.com/alius-git/amisad.dev.git`
      (ou o caminho de um clone local) -- as sequências são descobertas em `poc/test/`.
-   - Se o clone no hospedeiro precisar de um PAT do GitHub com acesso de leitura,
-     execute estes comandos no hospedeiro e defina `repositories.ghToken` como
-     `vault:github-token`.
+   - Se um convidado precisar ler um repositório privado, use um PAT do GitHub com acesso
+     de leitura. Execute estes comandos no hospedeiro. Depois, defina
+     `repositories.gitHubToken` como `vault:github-token`.
 
      ```powershell
      Import-Module ./framework/runner/extension/authentication/default.psm1
      Set-Password -Username github-token -NewPassword (Read-Host -MaskInput 'GitHub PAT')
      ```
+
+     O Git no hospedeiro não usa essa chave. Para um repositório privado, defina a variável
+     de ambiente `GH_TOKEN` no hospedeiro ou execute `gh auth login`.
    - O ciclo executa as sequências listadas em `test/test.runner.yml` deste repositório
      (`amisad.end-to-end`); `guestSequence` só é lido quando esse arquivo não resolve nenhum plano.
 
@@ -166,9 +170,8 @@ os cenários independentes sem VMs por cenário. Os nomes dos hospedeiros são d
 ```
 [0] cleanup        remove every amisad lab VM (current and legacy names)
                       and any leftover test-* VMs with their storage dirs;
-                      delete a demo private key found in the host
-                      service's served tree; resolve the
-                      stash service (pinned or discovered), verify /healthz,
+                      resolve the stash service (pinned or
+                      discovered), verify /healthz,
                       and publish the address -- no stash, no run.
 [1] amisad-build   start.guest -> build tools -> snapshot; compile run
                       uploads amisad-<arch>-binaries.tgz to the stash service
@@ -179,7 +182,8 @@ os cenários independentes sem VMs por cenário. Os nomes dos hospedeiros são d
                       reliable with no other lab VM running)
 [3] amisad-core    start.guest -> k8s + PostgreSQL + NATS (snapshot
                       amisad-core-k8s) -> binaries from the stash, deploy
-                      10 services (ledger+seller on PostgreSQL), add
+                      10 services (ledger, seller and resource
+                      on PostgreSQL), add
                       maya/elena/tom/priya/marcel/kai/pat/alex/sam/dana/ingrid
                       and generate the core->edge demo keypair INSIDE this
                       VM -> snapshot amisad-core.
@@ -227,10 +231,12 @@ Para usar uma pasta diferente, use `-LogDir`. Para acompanhar o progresso, abra
 `http://localhost:8080/status/`. Espere ~15 min para a compilação, ~15 min por
 nó de borda, ~20 min para a VM do cluster e alguns minutos por cenário.
 
-**Execuções sem interface gráfica.** As teclas enviadas à interface gráfica no primeiro login só são confiáveis enquanto uma tela
-está sendo renderizada. Para execuções sem supervisão, habilite uma vez a tela virtual do framework
-(`[Environment]::SetEnvironmentVariable('YURUNA_VIRTUAL_DISPLAY','1','User')`);
-caso contrário, mantenha uma sessão ativa de console/RDP no hospedeiro durante o provisionamento.
+**Execuções sem interface gráfica.** Em um hospedeiro Hyper-V, uma tela ativa é necessária para as
+teclas enviadas à interface gráfica no primeiro login. Para execuções sem supervisão, use a tela virtual
+do framework. Defina sua variável uma vez:
+`[Environment]::SetEnvironmentVariable('YURUNA_VIRTUAL_DISPLAY','1','User')`.
+Se você não a usar, mantenha uma sessão de console ou RDP ativa no hospedeiro durante a
+instalação.
 
 **Entrega do repositório.** Os convidados baixam o arquivo de código-fonte do projeto
 (`/yuruna-project-archive.tar.gz`) do serviço do hospedeiro. O arquivo contém o HEAD do clone do projeto, na pasta `work/project`
@@ -248,12 +254,13 @@ PAT do cofre em uma etapa `sensitive: true`.
 `amisad`, que ela cria sem senha, abre `listen_addresses`/pg_hba para as redes dos pods e dos nós
 e concede SELECT e INSERT nas três tabelas de ledger que só permitem acréscimos,
 sem conceder UPDATE ou DELETE. Também concede SELECT, INSERT e UPDATE em
-`ledger.settlement_instructions`. A mesma
+`ledger.settlement_instructions`. O mesmo
 papel da aplicação no banco de dados recebe SELECT, INSERT e UPDATE em `seller.offers`, `seller.orders`
 e `seller.inventory`; o acesso ao inventário é necessário tanto na inicialização do serviço seller
 quanto nas atualizações de estoque. Também recebe SELECT, INSERT e UPDATE em
 `resource.allocation_policies`, que o resource-svc lê na inicialização e atualiza
 quando uma política é definida.
+
 `deploy.sh` dá ao papel uma nova senha a cada build (48 caracteres hexadecimais,
 para caber em uma URL): o psql a lê pela entrada padrão com o registro de
 instruções desativado, e somente o Secret `amisad-database` a guarda. `deploy.sh` passa
@@ -263,15 +270,23 @@ Secret no valor `databasePasswordSecret`, de modo que cada pod monta a URL ao
 iniciar e nem a release do Helm nem o Deployment guardam a senha; as gravações
 vão primeiro para o PostgreSQL, e os pods recarregam o estado na inicialização. s001 verifica se as linhas
 foram gravadas e se um `kubectl rollout restart` recarrega as cadeias verificáveis e o
-pedido liquidado; s002 verifica a linha do agendamento reservado; s003 verifica as
-seis linhas de concessão/revogação/nova concessão da cadeia de consentimento mais um uso por
-correspondência, nenhum dentro da janela de revogação; s004 verifica todas as doze
-linhas de atestação; s005, a liquidação ampliada em 5 vias; s006, as linhas de consentimento de
-concessão+revogação do mandato e os dois usos do mandato (abaixo do limite, depois por aprovação); s007, a oferta com quantidade zerada por um delta saindo do catálogo;
-s008, os lançamentos de ajuste compensatórios + a concessão de divulgação e seu único uso; s010, a
-certificação independente em quatro dimensões e a localização de adulterações. Um
-`databaseUrl` vazio (o padrão do chart) mantém um serviço em memória -- é assim que `cargo test`
-e os serviços básicos são executados.
+pedido liquidado.
+
+Outros cenários verificam estes resultados:
+
+- s002: a linha do agendamento reservado.
+- s003: as seis linhas da cadeia de consentimento (concessão, revogação e nova concessão) e
+  um uso para cada correspondência. Nenhum uso está dentro da janela de revogação.
+- s004: todas as doze linhas de atestação.
+- s005: a liquidação ampliada com 5 partes.
+- s006: as linhas de consentimento da concessão e da revogação do mandato e os dois usos do
+  mandato (dentro do limite por item, depois por aprovação).
+- s007: a oferta não está no catálogo depois que um delta zera seu estoque.
+- s008: os lançamentos de ajuste compensatórios, a concessão de divulgação e seu único uso.
+- s010: a certificação independente em quatro dimensões e a localização da adulteração.
+
+Se `databaseUrl` estiver vazio (o padrão do chart), um serviço mantém seus dados em memória.
+`cargo test` e os serviços básicos usam esse modo.
 
 **Token de gravação do ledger.** A função `amisad_publish_ledger_write_token` de `deploy.sh`,
 executada logo após a senha do banco de dados, cria um token de 64 caracteres hexadecimais a cada build e
@@ -309,14 +324,20 @@ GRANT SELECT, INSERT, UPDATE ON resource.allocation_policies TO amisad;
 O framework verifica o script iniciado por uma sequência contra um SHA-256 que o hospedeiro
 insere no comando de inicialização, por SSH, nunca contra um valor trazido pelo próprio
 download. Isso protege o script iniciado, mas não o que ele baixa
-depois. Os scripts de convidado daqui baixam mais conteúdo -- um arquivo de código-fonte do projeto que extraem e
-compilam, um arquivo SQL que executam como o superusuário `postgres`, um arquivo de binários específico da arquitetura que
-transformam em imagens executadas como root -- pelo HTTP sem criptografia dos host service e stash service, em que
-quem responde à requisição determina os bytes. Portanto, cada uma dessas entradas é verificada
+depois. Os scripts de convidado daqui também baixam estes arquivos do serviço do hospedeiro e
+do stash service por HTTP sem criptografia:
+
+- um arquivo de código-fonte do projeto, que eles extraem e compilam
+- um arquivo SQL, que eles executam como o superusuário `postgres`
+- um arquivo de binários para uma arquitetura, com o qual eles criam imagens executadas como root
+
+O programa que envia um arquivo controla o conteúdo desse arquivo. Portanto, cada uma dessas entradas é verificada
 contra um SHA-256 incluído no **mesmo comando de inicialização** (o `command:` da
 etapa `sshFetchAndExecute`), calculado no hospedeiro durante a etapa e **antes** de a entrada
-ser extraída, instalada ou executada. O digest é a fronteira de confiança; o listener de status
-oferece apenas HTTP, portanto não há outro transporte a preferir.
+ser extraída, instalada ou executada.
+
+O digest é a fronteira de confiança. O serviço do hospedeiro oferece apenas HTTP.
+Portanto, um transporte mais seguro não está disponível.
 
 | Entrada | Script | Variável no comando de inicialização | De onde o hospedeiro a obtém |
 | --- | --- | --- | --- |
@@ -453,8 +474,9 @@ de outra arquitetura.
    idempotente e justifica uma segunda tentativa, enquanto um cenário que só passa
    ao ser repetido está apontando um defeito. Portanto, o script do cenário pressupõe um
    cluster ativo e começa em sua primeira chamada -- sem uma verificação de prontidão própria.
-2. Acrescente o nome da sequência ao registro `$Scenarios` em
-   `poc/build/Invoke-AmisAdScenarioSuite.ps1`.
+2. Acrescente o nome da sequência à lista `$Scenarios` em
+   `poc/build/Invoke-AmisAdScenarioSuite.ps1`. Acrescente uma etapa `InvokeTestSequence`
+   com esse nome a `test/amisad.end-to-end.yml`.
 3. Os dois nós de borda são iniciados pelo orquestrador e permanecem em execução; resolva o endereço de qualquer um
    pelo arquivo de endereço IP enviado ao serviço do hospedeiro (veja o script s004).
 4. Atualize [usernames.md](usernames.md) e este arquivo se o padrão mudar.

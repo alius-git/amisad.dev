@@ -21,7 +21,8 @@
     padding-right: max(12px, env(safe-area-inset-right));
   }
 
-  /* --- privacy strip: the answer to "how much about her is moving?" --- */
+  /* REGION: Privacy strip */
+  /* The strip shows how much data about Maya moves through the lab. */
   .strip {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -55,7 +56,7 @@
   .sc .cap { font-size: 0.72rem; color: var(--d-dim); line-height: 1.45; margin-top: 5px; }
   .sc .sub { font-size: 0.7rem; color: var(--d-dim); font-family: "SF Mono", Consolas, monospace; }
 
-  /* --- VM cards --- */
+  /* REGION: VM cards */
   .vms { display: grid; grid-template-columns: minmax(0, 1fr); grid-gap: 10px; margin-bottom: 10px; }
   @media (min-width: 760px) { .vms { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .vm {
@@ -80,7 +81,7 @@
   .dot.down { background: var(--d-bad); box-shadow: 0 0 6px rgba(255, 107, 94, 0.6); }
   .vm-cap { font-size: 0.68rem; color: var(--d-dim); margin-top: 2px; }
 
-  /* --- box grid --- */
+  /* REGION: Box grid */
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); grid-gap: 10px; }
   .box {
     border: 1px solid var(--d-line); border-radius: var(--radius);

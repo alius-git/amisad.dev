@@ -83,7 +83,7 @@ Each lab node is one box; the stash service runs on its own VM -- started on thi
 - Region A edge VM and region B edge VM: `slice-runtime` plus the attestation simulator, one region each.
 - Test mobile device: the side-loaded Android buyer app.
 
-Services are reached on NodePorts 30080-30089 (there is no ingress in the POC), and PostgreSQL and NATS are host services on vm-core rather than in-cluster workloads; pods dial PostgreSQL over the node network, and no service dials NATS yet.
+Services are available on NodePorts 30080-30089 (there is no ingress in the POC). PostgreSQL and NATS are host services on amisad-core and not cluster workloads. The pods connect to PostgreSQL through the node network, and no service connects to NATS.
 
 ---
 

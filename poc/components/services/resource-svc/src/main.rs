@@ -69,7 +69,7 @@ fn region_list(value: Option<&json::Json>) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Allocation: the roomiest edge whose lease holds at `now` wins - unless a
+/// Allocation: the roomiest edge whose lease holds at `now` wins - unless an
 /// allocation policy restricts placement to its compliant regions.
 fn place<'a>(
     edges: &'a [Edge],

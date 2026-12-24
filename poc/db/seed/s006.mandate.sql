@@ -7,7 +7,7 @@
 -- hash-chained consent-ledger append (grant_type 'mandate', pseudonymous
 -- principal + delegate subjects) that cannot be seeded with plain INSERTs;
 -- the coordinator's delegate state is in-memory. Only Elena's offers are
--- relational (a staple under the cap, a premium item over it):
+-- relational (a staple within the per-item limit, a premium item above it):
 
 INSERT INTO seller.offers
     (offer_id, tenant, title, category, region, price_cents, deliver_by_days, auto_close)

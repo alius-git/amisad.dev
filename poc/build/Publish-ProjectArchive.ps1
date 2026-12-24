@@ -19,6 +19,7 @@
 # .PARAMETER YurunaRoot
 #   Yuruna framework checkout to publish into. Optional -- see
 #   Resolve-YurunaRoot for the discovery order.
+[CmdletBinding()]
 param([string]$YurunaRoot)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)

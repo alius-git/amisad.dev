@@ -2,7 +2,7 @@
 
 > One sentence: resource-svc is the carrier control plane -- the edge registry and declarative allocation policy that decide where a match may run, plus telemetry, incidents, and, once it is built, the carrier's settlement view.
 
-See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadresource). Dashed = designed, not built. Every box except fabric-coordinator, slice-runtime and platform-svc is part of resource-svc (vm-core); telemetry and the incident queue share one box, and neither the SPA resource module (still a placeholder page) nor the unbuilt carrier settlement report is drawn.
+See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadresource). Dashed = designed, not built. Each box is part of resource-svc (amisad-core), but not fabric-coordinator, slice-runtime and platform-svc. One box contains the telemetry and the incident queue. The diagram does not show the SPA resource module (only a placeholder page) or the carrier settlement report (not built).
 
 ```mermaid
 flowchart TD

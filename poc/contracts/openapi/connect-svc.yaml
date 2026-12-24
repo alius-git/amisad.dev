@@ -4,7 +4,7 @@
 openapi: 3.0.3
 info:
   title: connect-svc
-  description: "The gateway registers partners and certifies connectors. It limits access to the offer catalog, inventory and orders. It records refusals. A seller can revoke access. The gateway keeps one record of each order event for the ERP system (s007.inventory)."
+  description: "The gateway registers partners and certifies connectors. It limits access to the offer catalog, inventory and orders. It records refusals. A seller can revoke access. The gateway keeps one record of each order event for the ERP system (s007.inventory). The HTTP server can also give 400, 408, 413 or 503 for each operation, but not 503 for GET /version (see poc/contracts/service-behavior.md)."
   version: 0.1.0
 paths:
   /health:
@@ -21,6 +21,7 @@ paths:
                 properties:
                   status: { type: string }
                   service: { type: string }
+        "503": { description: "The current request did not start or complete a call to a different service for 120 seconds (service_stalled)" }
   /version:
     get:
       summary: Build version
@@ -45,6 +46,7 @@ paths:
             schema: { type: object }
       responses:
         "201": { description: "partner_id, access=sandbox" }
+        "400": { description: "The body is not JSON (invalid_request), or name is missing" }
   /v1/partners/certify:
     post:
       summary: "Certify the sandbox connector (body: partner_id)"
@@ -55,6 +57,7 @@ paths:
             schema: { type: object }
       responses:
         "200": { description: "certified" }
+        "400": { description: "The body is not JSON (invalid_request)" }
         "404": { description: "unknown partner" }
   /v1/grants:
     post:
@@ -66,6 +69,7 @@ paths:
             schema: { type: object }
       responses:
         "201": { description: "credential, scopes" }
+        "400": { description: "The body is not JSON (invalid_request), or tenant or scopes[] is missing or empty" }
         "403": { description: "partner not certified" }
   /v1/grants/revoke:
     post:
@@ -77,6 +81,8 @@ paths:
             schema: { type: object }
       responses:
         "200": { description: "revoked" }
+        "400": { description: "The body is not JSON (invalid_request)" }
+        "404": { description: "unknown credential" }
   /v1/sync/catalog:
     post:
       summary: "Send the offer catalog from the ERP system. Use the catalog scope with credential and offers[]."
@@ -87,8 +93,11 @@ paths:
             schema: { type: object }
       responses:
         "200": { description: "synced" }
+        "400": { description: "The body is not JSON (invalid_request)" }
         "401": { description: "invalid/revoked" }
         "403": { description: "The scope or tenant is incorrect. Other tenants keep their data." }
+        "502": { description: "seller-svc did not accept an offer" }
+        "503": { description: "seller-svc was not available" }
   /v1/sync/inventory:
     post:
       summary: "Set the stock for an offer. Use the inventory scope with credential, offer_id, stock and optional delta_ts."
@@ -101,8 +110,11 @@ paths:
       responses:
         "409": { description: "The service gives the error inventory_conflict and keeps the stock unchanged." }
         "200": { description: "offer_id, stock" }
+        "400": { description: "The body is not JSON or delta_ts is incorrect (invalid_request), or offer_id or stock is missing or incorrect" }
         "401": { description: "invalid/revoked" }
         "403": { description: "The scope or tenant is incorrect. Other tenants keep their data." }
+        "502": { description: "seller-svc did not accept the update, for example because the offer_id is unknown" }
+        "503": { description: "seller-svc was not available" }
   /v1/orders/events:
     post:
       summary: "Record each order event from seller-svc one time for the ERP system. Supply match_id, tenant and state."
@@ -113,6 +125,7 @@ paths:
             schema: { type: object }
       responses:
         "200": { description: "mirrored, duplicate" }
+        "400": { description: "The body is not JSON (invalid_request), or match_id or state is missing" }
   /v1/webhooks/replay:
     post:
       summary: "Send a delivery again with match_id and state. The service ignores a duplicate."
@@ -123,6 +136,7 @@ paths:
             schema: { type: object }
       responses:
         "200": { description: "duplicate" }
+        "400": { description: "The body is not JSON (invalid_request)" }
   /v1/query:
     post:
       summary: "Send a query with credential and resource. If the grant does not include the request, the gateway records and rejects it."
@@ -133,6 +147,7 @@ paths:
             schema: { type: object }
       responses:
         "200": { description: "ok" }
+        "400": { description: "The body is not JSON (invalid_request)" }
         "401": { description: "invalid/revoked" }
         "403": { description: "out of scope, logged" }
   # GET /v1/deltas gives the inventory updates.

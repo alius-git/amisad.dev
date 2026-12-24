@@ -1,6 +1,7 @@
+# yaml-language-server: $schema=../../../yuruna/framework/runner/schemas/sequence.schema.yml
+
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2019-2026 by Alisson Sol et al.
-# yaml-language-server: $schema=../../../yuruna/framework/runner/schemas/sequence.schema.yml
 #
 # AmisAd POC - region A edge VM: boot-time IP reporter, snapshotted as "amisad-edge-a".
 # See https://yuruna.link/42010605-00b9
@@ -10,6 +11,7 @@ sequenceRevision: 1
 
 description: "Ubuntu Server: provision amisad-edge-a (admin amisad-edge-a-admin), install the IP reporter over SSH, snapshot amisad-edge-a."
 keystrokeMechanism: ssh
+
 # --- REGION: guestPrerequisites
 guestPrerequisites:
   ubuntu.server.24:

@@ -58,7 +58,7 @@ Beneath the applications sit four **shared platform foundations** -- the matchin
 - **Edge-local computation** -- matching executes on-device where possible, otherwise in a sealed, attested environment at the network edge (see [Matching Fabric](#private-matching-fabric)); offers travel in, results travel out, the need never leaves.
 - **Offline-first mobile experience** -- needs are captured and managed regardless of connectivity; matching resumes when the edge is reachable.
 - **Policy engine for automatic closing** -- user-authored rules evaluated locally decide what closes without a tap.
-- **Capability-scoped delegated authorization** -- a mandate is a first-class Consent Ledger record, not a shared login: every delegate action carries dual attribution (actor + principal + mandate), is checked against scope, cap, and expiry at execution time, and dies the moment the mandate does. Delegates never gain access to the principal's vault beyond the mandated categories.
+- **Capability-scoped delegated authorization** -- a mandate is a first-class Consent Ledger record, not a shared login. Each delegate action has dual attribution (actor + principal + mandate). At execution time, the fabric makes sure that the action agrees with the scope, the per-item limit, and the expiry. When the mandate ends, the delegate cannot do more actions. Delegates never gain access to the principal's vault beyond the mandated categories.
 - **Event-driven, silence-preserving notifications** -- the application initiates contact only on a fitting match, a fulfillment milestone, or an approval request from a delegate.
 
 ---
@@ -256,7 +256,7 @@ The sealed execution environments where a buyer's need meets sellers' offers. En
 Network-anchored proof that every participant is real -- without behavioral profiling. Four actor classes: **people** (subscriber-anchored: a carrier knows a real subscriber from a fake better than any browser), **organizations** (sellers, agencies, carriers -- business verification at onboarding), **delegates** (verified people bound to a principal through a mandate), and **workloads** (integration connectors -- non-human credentials, scoped and rotated, attributable to a verified partner). Surfaced through AmisAd/platform onboarding and AmisAd/connect credentialing; consumed by every application.
 
 ### Consent Ledger
-The authoritative, revocable record of every grant of authority over personal participation. Three grant types: **participation consent** (what matching and aggregate contribution the buyer permits, with the standing right to withdraw), **delegation mandates** (principal -> delegate: categories, caps, closing authority, expiry, instant revocation), and **disclosure grants** (data owner -> support case: minimal scope, time-boxed, single-purpose). All three are enforced at execution time by the fabric and the platform -- not checked after the fact -- and every grant, use, and revocation is immutably recorded and auditable through AmisAd/audit.
+The authoritative, revocable record of every grant of authority over personal participation. Three grant types: **participation consent** (what matching and aggregate contribution the buyer permits, with the standing right to withdraw), **delegation mandates** (principal -> delegate: categories, per-item limit, closing authority, expiry, instant revocation), and **disclosure grants** (data owner -> support case: minimal scope, time-boxed, single-purpose). All three are enforced at execution time by the fabric and the platform -- not checked after the fact -- and every grant, use, and revocation is immutably recorded and auditable through AmisAd/audit.
 
 <a id="settlement--attribution-ledger"></a>
 
@@ -312,7 +312,7 @@ Every persona workflow from [personas.md](personas.md) traced to the capability 
 | Sam requests a minimal, consented disclosure | AmisAd/platform -- consented-disclosure requests (Consent Ledger: disclosure grant) |
 | Sam posts a refund as a compensating entry | AmisAd/platform -- settlement adjustment proposals (Settlement Ledger) |
 | Pat accepts a mandate and its boundaries | AmisAd/buyer -- delegate mode, mandate view |
-| Pat procures within scope and cap | AmisAd/buyer -- delegated needs; mandate enforced by the Matching Fabric |
+| Pat procures within scope and per-item limit | AmisAd/buyer -- delegated needs; mandate enforced by the Matching Fabric |
 | Pat requests approval above the per-item limit | AmisAd/buyer -- approval handoffs (delegate -> principal) |
 
 No persona workflow lacks a serving capability, and no application capability exists without a persona who needs it. [scenarios.md](scenarios.md) exercises every row end to end.

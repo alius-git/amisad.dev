@@ -114,7 +114,7 @@ print('ASSERT refund as compensating entries, original untouched OK')
 "
 
 echo "== Sam resolves; recurring-pattern escalates to Priya =="
-curl -sf -X POST "${PLATFORM}/v1/support/cases/resolve" -d "{\"token\":\"${SAM_TOKEN}\",\"case_id\":\"${CASE_ID}\"}" >/dev/null
+amisad_curl -X POST "${PLATFORM}/v1/support/cases/resolve" -d "{\"token\":\"${SAM_TOKEN}\",\"case_id\":\"${CASE_ID}\"}" >/dev/null
 amisad_curl -X POST "${PLATFORM}/v1/incidents" \
     -d "{\"summary\":\"recurring non-delivery pattern\",\"from\":\"support-desk\",\"environment_ids\":[\"${ENV_ID}\"]}" \
     | python3 -c 'import sys,json;assert json.load(sys.stdin)["case_id"];print("ASSERT recurring-pattern escalation OK")'

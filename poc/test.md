@@ -68,24 +68,28 @@ Bazel runfiles, or the pinned container image toolchain.
    clones the framework to `~/git/yuruna` (`%USERPROFILE%\git\yuruna` on
    Windows).
 
-2. **Point Yuruna at AmisAd.** From the `yuruna` folder:
+2. **Point Yuruna at AmisAd.** If the installer did not start setup, run this
+   command from the `yuruna` folder:
 
    ```powershell
-   pwsh operate/Test-RunnerConfig.ps1
+   pwsh install/Invoke-YurunaSetup.ps1
    ```
 
-   The command makes `host/config/current/test.config.yml` in the data folder
+   Setup makes `host/config/current/test.config.yml` in the data folder
    from its template, with owner-only access. Edit the current copy.
 
    - `repositories.projectUrl`: `https://github.com/alius-git/amisad.dev.git`
      (or a local clone path) -- sequences are discovered under `poc/test/`.
-   - For a host-side clone that needs a GitHub PAT with read access, run these
-     commands on the host and set `repositories.ghToken` to `vault:github-token`.
+   - If a guest must read a private repository, use a GitHub PAT with read access.
+     Run these commands on the host. Then set `repositories.gitHubToken` to `vault:github-token`.
 
      ```powershell
      Import-Module ./framework/runner/extension/authentication/default.psm1
      Set-Password -Username github-token -NewPassword (Read-Host -MaskInput 'GitHub PAT')
      ```
+
+     Git on the host does not use this key. For a private repository, set the environment
+     variable `GH_TOKEN` on the host or run `gh auth login`.
    - The cycle runs the sequences listed in this repository's `test/test.runner.yml`
      (`amisad.end-to-end`); `guestSequence` is read only when that file resolves no plan.
 
@@ -151,9 +155,8 @@ independent without per-scenario VMs. Hostnames are set with the framework's
 ```
 [0] cleanup        remove every amisad lab VM (current and legacy names)
                       and any leftover test-* VMs with their storage dirs;
-                      delete a demo private key found in the host
-                      service's served tree; resolve the
-                      stash service (pinned or discovered), verify /healthz,
+                      resolve the stash service (pinned or
+                      discovered), verify /healthz,
                       and publish the address -- no stash, no run.
 [1] amisad-build   start.guest -> build tools -> snapshot; compile run
                       uploads amisad-<arch>-binaries.tgz to the stash service
@@ -164,7 +167,8 @@ independent without per-scenario VMs. Hostnames are set with the framework's
                       reliable with no other lab VM running)
 [3] amisad-core    start.guest -> k8s + PostgreSQL + NATS (snapshot
                       amisad-core-k8s) -> binaries from the stash, deploy
-                      10 services (ledger+seller on PostgreSQL), add
+                      10 services (ledger, seller and resource
+                      on PostgreSQL), add
                       maya/elena/tom/priya/marcel/kai/pat/alex/sam/dana/ingrid
                       and generate the core->edge demo keypair INSIDE this
                       VM -> snapshot amisad-core.
@@ -210,10 +214,12 @@ To use a different folder, use `-LogDir`. To monitor the progress, open
 `http://localhost:8080/status/`. Expect ~15 min for the build, ~15 min per
 edge, ~20 min for the cluster VM, and a few minutes per scenario.
 
-**Headless runs.** First-login GUI keystrokes are only reliable while a display
-is painting. For unattended runs, opt into the framework's virtual display once
-(`[Environment]::SetEnvironmentVariable('YURUNA_VIRTUAL_DISPLAY','1','User')`);
-otherwise keep an active console/RDP session on the host during provisioning.
+**Headless runs.** On a Hyper-V host, an active display is necessary for the GUI
+keystrokes of the first login. For unattended runs, use the virtual display of the
+framework. Set its variable one time:
+`[Environment]::SetEnvironmentVariable('YURUNA_VIRTUAL_DISPLAY','1','User')`.
+If you do not use it, keep a console or RDP session active on the host during the
+installation.
 
 **Repo delivery.** Guests fetch the project source archive (`/yuruna-project-archive.tar.gz`)
 from the host service. The archive contains HEAD of the project clone in the `work/project` folder
@@ -238,6 +244,7 @@ and `seller.inventory`; inventory access is required during seller startup as
 well as during stock updates. It also receives SELECT, INSERT, and UPDATE on
 `resource.allocation_policies`, which resource-svc reads at startup and upserts
 when a policy is set.
+
 `deploy.sh` gives the role a new password on every build (48 hex characters,
 so it fits in a URL): psql reads it on standard input with statement logging
 turned off, and only the Secret `amisad-database` keeps it. `deploy.sh` passes
@@ -248,15 +255,23 @@ each pod builds the URL when it starts and neither the Helm release nor the
 Deployment holds the password; writes go to PostgreSQL first, and pods reload
 state on start. s001 asserts the rows
 landed and that a `kubectl rollout restart` reloads verifying chains and the
-settled order; s002 asserts the booked appointment row; s003 asserts the
-consent chain's six grant/revoke/re-grant rows plus one use per match, none
-inside the revocation window; s004 asserts all twelve
-attestation rows; s005 the boosted 5-way settlement; s006 the mandate
-grant+revoke consent rows and the two mandate uses (under cap, then approval); s007 the delta-zeroed offer leaving the catalog;
-s008 the compensating adjustment entries + disclosure grant and its one use; s010 the
-independent four-dimension certification and tamper localization. An empty
-`databaseUrl` (the chart default) keeps a service in-memory -- how `cargo test`
-and skeleton services run.
+settled order.
+
+Other scenarios assert these results:
+
+- s002: the row of the booked appointment.
+- s003: the six rows of the consent chain (grant, revoke and grant again) and one use for
+  each match. No use is inside the revocation window.
+- s004: all twelve attestation rows.
+- s005: the boosted settlement with 5 parties.
+- s006: the consent rows for the grant and the revocation of the mandate, and the two
+  mandate uses (within the per-item limit, then after an approval).
+- s007: the offer is not in the catalog after a delta sets its stock to zero.
+- s008: the compensating adjustment entries, the disclosure grant and its one use.
+- s010: the independent certification in four dimensions and the location of the tamper.
+
+If `databaseUrl` is empty (the chart default), a service keeps its data in memory.
+`cargo test` and the skeleton services use this mode.
 
 **Ledger write token.** `deploy.sh`'s `amisad_publish_ledger_write_token`, run
 right after the database password, makes a 64-hex token for each build and
@@ -292,14 +307,20 @@ GRANT SELECT, INSERT, UPDATE ON resource.allocation_policies TO amisad;
 The framework verifies the script a sequence launches against a SHA-256 the host
 types into the launch command, over SSH, never against anything the download
 itself carries. That protects the launched script and nothing it fetches
-afterwards. The guest scripts here fetch more -- a project source archive they extract and
-build, a SQL file they run as the `postgres` superuser, an architecture-specific binary archive they
-turn into images that run as root -- over the status and stash services' plain HTTP, where
-whatever answers the request decides the bytes. So every such input is checked
+afterwards. The guest scripts here also get these files from the host service and
+the stash service through HTTP without encryption:
+
+- a source archive of the project, which they extract and build
+- an SQL file, which they run as the `postgres` superuser
+- a binary archive for one architecture, from which they make images that run as root
+
+The program that sends a file controls the contents of that file. So every such input is checked
 against a SHA-256 carried by the **same launch command** (the `command:` of the
 `sshFetchAndExecute` step), computed on the host at step time, and **before** it
-is extracted, installed or executed. The digest is the trust boundary; the status
-listener offers HTTP only, so there is no transport to prefer.
+is extracted, installed or executed.
+
+The digest is the trust boundary. The host service supplies only HTTP.
+Thus, a more secure transport is not available.
 
 | Input | Script | Variable in the launch command | Where the host gets it |
 | --- | --- | --- | --- |
@@ -429,8 +450,9 @@ foreign build.
    idempotent and worth a second attempt, while a scenario that passes only
    on a replay is reporting a defect. The scenario script therefore assumes a
    live cluster and starts at its first call -- no readiness gate of its own.
-2. Append the sequence name to the `$Scenarios` registry in
-   `poc/build/Invoke-AmisAdScenarioSuite.ps1`.
+2. Add the sequence name to the `$Scenarios` list in
+   `poc/build/Invoke-AmisAdScenarioSuite.ps1`. Add an `InvokeTestSequence` step
+   with this name to `test/amisad.end-to-end.yml`.
 3. Both edges are started by the driver and stay live; resolve either from
    its IP address file on the host service (see the s004 script).
 4. Update [usernames.md](usernames.md) and this file if the pattern changes.

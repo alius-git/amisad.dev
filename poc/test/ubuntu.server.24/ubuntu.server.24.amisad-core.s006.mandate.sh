@@ -32,7 +32,7 @@ export COORDINATOR_URL="http://${NODE_IP}:30080" IDENTITY_URL="http://${NODE_IP}
 echo "== register edge + seed Elena's household offers =="
 amisad_curl -X POST "${RESOURCE}/v1/edges" \
     -d "{\"region\":\"region-a\",\"endpoint\":\"${SLICE_EP}\"}"
-# Under-cap staple, and a premium item only a 'premium' need selects.
+# A staple within the per-item limit, and a premium item that only a 'premium' need selects.
 amisad_curl -X POST "${SELLER}/v1/offers" \
     -d '{"offer_id":"serving-set-01","tenant":"elena-atelier","title":"Ceramic serving set","category":"housewares","region":"region-a","price_cents":11000,"deliver_by_days":10,"auto_close":false}'
 amisad_curl -X POST "${SELLER}/v1/offers" \
@@ -62,7 +62,6 @@ r = json.load(sys.stdin)
 assert r['status'] == 'committed' and r['via'] == 'delegate', r
 print('ASSERT in-scope match within the per-item limit closes on delegate authority OK')
 "
-PSQL "SELECT count(*) FROM ledger.attestation_ledger" >/dev/null
 RESP=$(amisad_curl "${SELLER}/v1/orders")
 ORDERS_AFTER_UNDER=$(echo "$RESP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["count"])')
 

@@ -11,7 +11,9 @@ import errno
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
+import socket
 import subprocess
 import tempfile
 import time
@@ -23,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HELPERS = ROOT / 'test/amisad-scenario.sh'
 FAILOVER = ROOT / 'test/ubuntu.server.24/ubuntu.server.24.amisad-core.s004.failover.sh'
 BASH = find_usable_bash()
+CURL = shutil.which('curl')
 
 
 def write_command(root, name, body):
@@ -311,7 +314,7 @@ class StartSliceRuntime(unittest.TestCase):
                                        'nohup /tmp/slice-runtime >/tmp/slice-runtime.log 2>&1 & sleep 1; echo edge-started'])
         self.assertEqual(delivery[3], ['ssh', *self.login, target, "hostname -I | awk '{print $1}'"])
         # The endpoint is the address the edge reports for itself.
-        self.assertEqual(self.calls('curl'), [['curl', '-sf', 'http://198.51.100.7:8080/health']] * 2)
+        self.assertEqual(self.calls('curl'), [['curl', '--max-time', '2', '-sf', 'http://198.51.100.7:8080/health']] * 2)
         self.assertIn('slice-runtime at http://198.51.100.7:8080\nSLICE_EP=http://198.51.100.7:8080\n', result.stdout)
         self.assertEqual(self.calls('pgrep', 'pkill', 'slice-runtime'), [], 'nothing runs on this VM')
 
@@ -360,7 +363,8 @@ class StartSliceRuntime(unittest.TestCase):
         self.assertEqual(result.returncode, 7, 'the scenario must end with the last probe\'s status')
         self.assertNotIn('slice-runtime at', result.stdout)
         self.assertNotIn('after', result.stdout)
-        self.assertEqual(self.calls('curl'), [['curl', '-sf', 'http://198.51.100.7:8080/health']] * 16)
+        self.assertEqual(self.calls('curl'), [['curl', '--max-time', '2', '-sf', 'http://198.51.100.7:8080/health']] * 16)
+        self.assertIn('slice-runtime at http://198.51.100.7:8080 gave no correct response to /health\n', result.stderr)
         self.assertEqual(self.calls('sleep'), [['sleep', '2']] * 15)
 
     def test_health_wait_returns_once_the_slice_answers(self):
@@ -369,6 +373,18 @@ class StartSliceRuntime(unittest.TestCase):
         self.assertIn('waited', result.stdout)
         self.assertEqual(len(self.calls('curl')), 4)
         self.assertEqual(self.calls('sleep'), [['sleep', '2']] * 2)
+
+    @unittest.skipUnless(CURL, 'curl is required')
+    def test_a_slice_that_accepts_a_connection_and_gives_no_response_ends_the_scenario(self):
+        write_command(self.root, 'curl', f'exec {shlex.quote(Path(CURL).as_posix())} "$@"')
+        # One turn of the loop is sufficient to show the time limit of each probe.
+        write_command(self.root, 'seq', 'echo 1')
+        with socket.create_server(('127.0.0.1', 0)) as silent:
+            endpoint = f'http://127.0.0.1:{silent.getsockname()[1]}'
+            result = self.run_case(f'amisad_wait_slice_runtime {endpoint}\necho after', NO_PROXY='*', no_proxy='*')
+        self.assertEqual(result.returncode, 28, 'the scenario must end with the timeout status of curl')
+        self.assertIn(f'slice-runtime at {endpoint} gave no correct response to /health\n', result.stderr)
+        self.assertNotIn('after', result.stdout)
 
     def ssh_stdin(self):
         path = self.root / 'ssh.stdin'

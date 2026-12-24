@@ -4,7 +4,7 @@
 // AmisAd POC buyer-client: the buyer CLI playing Maya. s001.fulfillment:
 // submit (automatic closing as one JSON line) | wait <handle> | run.
 // s002.fitting: shortlist (manual dress need -> handle + shortlist) |
-// book <handle> <offer_id> <slot_id> | notifications <handle>.
+// book <handle> <offer_id> [slot_id] | notifications <handle>.
 // s003.silence: open <dress|decanter> (needs that stay open until a fitting
 // offer appears) | pause | withdraw | resume | consents. The need JSON
 // deliberately contains no identity fields - the token authenticates, the
@@ -457,7 +457,7 @@ fn main() {
             _ => fail("usage: buyer-client disclose <case_id> <artifact> [ttl_secs]"),
         },
         _ => fail(
-            "usage: buyer-client submit | wait <handle> | run | shortlist | book <handle> <offer_id> <slot_id> | notifications <handle> | open <dress|decanter> | pause | withdraw | resume | consents\n\
+            "usage: buyer-client submit | wait <handle> | run | shortlist | campaign | book <handle> <offer_id> [slot_id] | notifications <handle> | open <dress|decanter> | pause | withdraw | resume | consents | grant-mandate <delegate> <category> <per_item_cents> | revoke-mandate <delegate> | workspace <actor> | delegate-need <actor> <category> <budget_cents> [attribute] | approve <handle> | activity | disclose <case_id> <artifact> [ttl_secs]\n\
              Pause revokes participation only. Withdraw revokes contribution.\n\
              Resume grants both participation and contribution.",
         ),

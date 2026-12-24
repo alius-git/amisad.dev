@@ -29,12 +29,11 @@ echo "== seed demand: region-a housewares ABOVE threshold, region-b BELOW =="
 # region-b housewares gets 2 needs (suppressed). region-a also gets 2 offers
 # so needs outnumber offers -> an unmet-demand gap in the high-volume region.
 for _ in $(seq 1 6); do
-
-    curl -sf -X POST "${INSIGHTS}/v1/insights/record" -d '{"category":"housewares","region":"region-a","kind":"need"}' >/dev/null
+    amisad_curl -X POST "${INSIGHTS}/v1/insights/record" -d '{"category":"housewares","region":"region-a","kind":"need"}' >/dev/null
 done
 for _ in $(seq 1 2); do
-    curl -sf -X POST "${INSIGHTS}/v1/insights/record" -d '{"category":"housewares","region":"region-a","kind":"offer"}' >/dev/null
-    curl -sf -X POST "${INSIGHTS}/v1/insights/record" -d '{"category":"housewares","region":"region-b","kind":"need"}' >/dev/null
+    amisad_curl -X POST "${INSIGHTS}/v1/insights/record" -d '{"category":"housewares","region":"region-a","kind":"offer"}' >/dev/null
+    amisad_curl -X POST "${INSIGHTS}/v1/insights/record" -d '{"category":"housewares","region":"region-b","kind":"need"}' >/dev/null
 done
 
 echo "== Dana's workbench: high-volume region visible, below-threshold SUPPRESSED =="

@@ -2,7 +2,7 @@
 
 > One sentence: seller-svc runs the multi-tenant catalog, inventory, and order state machine that matching consumes and settlement pays -- fed by hand through the `/v1` API, by the SPA module once it exists, or by connectors through AmisAd/connect.
 
-See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadseller). Every box except fabric-coordinator, connect-svc, ledger-svc and insights-svc is part of seller-svc (vm-core); inventory is folded into the catalog box, and the SPA seller module is not drawn because it is still a placeholder page.
+See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadseller). Each box is part of seller-svc (amisad-core), but not fabric-coordinator, connect-svc, ledger-svc and insights-svc. The catalog box includes the inventory. The diagram does not show the SPA seller module, because it is only a placeholder page.
 
 ```mermaid
 flowchart TD

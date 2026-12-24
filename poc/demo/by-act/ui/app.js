@@ -9,10 +9,10 @@
 
 "use strict";
 
-// --- REGION: personas
+// --- REGION: Personas
 const { PERSONAS, ACTS, SCENARIOS, NOTEBOOK } = AmisAdScript;
 
-// --- REGION: state
+// --- REGION: State
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const state = load("amisad-demo-state", {});
 const done = load("amisad-demo-done", {});
@@ -24,7 +24,7 @@ const save = () => {
 const topo = { core: "", edgeA: "", edgeB: "" };
 let currentPersona = "";
 
-// --- REGION: plumbing
+// --- REGION: Plumbing
 async function call(method, url, body) {
   const res = await fetch("/api/" + url, {
     method,
@@ -65,10 +65,10 @@ async function ensureBuyerConsents() {
   return { ok: true, note: "re-granted Maya's " + stale.join(" + ") + " (left revoked by an earlier run)" };
 }
 
-// --- REGION: the script
+// --- REGION: The script
 const STEPS = AmisAdScript.steps({ state, post, get, token, topo });
 
-// --- REGION: rendering
+// --- REGION: Rendering
 const $ = (sel) => document.querySelector(sel);
 let personaSecrets = {};
 const stepResults = {}; // step.id -> { results, verdict } (session only)
@@ -97,7 +97,8 @@ function renderNotebook() {
     if (v.length > 26) v = v.slice(0, 12) + "..." + v.slice(-10);
     const chip = document.createElement("span");
     chip.className = "chip";
-    chip.innerHTML = "<b>" + label + "</b> " + v;
+    chip.innerHTML = "<b>" + label + "</b>";
+    chip.append(" " + v);
     nb.appendChild(chip);
   }
   if (!nb.childElementCount) nb.innerHTML = '<span class="hint">Nothing captured yet.</span>';

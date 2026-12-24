@@ -2,7 +2,7 @@
 
 > One sentence: platform-svc provides an operations console for Priya and a support desk for Sam, where the registry, settlement oversight, and dispute machinery live without any path into match content.
 
-See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadplatform). Dashed = designed, not built. The incident cases, the support desk and the planned registry box are part of platform-svc (vm-core); the support desk includes the disclosure flow (request -> grant -> delivery -> expiry), and the planned participant registry box includes settlement oversight (reconciliation, anomaly detection). The identity-mock check on Sam's case writes is in the POC notes.
+See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadplatform). Dashed = designed, not built. The incident cases, the support desk and the planned registry box are part of platform-svc (amisad-core). The support desk includes the disclosure flow (request -> grant -> delivery -> expiry). The planned participant registry box includes the settlement oversight (reconciliation, anomaly detection). The identity-mock check on Sam's case writes is in the POC notes.
 
 ```mermaid
 flowchart TD

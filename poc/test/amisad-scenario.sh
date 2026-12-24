@@ -148,12 +148,16 @@ amisad_deliver_slice_runtime() { # <ssh-target> <ledger-url> <resource-url> <reg
 # A fresh slice-runtime answers /health within seconds. Allow it 30, then let a
 # last probe decide, so a runtime that never comes up fails the caller instead
 # of leaving the scenario to assert against nothing.
+# If the address gives no response, the time limit of 2 seconds for each probe
+# keeps the total wait near one minute.
 amisad_wait_slice_runtime() { # <endpoint>
+    local rc
     for _ in $(seq 1 15); do
-        if curl -sf "$1/health" >/dev/null 2>&1; then break; fi
+        if curl --max-time 2 -sf "$1/health" >/dev/null 2>&1; then break; fi
         sleep 2
     done
-    curl -sf "$1/health" >/dev/null
+    curl --max-time 2 -sf "$1/health" >/dev/null \
+        || { rc=$?; echo "slice-runtime at $1 gave no correct response to /health" >&2; return "$rc"; }
 }
 
 # --- REGION: amisad_start_slice_runtime

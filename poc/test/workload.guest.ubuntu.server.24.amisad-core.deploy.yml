@@ -1,6 +1,7 @@
+# yaml-language-server: $schema=../../../yuruna/framework/runner/schemas/sequence.schema.yml
+
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2019-2026 by Alisson Sol et al.
-# yaml-language-server: $schema=../../../yuruna/framework/runner/schemas/sequence.schema.yml
 #
 # AmisAd POC - cluster VM deploy tier: restore the amisad-core-k8s snapshot, deploy the ten
 # services + demo users from the stash binaries, then snapshot as "amisad-core".
@@ -11,6 +12,7 @@ sequenceRevision: 5
 
 description: "AmisAd amisad-core: restore amisad-core-k8s, download binaries from the stash, deploy 10 services, add maya/elena/tom/priya/marcel/kai/pat/alex/sam/dana/ingrid + generate the demo key pair, snapshot amisad-core."
 keystrokeMechanism: ssh
+
 # --- REGION: guestPrerequisites
 guestPrerequisites:
   ubuntu.server.24:
@@ -45,12 +47,6 @@ workload:
   - action: sshFetchAndExecute
     command: "STASH_HOST='${stashHost}' AMISAD_PROJECT_ARCHIVE_SHA256='${ext:digest.GetArchiveSha256(project)}' AMISAD_BINARIES_SHA256='${ext:digest.GetPublishedSha256(amisad-binaries)}' /usr/local/lib/yuruna/fetch-and-execute.sh data/work/project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh"
     timeoutSeconds: 3600
-    # Safe to re-run after a dropped SSH transport: the script wipes and
-    # re-fetches the project tree, and every service goes out through
-    # `helm upgrade --install`, so a second pass converges on the same release
-    # set. The longest step in the cycle, so also the most exposed to a lease
-    # renewal landing inside it.
-    transportRetries: 1
     description: "Add python3, download binaries from the stash, build images, deploy 10 services"
 
   - action: sshFetchAndExecute

@@ -5,6 +5,7 @@
 """Run the thin-image deployment region with private native command fixtures."""
 import os
 from pathlib import Path
+import shlex
 import subprocess
 import tempfile
 import unittest
@@ -30,8 +31,8 @@ class ImageImport(unittest.TestCase):
             (root / 'target/release' / service).write_text(f'fixture binary {service}\n')
         source = SCRIPT.read_text().split('SERVICES="', 1)[1]
         source = 'SERVICES="' + source.split('echo "== expose NodePorts', 1)[0]
-        source = source.replace('/tmp/ctx-', root.as_posix() + '/contexts/ctx-')
-        (root / 'case.sh').write_bytes(('set -euo pipefail\n' + source).encode())
+        work = shlex.quote((root / 'contexts').as_posix())
+        (root / 'case.sh').write_bytes((f'set -euo pipefail\nAMISAD_WORK={work}\n' + source).encode())
         commands = {
             'hostname': 'echo 127.0.0.1',
             'sudo': 'exec "$@"',
@@ -224,7 +225,9 @@ echo "${HTTP_CODE:-200}"
             imports = [a for a in actions if a.startswith('ctr ')]
             self.assertEqual(imports, ['ctr -n k8s.io images import -'])
             builds = [a for a in actions if a.startswith('docker build ')]
-            self.assertEqual(len(builds), 10)
+            # The private folder of the script contains each build folder.
+            self.assertEqual([build.split(' ', 4)[-1] for build in builds],
+                             [(root / 'contexts' / f'ctx-{service}').as_posix() for service in SERVICES])
             helms = [a for a in actions if a.startswith('helm ')]
             self.assertEqual(len(helms), 10)
             self.assertLess(actions.index(builds[-1]), actions.index(saves[0]))

@@ -16,7 +16,7 @@ sequenceDiagram
     participant AdsSvc as ads-svc
     actor Marcel
 
-    Note over Activity,Marcel: Seeded - match activity places region A above and region B below the anonymity threshold in one category. This scenario runs entirely on vm-core - the contributions arrive as recorded per-cell counts, never as content
+    Note over Activity,Marcel: Seeded - match activity places region A above and region B below the anonymity threshold in one category. This scenario runs entirely on amisad-core - the contributions arrive as recorded per-cell counts, never as content
     Activity->>InsightsSvc: Region A aggregate contributions (above threshold) - category, region, need or offer
     Activity->>InsightsSvc: Region B aggregate contributions (below threshold)
     InsightsSvc->>InsightsSvc: Threshold gate - below-threshold cells suppressed, not zeroed

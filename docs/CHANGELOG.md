@@ -22,14 +22,14 @@ See [yuruna/docs/CHANGELOG.md](https://github.com/alissonsol/yuruna/blob/main/do
 - Licensed under the Yuruna License (LICENSE.md), which every file's license
   pointer already named, in place of the MIT License text.
 
-## 2026.10.18
+## 2026.10.18.2
 
 - The lab scripts do a storage check before they make or start VMs.
   They keep the startup data for each VM.
   If a disk is full, the scripts stop without a resource retry.
   They keep the initial error codes and the stage with the error.
 
-## 2026.11.05
+## 2026.10.18.1
 
 - Core deployment imports the ten service images in one archive, sharing their
   common base layers. Restore readiness retains its API, current-boot Flannel,
@@ -77,4 +77,4 @@ Copyright (c) 2019-2026 by Alisson Sol et al.
 
 Last review: 2026.12.23
 
-Back to [Yuruna](https://yuruna.com)
+Back to [amisad.dev](../README.md) - [Yuruna](https://yuruna.com)

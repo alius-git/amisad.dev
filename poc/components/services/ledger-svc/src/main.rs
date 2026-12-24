@@ -2,10 +2,11 @@
 // Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 4238dc2e-792d-4d01-969d-282498b9bd5e
 // AmisAd POC ledger-svc: append-only hash-chained attestation log,
-// settlement and consent ledgers with read APIs and chain verification. Consent entries
-// (grant_type participation | contribution, action grant | revoke, keyed by
-// a buyer pseudonym) fold newest-wins into a per-subject state;
-// the chain is the immutable history s003.silence asserts. With
+// settlement and consent ledgers with read APIs and chain verification. The key
+// of a consent entry is a buyer pseudonym. For each grant type in GRANT_TYPES,
+// the newest grant or revoke entry gives the state of the subject. A use entry
+// is only evidence and does not change this state. The chain is the immutable
+// history that s003.silence asserts. With
 // DATABASE_URL set, every
 // append persists to PostgreSQL FIRST (write-through) and the chains reload on
 // start, so the ledgers survive pod restarts; without it the store is

@@ -596,15 +596,11 @@ fn valid_mandate<'a>(mandates: &'a [Mandate], principal: &str, delegate: &str, n
         .find(|m| m.principal == principal && m.delegate == delegate && !m.revoked && m.expiry_ts > now)
 }
 
-/// Close an under-cap delegated match on the delegate's authority. A commit
-/// that fails part-way stays pending, so the delegate's retry of the same need
-/// resumes it with the same environment, offer and match ID: the instruction
-/// and order the failed attempt wrote replay with 200, as on the approval
-/// path, instead of a new dispatch leaving them without their order. A seller
-/// that refuses the order outright (a 4xx, such as a conflict or an offer it
-/// no longer knows) would refuse every resumed retry too, so that commit is
-/// not kept and the next statement of the need dispatches anew; a 5xx or a
-/// lost connection keeps it.
+/// Closes an under-cap delegated match on the authority of the delegate. A commit that
+/// stops part-way stays pending, thus the retry of the same need continues with the same
+/// environment, offer and match ID. When the seller gives a 4xx for the order, no commit
+/// stays pending, and the next statement of the need makes a new dispatch.
+/// See poc/contracts/service-behavior.md, "Ownership and retries".
 fn commit_under_cap(state: &mut State, commit: PendingCommit) -> Response {
     match commit_delegated(
         state, &commit.principal, &commit.delegate, &commit.environment_id, &commit.offer_id, &commit.tenant,
