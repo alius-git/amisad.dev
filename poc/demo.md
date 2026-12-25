@@ -74,7 +74,7 @@ target/release/buyer-client wait <handle>   # -> status: delivered
 ```
 
 The settlement is now a durable record: `curl -s http://$NODE_IP:30081/v1/verify`
-shows both hash chains verifying, and the same rows are on disk --
+shows all three hash chains verifying, and the same rows are on disk --
 `sudo -u postgres psql -d amisad -c "TABLE ledger.settlement_ledger"` (as the
 admin). They survive pod restarts and VM reboots; the application database role cannot UPDATE or
 DELETE ledger rows.

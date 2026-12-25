@@ -118,7 +118,7 @@ function Measure-SilentCatch {
     .PARAMETER test_token
         The tokens of the analyzed text.
     .OUTPUTS
-        One diagnostic_record per catch block reported.
+        One DiagnosticRecord per catch block reported.
     #>
     [CmdletBinding()]
     [OutputType([Microsoft.Windows.PowerShell.ScriptAnalyzer.Generic.DiagnosticRecord])]

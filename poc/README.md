@@ -111,7 +111,7 @@ The differences do not change the API contracts in `contracts/openapi/`.
   through to PostgreSQL on the cluster VM (`DATABASE_URL` from the helm values;
   `db/schema.sql`) and reload on start -- chains, orders, offers, and
   allocation policies survive pod restarts, and the application database role has no
-  UPDATE/DELETE on ledger tables, so append-only is database-enforced.
+  UPDATE/DELETE on the three append-only ledger tables, so append-only is database-enforced.
   Without `DATABASE_URL` the same binaries run in-memory (that is how
   `cargo test` stays hermetic). resource-svc's edge registry, telemetry and
   incidents, and identity-mock's tokens, stay in process behind the real APIs.

@@ -47,7 +47,7 @@ def _eligible(path: str) -> bool:
         return False
     if any(token in lower for token in (".tests.", ".test.", "_test.", "test_", "fixture")):
         return False
-    # Only 2 scripts in framework/tools/ supply software for the installation.
+    # Only 2 scripts in the tools folders supply software for the installation.
     # Each example guest uses example-workload.sh to start its registry.
     # Each host installer uses Install-TestModule.ps1 to install Pester and PSScriptAnalyzer.
     if lower.startswith(("framework/tools/", "tools/")) and lower not in {"tools/example-workload.sh", "framework/tools/install-testmodule.ps1"}:

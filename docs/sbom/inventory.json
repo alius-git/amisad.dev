@@ -2,7 +2,7 @@
   "schema": "yuruna.sbom-inventory/v1",
   "generator": "tools/Sync-Sbom.py",
   "name": "amisad.dev",
-  "sourceInputsSha256": "18cc32cc3d2586ff57ba3db1fbcd1d258b1fb41dcd1c5fc215ae3f4b138634b8",
+  "sourceInputsSha256": "9e0b6a5807646964b9a8bd61eb1cd45385b11df59e5161e45a160835970ac039",
   "source_files": {
     ".gitattributes": "343f5b71ac1659a3bf05ecd9d43443b4cecf28d2fa4de05bf4e985fcce2bee92",
     ".gitignore": "06fed03f8ea5580fe49ec391fa6ef43935090193a347207acd856816b2d2c1e1",
@@ -50,7 +50,7 @@
     "poc/Cargo.lock": "d3ec902def739fed7c0eb3767723d71bb0616bb985d22901f8734cab92e54103",
     "poc/Cargo.toml": "596d09de1d3182769de02bb0883af86894998128b7c8a1a89a8cc5e985bff9ad",
     "poc/MODULE.bazel": "d9ff5e25db5d6cf11e78bf494a0c284f8c1d3f08308d887e5803e4bef0ecfa9b",
-    "poc/README.md": "9bb204709decc3fcd9a1fcae67d5b41cd40eef259b121a481b06b20a445b195d",
+    "poc/README.md": "2aadbc8b195ed848f2b2524123126708f3d82efb49040830433180b51fef96f1",
     "poc/STATUS.s001.fulfillment.md": "49c5c48e280f311482ebf3d4f4da45670abf0225d62246b7d47f2ed97ff98e86",
     "poc/build/Invoke-AmisAdBuild.ps1": "fc1ed1eaea3ef5ea81aad5a6c99fac759176117c320f265dbb7ca67bd278e6a0",
     "poc/build/Invoke-AmisAdScenarioSuite.ps1": "1bd60cd7e50bc706c84ce48496be754b80347fc186e4e8f778ec2347a3e29344",
@@ -171,7 +171,7 @@
     "poc/db/seed/s008.mediation.sql": "b0e9c7fb4b900219501e6aafc3b4cccdd9c968c1adcd29dcaf9e517054eecb5c",
     "poc/db/seed/s009.suppression.sql": "3b536120fd01d070f4e2c2606ffc364caf0bb0c7911f59eeb15a8ba67de87e1a",
     "poc/db/seed/s010.certification.sql": "225c9f74a1ec4f92d52430c1127d776cc44dc3ce6d936a476e62595452461c6c",
-    "poc/demo.md": "9083ce8fb26910676ff1aa64ddb10b3a01db749bb399800143670f0d0d194c48",
+    "poc/demo.md": "ce87e78b6c2e4b1ade5dddcf4825f2eb0b173fe266466d592c53094b92bce587",
     "poc/demo/AmisAd.DemoHost.psm1": "7405ef1f29457efd4421bb4201557dbc104d18ff0eda38a46ffe65c864442254",
     "poc/demo/README.md": "3ca7cfcac6106a87d6700e547e42612b97a5bec59595fd07fea79ee51a736e60",
     "poc/demo/by-act/README.md": "3e66ceb63ea7210a70be09bb67edd0591f130ed64765aeaf97ba9c69c6115bbf",
@@ -291,14 +291,14 @@
     "test/host-storage.requirements.json": "7fedaaec74f32f46dbb5ce635a46eb402d2830faac7579f1cdd78ed1c0537f36",
     "test/initialize-lab.yml": "ff912f366730fb886921a8bf03d6652de46ac58310c24b549fd015a6667ede48",
     "test/test.runner.yml": "145a5e2b20bf885b8225a31bee19b2f13b22429d531154b64611cdd4c8257f3f",
-    "tools/Analyzer.SilentCatch.psm1": "c8f0d836da0204d38e9c0fb74e6f1abdec0d2a17d2b426858052bf6ec51ed69e",
+    "tools/Analyzer.SilentCatch.psm1": "8aafd945e8ff9af7d348f11df4c32810a332d7ea7a06f6715b7fd1d4813699fa",
     "tools/Sync-Sbom.py": "7c5bbec858f111067f6a9d318e9f41f01648b1863889e7630888a27307cc78e3",
     "tools/Test-DocTranslation.py": "34d8472f34b2bf68e8e5347c8ca10612af5b36e9676185cb9905a5ffa6c76acc",
     "tools/githooks/commit-msg": "845465faa539b46508ace70001a3e0a7651d47e14c22a5fd9263fb50a232391a",
     "tools/githooks/pre-commit": "63d267363ad91c6098825f70270a0542476281002adb422db560458b5509da3c",
     "tools/sbom-policy.json": "18aa76a2c4bb7ea761a1dcd9507169daccfb125c0817be587ba6d90eeb0617ea",
     "tools/sbom_dependencies.py": "2e79f5d484624ea919ceb7a431a071fc816b5fc5e3f08dddc7c8f961f4498ad9",
-    "tools/sbom_provisioning.py": "417a3a8725bdb000bf2692abce67f7d1d9313f66838fed619c17feeb02ea2a4f"
+    "tools/sbom_provisioning.py": "6e04edfa226583da18243659e23f2f20a8e27ba73bfd2582ee12ceeb39a7f27c"
   },
   "counts": {
     "repository": 189,
