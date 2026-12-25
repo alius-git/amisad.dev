@@ -1,18 +1,18 @@
-# AmisAd brand art
+# AmisAd graphics
 
-Canonical brand assets for every POC application. Copied from the amisad.com
-site repository (`assets/`); update there first, then re-copy here.
+1. First, change the files in `assets/` in the repository for `amisad.com`.
+2. Copy the files to this folder.
+3. Update the applicable icons and colors in the applications.
 
 | File | Use |
 |------|-----|
-| `icon.svg` | Vector logo (two overlapping circles + white star) - favicons, headers |
-| `icon-64.png` | 64px raster logo - mobile app assets, small embeds |
-| `palette.css` | CSS custom properties for the brand colors |
-| `palette.json` | The same tokens for non-CSS consumers (Flutter, tooling) |
+| `icon.svg` | Vector logo with 2 circles and a white star |
+| `icon-64.png` | 64-pixel icon for small images |
+| `palette.css` | CSS properties for the colors |
+| `palette.json` | The same colors for applications without CSS |
 
-Consumers in this repo: `components/apps/web-spa/public/icon.svg` and
-`src/brand.css`; `components/apps/buyer-flutter/assets/icon-64.png` and the
-color constants in `lib/main.dart`. Keep them in sync with this folder.
+The [web application](../apps/web-spa/) uses `public/icon.svg`, `public/icon-64.png` and `src/brand.css`.
+The [Android application](../apps/buyer-flutter/) uses `assets/icon-64.png` and the color constants in `lib/main.dart`.
 
 ---
 

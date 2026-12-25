@@ -32,20 +32,29 @@ You can examine that state or prepare the lab for a new demonstration.
 
 ## Driving the demo
 
-NodePorts on `amisad-core`: coordinator `30080`, ledger service `30081`,
-edge resource service `30082`, seller service `30083`, mock token issuer `30084`,
-analytics service `30085`, operations and support service `30086`, advertising service
-`30087`, ERP integration service `30088`, audit service `30089`. The same APIs answer from the host
-or LAN at `http://<vm-ip>:<nodeport>`.
+The APIs on `amisad-core` use `http://<vm-ip>:<nodeport>`.
+You can send requests from the host or the LAN.
 
-**Re-arm (only after a VM restart).** A reboot of `amisad-core` loses the
-in-memory state (coordinator routing, identity tokens, the edge) --
-but the ledgers, offers, orders, and allocation policies come back from
-PostgreSQL, chains intact.
-Run the command steps below as **`amisad-core-admin`**: the repo and
-`target/release/` binaries live under its home, which the non-admin personas
-cannot traverse. maya/elena/tom/priya are the demo *narrative* logins, and the
-plain `curl` steps work from any user, or from the host via the NodePorts:
+| NodePort | Service |
+| --- | --- |
+| `30080` | Coordinator |
+| `30081` | Ledger |
+| `30082` | Edge resources |
+| `30083` | Seller |
+| `30084` | Token issuer |
+| `30085` | Analytics |
+| `30086` | Operations and support |
+| `30087` | Advertising |
+| `30088` | ERP integration |
+| `30089` | Audit |
+
+**After a VM restart.** A restart of `amisad-core` clears the routes, identity tokens and edge registry in memory.
+The services read the ledgers, offers, orders and allocation policies again from PostgreSQL.
+
+Use `amisad-core-admin` for the commands that follow.
+Only the administrator has access to the repository and the binaries in `target/release/` in the home folder.
+The accounts for Maya, Elena, Tom and Priya identify the roles in the demonstration.
+Other accounts can also send `curl` requests through the NodePorts.
 
 ```bash
 cd ~/amisad.dev/poc
@@ -53,16 +62,17 @@ NODE_IP=$(hostname -I | awk '{print $1}')
 export COORDINATOR_URL=http://$NODE_IP:30080 IDENTITY_URL=http://$NODE_IP:30084
 ```
 
-Then either re-run a scenario script end to end
-(`ubuntu.server.24.amisad-core.s001.fulfillment.sh` restarts slice-runtime
-on the edge, registers it, and seeds offers), or register the edge + seed by
-hand using the curls below. Note the scenario scripts assert against a fresh
-database (the automation restores the `amisad-core` snapshot before each
-one) -- with durable orders on the board, s002's "zero commitments" check will
-fail on a reused database; restore the snapshot for a clean walkthrough.
+After a restart, run a scenario script or register the edge and supply offers manually.
+For example, `ubuntu.server.24.amisad-core.s001.fulfillment.sh` restarts `slice-runtime` on the edge and registers it.
+Then it supplies the offers.
 
-**s001.fulfillment** -- automatic closing matches Maya's need to Elena's standing offer,
-Elena ships, Maya sees delivery:
+The scripts assume that the database has its initial contents.
+The automatic tests restore the `amisad-core` snapshot before each scenario.
+If the database contains orders, the test for zero commitments in s002 fails.
+For the initial state, restore the snapshot first.
+
+**s001.fulfillment** matches the request from Maya to the offer from Elena.
+Elena sends the order and Maya sees the delivery.
 
 ```bash
 curl -sf -X POST http://$NODE_IP:30083/v1/offers \
@@ -73,15 +83,14 @@ curl -X POST http://$NODE_IP:30083/v1/orders/advance -d '{"match_id":"<id>","sta
 target/release/buyer-client wait <handle>   # -> status: delivered
 ```
 
-The settlement is now a durable record: `curl -s http://$NODE_IP:30081/v1/verify`
-shows all three hash chains verifying, and the same rows are on disk --
-`sudo -u postgres psql -d amisad -c "TABLE ledger.settlement_ledger"` (as the
-admin). They survive pod restarts and VM reboots; the application database role cannot UPDATE or
-DELETE ledger rows.
+Use `curl -s http://$NODE_IP:30081/v1/verify` to examine the 3 hash chains.
+As the administrator, run `sudo -u postgres psql -d amisad -c "TABLE ledger.settlement_ledger"` to see the rows on disk.
+The records stay on disk after a restart of the pod or VM.
+The role for the application cannot use UPDATE or DELETE on ledger rows.
 
-**s002.fitting** -- you play Maya: a dress request with manual approval returns a
-shortlist (note the dusty blue and out-of-range dresses are absent), nothing
-commits until you choose, then one tap books the Thursday fitting:
+**s002.fitting** gives Maya a shortlist of dresses.
+The list excludes the dusty blue dress and dresses outside the limits.
+The order starts only when Maya selects the appointment on Thursday.
 
 ```bash
 # Elena's dresses (one dusty blue, one missing required attributes) + a second
@@ -102,13 +111,17 @@ curl -X POST http://$NODE_IP:30083/v1/orders/advance -d '{"match_id":"<match_id>
 target/release/buyer-client notifications <handle>    # exactly two: shortlist, booking-confirmed
 ```
 
-**s003.silence** -- The kill switch. **Pause** revokes only participation.
-Existing commitments still complete. **Withdraw** revokes contribution.
-**Resume** grants both participation and contribution and retries open needs. `buyer-client` runs as the admin; every step is
-observable via curl. Fresh snapshot required: after an automated run,
-`linen-wrap-09` is already in the durable catalog, so `open dress` would
-match immediately instead of staying open -- restore the `amisad-core`
-snapshot first (as with s002's zero-state checks):
+**s003.silence** shows the effects of consent.
+**Pause** revokes participation only.
+Existing orders can still reach settlement.
+**Withdraw** revokes contribution.
+**Resume** gives both permissions again and starts a new search for matches.
+
+Run `buyer-client` as the administrator.
+You can examine each step with curl.
+Restore the `amisad-core` snapshot first.
+After an automatic run, the catalog contains `linen-wrap-09`.
+Thus, `open dress` would immediately find a match.
 
 ```bash
 # Signup consents + one in-flight order + two open needs (nothing fits them):
@@ -137,12 +150,14 @@ target/release/buyer-client consents                         # full grant-revoke
 curl -s http://$NODE_IP:30081/v1/verify                      # all three chains verify
 ```
 
-**s004.failover** -- you play Tom (and then Priya): sovereignty pins the
-match to the compliant region although region-b is roomier, two injected
-isolation faults abort safely and retry clean, and the systemic pattern
-becomes an operations case. Fresh snapshot recommended (attestation counts
-assume a clean ledger). Both edges run `slice-runtime`; their IPs are in the
-host service's `/log/handoff/amisad-edge-*.ip.txt` files:
+**s004.failover** shows how Tom limits placement to the permitted region.
+Region B has more capacity, but the policy excludes it.
+After 2 isolation faults, the coordinator tries again.
+Tom sends Priya an operations case.
+
+For the expected attestation count, use a new copy of the snapshot.
+Both edges run `slice-runtime`.
+The host service supplies their addresses in `/log/handoff/amisad-edge-*.ip.txt`.
 
 ```bash
 # Tom: two regions with capacity, region-a sovereign (policy is the ONLY thing
@@ -169,10 +184,10 @@ curl -s -X POST http://$NODE_IP:30086/v1/incidents -d '{"summary":"systemic isol
 curl -s http://$NODE_IP:30086/v1/incidents/<case_id>                # links both aborted lifecycles
 ```
 
-**s005.attribution** -- Marcel (agency) and Kai (creator) run the ad economy;
-Maya's need matches Elena's offer boosted with Kai's creative, and attribution
-splits between agency and creator without any buyer tracking. Fresh snapshot
-recommended (settlement/attribution totals assume a clean ledger):
+**s005.attribution** gives Marcel and Kai credit for an advertisement.
+The advertisement for the offer from Elena gives Maya a match.
+The agency and the creator get their shares without data that identifies Maya.
+For the expected totals, use a new copy of the snapshot.
 
 ```bash
 curl -sf -X POST http://$NODE_IP:30083/v1/offers -d '{"offer_id":"serving-set-01","tenant":"elena-atelier","title":"Ceramic serving set","category":"housewares","region":"region-a","price_cents":11000,"deliver_by_days":10,"auto_close":true}'
@@ -191,9 +206,9 @@ curl -s http://$NODE_IP:30081/v1/settlements/match/<id>              # agency 12
 curl -s http://$NODE_IP:30087/v1/attributions                        # aggregate agency/creator totals, no buyer data
 ```
 
-**s006.mandate** -- Maya delegates household buying to Pat under a
-mandate; in-scope closes on Pat's authority, Maya approves amounts above the per-item limit, and
-revocation is instant:
+**s006.mandate** lets Pat buy household items for Maya within a price limit.
+Above the limit for an item, Maya must approve the purchase.
+Revocation stops the mandate immediately.
 
 ```bash
 curl -sf -X POST http://$NODE_IP:30083/v1/offers -d '{"offer_id":"serving-set-01","tenant":"elena-atelier","title":"Ceramic serving set","category":"housewares","region":"region-a","price_cents":11000,"deliver_by_days":10,"auto_close":false}'
@@ -233,10 +248,11 @@ curl -s -X POST http://$NODE_IP:30088/v1/query -d '{"credential":"<cred>","resou
 curl -s -X POST http://$NODE_IP:30088/v1/grants/revoke -d '{"credential":"<cred>"}'                  # revoke -> next sync 401
 ```
 
-**s008.mediation** -- a delivery dispute resolved without ever learning who
-Maya is: a metadata-only case, a scoped time-boxed disclosure, a refund as
-compensating ledger entries, and access that vanishes at expiry. Fresh
-snapshot recommended:
+**s008.mediation** resolves a delivery dispute without the identity of the buyer.
+The case contains only metadata.
+The buyer permits access to specified data for a limited time.
+The refund adds entries to the ledger.
+For this demonstration, use a new copy of the snapshot if possible.
 
 ```bash
 # A settled order to dispute (as in s001):
@@ -256,8 +272,8 @@ curl -s http://$NODE_IP:30081/v1/settlements/match/<id>                 # origin
 sleep 5; curl -s -o /dev/null -w '%{http_code}\n' http://$NODE_IP:30086/v1/support/cases/<case_id>/disclosure   # 410: expired
 ```
 
-**s009.suppression** -- Dana publishes demand aggregates that suppress anything
-below the anonymity threshold; Elena and Marcel read identical figures:
+**s009.suppression** excludes totals below the anonymity limit from the demand data that Dana publishes.
+Elena and Marcel see the same quantities.
 
 ```bash
 for i in 1 2 3 4 5 6; do curl -s -X POST http://$NODE_IP:30085/v1/insights/record -d '{"category":"housewares","region":"region-a","kind":"need"}'; done  # above threshold
@@ -269,9 +285,9 @@ curl -s http://$NODE_IP:30087/v1/demand-view/2026-Q3                # Marcel's v
 curl -s http://$NODE_IP:30085/v1/unmet-demand                        # gap flagged: category + region only
 ```
 
-**s010.certification** -- Ingrid independently certifies the evidence trail and
-catches a tamper. This needs a corpus, so run the s010 script (it self-seeds a
-completed match, an abort, consent, a mandate, and a disclosure+adjustment):
+**s010.certification** lets Ingrid examine the records and identify a change.
+Run the s010 script to supply the necessary records.
+These include a completed match, an abort, consent, a mandate, a disclosure and an adjustment.
 
 ```bash
 sudo test/ubuntu.server.24/ubuntu.server.24.amisad-core.s010.certification.sh   # or, after it seeds:

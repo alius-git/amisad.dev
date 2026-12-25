@@ -132,7 +132,7 @@ var amis_ad_script = (function () {
 
   // --- REGION: The script
   // Array order is presentation order; api is the calling console's state,
-  // topology and transport. See poc/demo/README.md, "The scenario script".
+  // topology and transport. See poc/demo/read.more.md, "The scenario script".
   function steps(api) {
     var state = api.state, post = api.post, get = api.get, token = api.token, topo = api.topo;
     var STEPS = [

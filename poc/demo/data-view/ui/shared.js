@@ -46,10 +46,9 @@ var AD = (function () {
   var subjects = { maya: "", pat: "" };
 
   // --- REGION: Plumbing
-  // Every window's single hook for lab traffic. onCall lets the Actions window
-  // draw a call log and the Data window feed its leak scanner, without either
-  // reaching into the other's rendering.
-  var hooks = { onCall: null };
+  // Each window has its own callback for lab traffic.
+  // The Actions window uses on_call to show the call log.
+  var hooks = { on_call: null };
 
   async function call(method, url, body) {
     var opts = { method: method };
@@ -68,7 +67,7 @@ var AD = (function () {
     }
     var data;
     try { data = JSON.parse(text); } catch (e2) { data = text; }
-    if (hooks.onCall) hooks.onCall(method, url, status, text, data);
+    if (hooks.on_call) hooks.on_call(method, url, status, text, data);
     return { status: status, data: data };
   }
   function post(url, body) { return call("POST", url, body === undefined ? {} : body); }
@@ -283,7 +282,7 @@ var AD = (function () {
       title: "Support disclosure", tier: "lazy",
       url: function () { return state.s008_case ? "core/30086/v1/support/cases/" + state.s008_case + "/disclosure" : null; },
       note: "The status IS the story: 404 not requested - 200 granted - 410 the access path is gone.",
-      statusIsValue: true,
+      status_is_value: true,
       pick: function (d, status) {
         var label = status === 410 ? "EXPIRED (410)"
           : status === 200 ? "granted (200)"
@@ -388,7 +387,7 @@ var AD = (function () {
   // --- REGION: Privacy scanner
   // The login names and field names can show a possible disclosure.
   // A word from the context can occur in an order or in the egress log.
-  // See poc/demo/data-view/README.md, "The privacy strip".
+  // See poc/demo/data-view/read.more.md, "The privacy strip".
   var IDENTITY_MARKERS = ["maya", "pat"];
   var PII_KEYS = /"(full_?name|given_?name|surname|address|email|phone|postcode|zip)"\s*:/i;
   var CONTEXT_MARKERS = ["wedding", "anniversary", "warm-weather", "office"];
@@ -417,14 +416,14 @@ var AD = (function () {
 
   // --- REGION: Journal client
   // One writer (the Actions window), any number of readers, one poll at a
-  // time. See poc/demo/data-view/README.md, "How it works".
+  // time. See poc/demo/data-view/read.more.md, "How it works".
 
   var journal = {
     cursor: 0,
     timer: null,
     polling: false,
-    onEvents: null,
-    onReset: null,
+    on_events: null,
+    on_reset: null,
     async append(event) {
       try {
         var res = await fetch("/api/journal", {
@@ -459,7 +458,7 @@ var AD = (function () {
         if (!payload) return;
         if (typeof payload.latest === "number" && payload.latest < this.cursor) {
           this.cursor = 0;
-          if (this.onReset) this.onReset("server restarted");
+          if (this.on_reset) this.on_reset("server restarted");
           try {
             var again = await fetch("/api/journal?since=0");
             payload = await again.json();
@@ -472,13 +471,13 @@ var AD = (function () {
           if (!(events[i].seq > this.cursor)) continue;
           this.cursor = events[i].seq;
           if (events[i].kind === "reset") {
-            if (this.onReset) this.onReset("demo reset");
+            if (this.on_reset) this.on_reset("demo reset");
             forward = [];
           } else {
             forward.push(events[i]);
           }
         }
-        if (forward.length && this.onEvents) this.onEvents(forward);
+        if (forward.length && this.on_events) this.on_events(forward);
       } finally {
         this.polling = false;
       }
@@ -534,7 +533,7 @@ var AD = (function () {
       lane.className = "tl-lane";
 
       var label = document.createElement("div");
-      label.className = "tl-label" + (opts.activePersona === key ? " on" : "");
+      label.className = "tl-label" + (opts.active_persona === key ? " on" : "");
       label.textContent = mini ? PERSONAS[key].name.slice(0, 3) : PERSONAS[key].name;
       lane.appendChild(label);
 

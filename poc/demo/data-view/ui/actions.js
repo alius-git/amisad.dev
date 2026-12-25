@@ -80,8 +80,8 @@
     btn.textContent = "Running...";
 
     var calls = [];
-    var unhook = AD.hooks.onCall;
-    AD.hooks.onCall = function (method, url, status, text, data) {
+    var unhook = AD.hooks.on_call;
+    AD.hooks.on_call = function (method, url, status, text, data) {
       calls.push({ method: method, url: url, status: status });
       logLine(method, url, status);
       if (unhook) unhook(method, url, status, text, data);
@@ -104,7 +104,7 @@
       verdict = { ok: false, note: String((e && e.message) || e) };
     }
     var duration = Date.now() - started;
-    AD.hooks.onCall = unhook;
+    AD.hooks.on_call = unhook;
 
     var captured = {};
     for (var k in AD.state) {
@@ -151,7 +151,7 @@
       times: times,
       selected: selected_id,
       current: currentStepID(),
-      activePersona: current_persona
+      active_persona: current_persona
     });
     var cells = host.querySelectorAll("button[data-step]");
     for (var i = 0; i < cells.length; i++) {
@@ -418,8 +418,8 @@
       for (var p = 0; p < list.length; p++) persona_secrets[list[p].username] = list[p].password;
     }
 
-    AD.journal.onEvents = onEvents;
-    AD.journal.onReset = onJournalReset;
+    AD.journal.on_events = onEvents;
+    AD.journal.on_reset = onJournalReset;
     AD.journal.start(1000);
 
     render();

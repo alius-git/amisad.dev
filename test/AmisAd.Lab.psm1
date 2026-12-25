@@ -301,36 +301,36 @@ function Start-AmisAdEdge {
     $storage_blocked = ''
     foreach ($edge in $name) {
         $report = Join-Path $log_root "handoff/$edge.ip.txt"
-        $state[$edge] = @{ ip_address_file = $report; Start = (Get-Date); Started = $false; Ready = $false; vm_startup_error = 'not attempted'; Kind = 'none'; Attempts = 0 }
+        $state[$edge] = @{ ip_address_file = $report; start = (Get-Date); started = $false; ready = $false; vm_startup_error = 'not attempted'; kind = 'none'; attempts = 0 }
         if (-not $PSCmdlet.ShouldProcess($edge, 'Remove stale IP address file and start VM')) { continue }
         if ($control_hung) {
             $state[$edge].vm_startup_error = "not attempted: the hypervisor control channel stopped acting on start requests (reported for $hung_edge)"
-            $state[$edge].Kind = 'apple-event'
+            $state[$edge].kind = 'apple-event'
             $lines.Add("Start-YurunaVM $edge skipped: $($state[$edge].vm_startup_error)")
             continue
         }
         if ($storage_blocked) {
             $state[$edge].vm_startup_error = "not attempted: storage capacity must improve before further starts (reported for $storage_blocked)"
-            $state[$edge].Kind = 'storage-capacity'
+            $state[$edge].kind = 'storage-capacity'
             $lines.Add("Start-YurunaVM $edge skipped: $($state[$edge].vm_startup_error)")
             continue
         }
         Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue
-        $state[$edge].Start = Get-Date
+        $state[$edge].start = Get-Date
         foreach ($attempt in 1..3) {
             $started = Start-AmisAdVM -Name $edge -Confirm:$false
             $state[$edge].vm_startup_error = $started.vm_startup_error
-            $state[$edge].Attempts = $attempt
-            if ($started.Contains('kind') -and $started.kind) { $state[$edge].Kind = [string]$started.kind }
+            $state[$edge].attempts = $attempt
+            if ($started.Contains('kind') -and $started.kind) { $state[$edge].kind = [string]$started.kind }
             foreach ($field in 'host_memory', 'host_storage', 'error_code') {
                 if ($started.Contains($field)) { $state[$edge][$field] = $started[$field] }
             }
             if ($started.started) {
-                $state[$edge].Started = $true
+                $state[$edge].started = $true
                 break
             }
             $lines.Add("Start-YurunaVM $edge attempt ${attempt}/3 failed: $($started.vm_startup_error)")
-            if ($state[$edge].Kind -eq 'storage-capacity' -or ($started.Contains('error_code') -and $started.error_code -in @('0x80070070', '0x80070027'))) {
+            if ($state[$edge].kind -eq 'storage-capacity' -or ($started.Contains('error_code') -and $started.error_code -in @('0x80070070', '0x80070027'))) {
                 $storage_blocked = $edge
                 $lines.Add("Start-YurunaVM $edge`: storage capacity must improve before retrying; no further start is attempted.")
                 break
@@ -346,11 +346,11 @@ function Start-AmisAdEdge {
     }
     $deadline = (Get-Date).AddSeconds($ready_timeout_seconds)
     foreach ($edge in $name) {
-        if (-not $state[$edge].Started) { continue }
+        if (-not $state[$edge].started) { continue }
         do {
             $report = $state[$edge].ip_address_file
             $written = if (Test-Path -LiteralPath $report -PathType Leaf) { (Get-Item -LiteralPath $report).LastWriteTime } else { $null }
-            if ($written -and $written -gt $state[$edge].Start) {
+            if ($written -and $written -gt $state[$edge].start) {
                 $reported = Get-Content -LiteralPath $report -Raw -ErrorAction SilentlyContinue
                 $parsed = $null
                 if ($reported -and [Net.IPAddress]::TryParse($reported.Trim(), [ref]$parsed)) {
@@ -360,7 +360,7 @@ function Start-AmisAdEdge {
                     # still not be one the host's own discovery can find.
                     $reported_at[$edge] = $written.ToUniversalTime().ToString('o')
                     $lines.Add("$edge reported $($address[$edge]) at $($reported_at[$edge]).")
-                    $state[$edge].Ready = $true
+                    $state[$edge].ready = $true
                     $state[$edge].vm_startup_error = $null
                     break
                 }
@@ -368,9 +368,9 @@ function Start-AmisAdEdge {
             if ((Get-Date) -ge $deadline) { break }
             Start-Sleep -Seconds $poll_seconds
         } while ((Get-Date) -lt $deadline)
-        if (-not $state[$edge].Ready) { $state[$edge].vm_startup_error = 'started but never reported a fresh valid IP address' }
+        if (-not $state[$edge].ready) { $state[$edge].vm_startup_error = 'started but never reported a fresh valid IP address' }
     }
-    $missing = @($name | Where-Object { -not $state[$_].Ready })
+    $missing = @($name | Where-Object { -not $state[$_].ready })
     return @{ Ok = $missing.Count -eq 0; State = $state; Address = $address; reported_at = $reported_at; Missing = $missing
               Lines = [string[]]$lines; control_hung = $control_hung; hung_edge = $hung_edge }
 }
@@ -401,8 +401,8 @@ function Get-AmisAdEdgeFailure {
     $rows = [System.Collections.Generic.List[hashtable]]::new()
     foreach ($edge in @($edge_startup['Missing'])) {
         $edge_state = $edge_startup['State'][$edge]
-        $kind = if ($edge_state -and $edge_state.Contains('Kind')) { [string]$edge_state['Kind'] } else { 'none' }
-        $outcome = if ($edge_state -and $edge_state['Started']) { 'no-ip-report' }
+        $kind = if ($edge_state -and $edge_state.Contains('kind')) { [string]$edge_state['kind'] } else { 'none' }
+        $outcome = if ($edge_state -and $edge_state['started']) { 'no-ip-report' }
                    elseif ($kind -eq 'apple-event') { 'start-not-acted' }
                    else { 'start-failed' }
         $row = @{
@@ -411,7 +411,7 @@ function Get-AmisAdEdgeFailure {
             outcome  = $outcome
             detail   = [string]$edge_state['vm_startup_error']
             kind     = $kind
-            attempts = [int]$(if ($edge_state -and $edge_state.Contains('Attempts')) { $edge_state['Attempts'] } else { 0 })
+            attempts = [int]$(if ($edge_state -and $edge_state.Contains('attempts')) { $edge_state['attempts'] } else { 0 })
         }
         foreach ($field in 'host_memory', 'host_storage', 'error_code') {
             if ($edge_state.Contains($field)) { $row[$field] = $edge_state[$field] }
@@ -541,7 +541,7 @@ function Save-AmisAdControlSnapshot {
     $witness = ''
     foreach ($edge in @($edge_startup['Missing'])) {
         $edge_state = $edge_startup['State'][$edge]
-        if ($edge_state -and $edge_state['Started'] -and -not $edge_state['Ready']) { $witness = [string]$edge; break }
+        if ($edge_state -and $edge_state['started'] -and -not $edge_state['ready']) { $witness = [string]$edge; break }
     }
     try {
         return (Save-UtmControlSnapshot -output_directory $log_dir -Trigger 'amisad-edge-start' -vm_name $witness -Confirm:$false)

@@ -1,102 +1,106 @@
-# AmisAd POC -- guest VM hostnames and usernames
+# AmisAd guest accounts
 
-Guest VMs follow the design topology ([plan/design/01-overview.md](../plan/design/01-overview.md)).
-Each VM's **hostname** is set with the Yuruna `hostname` sequence variable
-(cascades down the chain to provisioning, like `username`), and its initial
-**administrator** account is `<hostname>-admin`. Demo persona accounts are
-added as **non-administrators** (`adduser`, no sudo) on the VM that hosts
-their scenarios.
+The guest VMs use the [plan/design/01-overview.md](../plan/design/01-overview.md).
+Yuruna supplies `hostname` and `username` to the provisioning steps in the sequence.
+The initial administrator for each VM is `<hostname>-admin`.
+The cluster VM uses `adduser` to create demonstration accounts without sudo access.
 
-**Vault seeding (required once per username).** Auto-generated vault passwords
-can contain characters (`@`, `^`, ...) the GUI keystroke path mistypes at first
-login. Seed every username keystroke-safe (letters+digits) before its first
-cold run, from the Yuruna checkout directory in `pwsh`:
+Before the first run, set a password for each account in the vault.
+Use only letters and digits.
+Automatic passwords can contain characters such as `@` and `^`.
+The graphical interface can enter these characters incorrectly at the first login.
+
+From the Yuruna checkout, run these commands in `pwsh` for each account.
 
 ```powershell
 Import-Module ./framework/runner/extension/authentication/default.psm1
-Set-Password -Username <name> -new_password '<alphanumeric>'
+$username = Read-Host 'Username'
+Write-Host "Set the vault password for $username"
+Set-Password -username $username -new_password (Read-Host -MaskInput 'Password')
 ```
 
 ## VMs and administrators
 
-| VM / hostname | Design node | Administrator | Function |
-|---------------|-------------|---------------|----------|
-| `amisad-build` | **Build VM** | `amisad-build-admin` | Rust toolchain and Bazel: runs the Bazel gate and the tests, compiles the workspace and uploads the architecture-specific binary archive to the stash service. Stopped after the build stage. |
-| `amisad-core` | **Cluster VM** | `amisad-core-admin` | Kubernetes + PostgreSQL + NATS + the ten deployed services. Scenarios run here over SSH; each restores the `amisad-core` snapshot as its state reset. |
-| `amisad-edge-a` | **Region A edge VM** | `amisad-edge-a-admin` | Stateless edge VM; `slice-runtime` is delivered per scenario run over SSH from the cluster VM. Live during scenarios/demos. |
-| `amisad-edge-b` | **Region B edge VM** | `amisad-edge-b-admin` | Same, region B; live during scenarios/demos since `s004.failover` (the sovereignty scenario needs a roomier non-compliant region to exclude). |
+| VM / host name | Node | Administrator | Function |
+| --- | --- | --- | --- |
+| `amisad-build` | Build VM | `amisad-build-admin` | Runs Bazel and the tests. Compiles the Rust workspace and uploads the binaries for the architecture to the stash service. Then the VM stops. |
+| `amisad-core` | Cluster VM | `amisad-core-admin` | Runs Kubernetes, PostgreSQL, NATS and the ten services. Each scenario restores the `amisad-core` snapshot and uses SSH. |
+| `amisad-edge-a` | Region A | `amisad-edge-a-admin` | Receives `slice-runtime` through SSH from the cluster VM for each scenario. |
+| `amisad-edge-b` | Region B | `amisad-edge-b-admin` | Operates as in region A. In `s004.failover`, the policy excludes this region despite its higher capacity. |
 
-The intermediate snapshot `amisad-core-k8s` is transient (consumed by the
-deploy tier's rename). Admins get passwordless sudo and the harness SSH key at
-provisioning; after `start.guest`'s one OCR-driven first login, everything runs
-over SSH.
+Both edges stay in operation during the tests and demonstrations.
+The deployment script renames the temporary snapshot `amisad-core-k8s`.
+During provisioning, administrators get the test key for SSH and sudo access without a password.
+The first login in `start.guest` uses optical character recognition.
+Subsequent operations use SSH.
 
 ## Demo users (non-administrators, on `amisad-core`)
 
-| Username | Persona | Purpose |
-|----------|---------|---------|
-| `maya` | Maya, the buyer | Console/SSH login persona for the demo narrative; API (`curl`) steps work from her account. `buyer-client` itself runs from the admin account (the binaries live under the admin's 0750 home). |
-| `elena` | Elena, the seller | Console/SSH login persona for the seller narrative; the order-board `curl` steps work from her account. |
-| `tom` | Tom, the carrier administrator | s004.failover narrative: allocation policy, incident queue, escalation; the resource-svc `curl` steps work from his account. |
-| `priya` | Priya, the platform operator | s004.failover + s007.inventory narrative: operations case; participant registry verification. |
-| `marcel` | Marcel, the ad agency administrator | s005.attribution narrative: campaign, creative brief, attribution report; the ads-svc `curl` steps work from his account. |
-| `kai` | Kai, the creator | s005.attribution narrative: accepts the brief, produces the asset, Attribution. |
-| `pat` | Pat, the delegate | s006.mandate narrative: acts under Maya's mandate in delegate mode. |
-| `alex` | Alex, the integration partner | s007.inventory narrative: builds/certifies the connector; the connect-svc `curl` steps work from his account. |
-| `sam` | Sam, the support agent | s008.mediation narrative: works the support case from metadata; requests the scoped disclosure. |
-| `dana` | Dana, the demand analyst | s009.suppression narrative: reads the demand workbench, publishes the demand outlook. |
-| `ingrid` | Ingrid, the trust auditor | s010.certification narrative: runs the independent certification in audit-svc. |
+| Username | Role | Function |
+| --- | --- | --- |
+| `maya` | Buyer | Uses the console or SSH for `curl` requests. Only the administrator can run `buyer-client` from the home folder with mode 0750. |
+| `elena` | Seller | Uses the console or SSH for `curl` requests to the order board. |
+| `tom` | Carrier administrator | Uses `curl` with resource-svc to set policy and report incidents in s004.failover. |
+| `priya` | Platform operator | Examines cases in s004.failover and the participant registry in s007.inventory. |
+| `marcel` | Agency administrator | Uses `curl` with ads-svc for the campaign, brief and credit report in s005.attribution. |
+| `kai` | Creator | Accepts the brief and makes the asset for s005.attribution. |
+| `pat` | Delegate | Uses the mandate from Maya in s006.mandate. |
+| `alex` | Integration partner | Makes and certifies the connector in s007.inventory. Uses `curl` with connect-svc. |
+| `sam` | Support agent | Uses metadata and requests a limited disclosure in s008.mediation. |
+| `dana` | Demand analyst | Reads the workbench and publishes the outlook in s009.suppression. |
+| `ingrid` | Auditor | Runs independent certification in audit-svc in s010.certification. |
 
-All eleven are created by the cluster VM deploy chain (`adduser --disabled-password`,
-then a vault-rendered `chpasswd` in a `sensitive: true` step) and are **not**
-in sudoers.
+The deployment script creates all eleven accounts with `adduser --disabled-password`.
+Then `chpasswd` gets the vault passwords in a `sensitive: true` step.
+These accounts have no sudo permissions.
 
 ## Service accounts (not login users)
 
-| Account | Where | Purpose |
-|---------|-------|---------|
-| `amisad` | PostgreSQL role on `amisad-core` | Application database role for ledger-svc, seller-svc, and resource-svc (`DATABASE_URL`). INSERT+SELECT only on the three append-only ledger tables. The database enforces this limit. Created by the db step without a password; the deploy step sets a new one on every build (48 hex characters, so it fits in a URL) through psql standard input and publishes it only as the Kubernetes Secret `amisad-database`, from which the pods build `DATABASE_URL`. Not vault-managed: nothing outside `amisad-core` signs in with it. |
-| `amisad_audit_ro` | PostgreSQL role (NOLOGIN) | Read-only ledger access reserved for audit-svc; independence is architectural. |
+| Account | Location | Function |
+| --- | --- | --- |
+| `amisad` | PostgreSQL role on `amisad-core` | The services ledger-svc, seller-svc and resource-svc use `DATABASE_URL`. Only SELECT and INSERT are available on the three append-only ledger tables. |
+| `amisad_audit_ro` | PostgreSQL role (NOLOGIN) | Reserved for independent read access to the ledgers by audit-svc. |
+
+The database script creates the application role without a password.
+For each build, the deployment script supplies a new password of 48 hexadecimal characters to psql on standard input.
+This length permits use in a URL.
+The pods use the Kubernetes Secret `amisad-database` to make `DATABASE_URL`.
+Only services on `amisad-core` use this role.
+The vault does not manage it.
 
 ## Core->edge access
 
-Scenario scripts on the cluster VM reach the edge VMs with a dedicated **demo
-keypair** (`~/.ssh/amisad-demo-key` in the `amisad-core-admin` home). The pair is
-generated **inside the cluster VM**, by the users step of the deploy chain (ed25519,
-empty passphrase; a key that already parses is kept), and **the private key never
-leaves that VM**. Once both edges are live, the lab driver
-(the Authorize demo public key step of `test/Initialize-AmisAdLab.ps1` and
-`poc/build/Invoke-AmisAdScenarioSuite.ps1`) reads the
-*public* half out of the cluster VM and writes it into each edge's `authorized_keys`,
-both over the harness SSH channel -- the one every other host-to-guest action
-uses -- and then proves the login from the cluster VM. Each edge keeps exactly one entry
-ending in `amisad-demo`: a re-run replaces it instead of appending, so a rotated
-key invalidates the previous one. The edges cannot be given the key when they are
-provisioned, because they are built before the cluster VM exists.
+The scripts use `~/.ssh/amisad-demo-key` in the home folder of `amisad-core-admin` to connect to the edges.
+The cluster VM creates the ed25519 key pair without a passphrase when it prepares the accounts.
+If the existing key is valid, the script keeps it.
+The private key stays on the cluster VM.
 
-**Why the host service is not the channel.** The host service answers every
-machine that can reach its port, so a file it serves is readable by the whole LAN:
-a design that parks the private key where guests can download it publishes the
-key, and a "trusted lab LAN" does not bound who can read a served file. So nothing
-here creates, copies or serves a private key under a directory the host service
-serves (`framework/runner/status`, its `runtime/` and `log/` mounts, or the
-checkout it serves as `yuruna-repo/`), and the framework's listener also refuses
-private-key file names wherever they sit. The public key is not secret and travels over SSH. The edge VMs' IP address files
-(`<hostname>.ip.txt` under the host service's `log/handoff/`, which is how the cluster VM
-resolves them without DNS) are also not secret and travel by
-that route.
+The driver prepares both edges before it creates the cluster VM.
+When both edges run, `test/Initialize-AmisAdLab.ps1` or `poc/build/Invoke-AmisAdScenarioSuite.ps1` reads the public key through SSH.
+The driver writes it to `authorized_keys` on each edge through SSH.
+Then it tests the login from the cluster VM.
+Each edge keeps one entry with the suffix `amisad-demo`.
+A new public key replaces the previous one.
 
-**Rotation (operator).** A host that ran an older version of this lab generated
-the pair under `test/status/handoff/` and had the guests download both halves
-from the host service, so it may have served the private key to the LAN: treat
-it as exposed. If `test/status/handoff/amisad-demo-key` or its `.pub` file
-is on the host, delete them manually. Each VM that the lab builds with the
-current scripts trusts a new key. A
-long-lived VM built earlier still trusts the old one: rebuild it, or remove the
-`authorized_keys` line ending in `amisad-demo`
-(`sed -i '/ amisad-demo$/d' ~/.ssh/authorized_keys`) and let the driver add the new
-one. Restart the host service too, so a listener started before the
-framework refused key names is not left running.
+**Access through the host service.** Do not put a private key in a folder that the host service supplies.
+Each machine with access to the port can read the available files.
+This includes `framework/runner/status`, the mounts `runtime/` and `log/` and the checkout at `yuruna-repo/`.
+The listener also rejects file names for private keys.
+
+The public key goes through SSH.
+The cluster VM can get the edge addresses without DNS.
+It reads `<hostname>.ip.txt` from `log/handoff/` on the host service.
+
+**Key replacement.** Older versions made both keys in `test/status/handoff/` on the host.
+The host service could supply both files to the network.
+Treat that private key as exposed.
+
+If the host has `test/status/handoff/amisad-demo-key` or its `.pub` file, delete those files.
+The current scripts use a new key for new VMs.
+For an older VM, rebuild it or remove the line that ends in `amisad-demo` from `authorized_keys`.
+To remove that line, run `sed -i '/ amisad-demo$/d' ~/.ssh/authorized_keys`.
+Let the driver add the new key.
+Restart the host service to enable the file name restrictions.
 
 ---
 

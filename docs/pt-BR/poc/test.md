@@ -58,15 +58,19 @@ nem o ambiente do chamador:
 rustup run stable-x86_64-pc-windows-gnu python test/http_shutdown_contracts.py -v
 ```
 
-Para verificar a recuperação persistente, inicialize um **banco de dados PostgreSQL vazio e descartável**
-com `db/schema.sql`, defina `AMISAD_TEST_DATABASE_URL` com sua URL de conexão e execute
-`python3 test/service_contracts.py DurableContracts -v`. Essa suíte explícita grava
-ofertas, instruções, pedidos, reembolsos e uma política de alocação de teste e
-depois reinicia os serviços.
+**CUIDADO**
+
+Não use o banco de dados da demonstração nos testes de recuperação.
+Os testes gravam ofertas, instruções, pedidos, reembolsos e uma política de alocação.
+Também reiniciam os serviços.
+
+1. Para cada execução, inicialize um banco de dados PostgreSQL vazio e descartável com `db/schema.sql`.
+2. Defina `AMISAD_TEST_DATABASE_URL` com a URL de conexão desse banco.
+3. Execute `python3 test/service_contracts.py DurableContracts -v`.
+
 O caso de uma política armazenada cujas regiões não podem ser lidas grava essa
 linha com `psql`, porque a API a recusa; sem `psql` no PATH, esse caso é pulado,
 e a execução informa o pulo.
-Use um banco de dados novo em cada execução; nunca aponte para o banco de dados da demonstração.
 A suíte comum usa armazenamento em memória, independentemente de `DATABASE_URL` definido pelo chamador.
 
 Essas verificações complementam os cenários de VM abaixo. Elas não qualificam Kubernetes,
@@ -77,7 +81,7 @@ os arquivos de execução do Bazel nem a cadeia de ferramentas das imagens de co
 ## Configuração inicial
 
 1. **Obtenha o framework.** Use o comando de uma linha para seu sistema operacional no
-   `install/README.md` do repositório Yuruna (Remote one-liners) -- ele instala as dependências e
+   `install/README.md` do repositório Yuruna. O comando instala as dependências e
    clona o framework em `~/git/yuruna` (`%USERPROFILE%\git\yuruna` no
    Windows).
 
@@ -99,7 +103,8 @@ os arquivos de execução do Bazel nem a cadeia de ferramentas das imagens de co
 
      ```powershell
      Import-Module ./framework/runner/extension/authentication/default.psm1
-     Set-Password -Username github-token -new_password (Read-Host -MaskInput 'GitHub PAT')
+     Write-Host 'Set the GitHub token for github-token'
+     Set-Password -username github-token -new_password (Read-Host -MaskInput 'Password')
      ```
 
      O Git no hospedeiro não usa essa chave. Para um repositório privado, defina a variável
@@ -107,29 +112,30 @@ os arquivos de execução do Bazel nem a cadeia de ferramentas das imagens de co
    - O ciclo executa as sequências listadas em `test/test.runner.yml` deste repositório
      (`amisad.end-to-end`); `guest_sequence` só é lido quando esse arquivo não resolve nenhum plano.
 
-3. **Preencha o cofre.** Na pasta `yuruna`, em `pwsh`:
+3. **Preencha o cofre.** Use apenas letras e dígitos nas senhas.
+   Em um laboratório existente, mantenha somente as novas contas na lista.
+   Os comandos substituem as senhas de todas as contas da lista.
+   Na pasta `yuruna`, execute estes comandos em `pwsh`.
 
    ```powershell
    Import-Module ./framework/runner/extension/authentication/default.psm1
-   # Guest PAT for the production clone path (lab mode does not use it):
+   $accounts = @(
+       'amisad-build-admin', 'amisad-core-admin', 'amisad-edge-a-admin', 'amisad-edge-b-admin',
+       'maya', 'elena', 'tom', 'priya', 'marcel', 'kai', 'pat', 'alex', 'sam', 'dana', 'ingrid'
+   )
+   foreach ($username in $accounts) {
+       Write-Host "Set the vault password for $username"
+       Set-Password -username $username -new_password (Read-Host -MaskInput 'Password')
+   }
+   ```
+
+   Somente o clone de produção usa o token do convidado.
+   Nessa configuração, execute também estes comandos.
+
+   ```powershell
    Set-UserVaultKey -logical_user amisad-pat -vault_key amisad-pat
-   Set-Password -Username amisad-pat -new_password '<the PAT>'
-   # One keystroke-safe (alphanumeric) password per username -- see usernames.md:
-   Set-Password -Username amisad-build-admin  -new_password '<alnum>'
-   Set-Password -Username amisad-core-admin   -new_password '<alnum>'
-   Set-Password -Username amisad-edge-a-admin -new_password '<alnum>'
-   Set-Password -Username amisad-edge-b-admin -new_password '<alnum>'
-   Set-Password -Username maya  -new_password '<alnum>'
-   Set-Password -Username elena -new_password '<alnum>'
-   Set-Password -Username tom   -new_password '<alnum>'
-   Set-Password -Username priya -new_password '<alnum>'
-   Set-Password -Username marcel -new_password '<alnum>'
-   Set-Password -Username kai    -new_password '<alnum>'
-   Set-Password -Username pat    -new_password '<alnum>'
-   Set-Password -Username alex   -new_password '<alnum>'
-   Set-Password -Username sam    -new_password '<alnum>'
-   Set-Password -Username dana   -new_password '<alnum>'
-   Set-Password -Username ingrid -new_password '<alnum>'
+   Write-Host 'Set the GitHub token for amisad-pat'
+   Set-Password -username amisad-pat -new_password (Read-Host -MaskInput 'Password')
    ```
 
    O cofre é um arquivo local ignorado pelo Git. Cadastre cada novo nome de usuário antes de sua
@@ -145,9 +151,12 @@ os arquivos de execução do Bazel nem a cadeia de ferramentas das imagens de co
    - entre em um grupo que execute um -- o serviço se anuncia ao
      agregador do grupo e este hospedeiro obtém o endereço de volta (não há nada para
      configurar além do proxy de cache que este hospedeiro já usa);
-   - informe-o: `$env:YURUNA_STASH_SERVICE_HOST = '<address>'` ou
-     `pwsh test/Initialize-AmisAdLab.ps1 -stash_service_host '<address>'`, neste
-     repositório.
+   - no shell da suíte, defina `$env:YURUNA_STASH_SERVICE_HOST = '<address>'`.
+
+   Não execute `test/Initialize-AmisAdLab.ps1` para definir o endereço para a suíte.
+   Esse script inicia o provisionamento imediatamente.
+   A suíte remove as VMs do laboratório e seleciona o serviço novamente.
+   Para provisionar o laboratório separadamente, `test/Initialize-AmisAdLab.ps1` aceita `-stash_service_host '<address>'`.
 
    O preflight consulta `/healthz` em cada candidato antes de iniciar qualquer etapa demorada,
    publica o endereço que respondeu para o restante do ciclo e
@@ -210,21 +219,30 @@ na inicialização interrompe a execução antes dos cenários. Veja as
 
 ## Execução
 
-Execute em `pwsh` -- em um hospedeiro Hyper-V, ele deve estar **elevado** (KVM e UTM controlam o
-hipervisor como o usuário que fez a chamada, portanto não precisam de elevação; o orquestrador verifica
-o requisito aplicável ao hospedeiro detectado antes de acessar uma VM):
+Em um hospedeiro Hyper-V, inicie o `pwsh` com permissões de administrador.
+O KVM e o UTM usam as permissões do usuário atual.
+O script verifica as permissões antes de operar em uma VM.
+
+**CUIDADO**
+
+Se precisar manter uma VM com um destes prefixos, não execute este comando.
+O script remove as VMs com nomes que começam com `amisad-`, `amisad.` ou `test-`.
+Ele também remove os arquivos dessas VMs.
+
+Na raiz do repositório, execute este comando.
 
 ```powershell
 pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -skip_pre_cycle_config_check
 ```
 
-`Invoke-AmisAdScenarioSuite.ps1` remove todas as VMs de laboratório amisad e as VMs `test-*`
-de execuções anteriores, para um início limpo. Ele localiza o stash service. Se nenhum stash service estiver disponível,
-ele para imediatamente (veja a etapa 4 da [configuração inicial](#one-time-setup)). Ele monta a
-topologia e entrega aos nós de borda a chave pública de demonstração do amisad-core (veja
-[usernames.md](usernames.md#core-edge-access)). Depois, ele executa, em sequência, os cenários de sua
-lista. Uma execução bem-sucedida termina com `ALL SCENARIOS PASSED`,
-deixando `amisad-core` e as duas VMs de borda em execução como ambiente da demonstração.
+Após a remoção, `Invoke-AmisAdScenarioSuite.ps1` procura o serviço de armazenamento.
+Se nenhum serviço estiver disponível, o script para (veja a etapa 4 da [configuração inicial](#one-time-setup)).
+Ele prepara o laboratório e entrega a chave pública de amisad-core aos nós de borda.
+Veja [usernames.md](usernames.md#core-edge-access).
+
+O script executa cada cenário em sequência.
+Após uma execução bem-sucedida, ele mostra `ALL SCENARIOS PASSED`.
+A VM do cluster `amisad-core` e as duas VMs de borda continuam em execução para a demonstração.
 
 Os logs das etapas ficam em `amisad-tests`, na pasta `work/tmp` da pasta de dados do Yuruna.
 Para usar uma pasta diferente, use `-log_dir`. Para acompanhar o progresso, abra
@@ -261,9 +279,9 @@ quanto nas atualizações de estoque. Também recebe SELECT, INSERT e UPDATE em
 `resource.allocation_policies`, que o resource-svc lê na inicialização e atualiza
 quando uma política é definida.
 
-`deploy.sh` dá ao papel uma nova senha a cada build (48 caracteres hexadecimais,
+`ubuntu.server.24.amisad-core.deploy.sh` dá ao papel uma nova senha a cada build (48 caracteres hexadecimais,
 para caber em uma URL): o psql a lê pela entrada padrão com o registro de
-instruções desativado, e somente o Secret `amisad-database` a guarda. `deploy.sh` passa
+instruções desativado, e somente o Secret `amisad-database` a guarda. `ubuntu.server.24.amisad-core.deploy.sh` passa
 `DATABASE_URL` (IP do nó:5432) para ledger-svc, seller-svc e resource-svc pelo valor Helm
 `database_url`, escrita com `$(AMISAD_DB_PASSWORD)` e `$(NODE_IP)`, e indica o
 Secret no valor `database_password_secret`, de modo que cada pod monta a URL ao
@@ -288,7 +306,7 @@ Outros cenários verificam estes resultados:
 Se `database_url` estiver vazio (o padrão do chart), um serviço mantém seus dados em memória.
 `cargo test` e os serviços básicos usam esse modo.
 
-**Token de gravação do ledger.** A função `amisad_publish_ledger_write_token` de `deploy.sh`,
+**Token de gravação do ledger.** A função `amisad_publish_ledger_write_token` de `ubuntu.server.24.amisad-core.deploy.sh`,
 executada logo após a senha do banco de dados, cria um token de 64 caracteres hexadecimais a cada build e
 o publica somente como o Secret `amisad/amisad-ledger-write` (chave `token`; o
 anterior é excluído, e o novo é criado a partir da entrada padrão). Os charts de ledger-svc,
@@ -335,9 +353,6 @@ O programa que envia um arquivo controla o conteúdo desse arquivo. Portanto, ca
 contra um SHA-256 incluído no **mesmo comando de inicialização** (o `command:` da
 etapa `ssh_fetch_and_execute`), calculado no hospedeiro durante a etapa e **antes** de a entrada
 ser extraída, instalada ou executada.
-
-O digest é a fronteira de confiança. O serviço do hospedeiro oferece apenas HTTP.
-Portanto, um transporte mais seguro não está disponível.
 
 | Entrada | Script | Variável no comando de inicialização | De onde o hospedeiro a obtém |
 | --- | --- | --- | --- |
@@ -463,11 +478,11 @@ de outra arquitetura.
 1. Implemente o script de execução do convidado em `poc/test/ubuntu.server.24/`
    (`ubuntu.server.24.amisad-core.sNNN.<word>.sh`) e a sequência em
    `poc/test/`. Comece pelo conjunto s001-s004: encadeie para
-   `...amisad-core.deploy`, use `requires_snapshot`/`load_disk_snapshot`
+   `workload.guest.ubuntu.server.24.amisad-core.deploy`, use `requires_snapshot`/`load_disk_snapshot`
    `amisad-core`, `username: amisad-core-admin` e `hostname: amisad-core`.
    `component:` é um único bloco `retry` -- `load_disk_snapshot`,
    `ssh_wait_ready` e depois `ssh_fetch_and_execute` de
-   `...amisad-core.ready.sh`, que reinicia os serviços implantados nos pods
+   `ubuntu.server.24.amisad-core.ready.sh`, que reinicia os serviços implantados nos pods
    existentes agora e espera que todos os NodePorts respondam. `workload:` é
    `ssh_fetch_and_execute` do script do cenário mais `save_system_diagnostic`,
    deliberadamente fora do retry: preparar o cluster é
@@ -527,18 +542,33 @@ carregado do arquivo extraído do projeto. `build/Publish-ProjectArchive.ps1`
 Seller, ledger e resource compilam diretamente o módulo de banco de dados `amisad-common/src/database.rs`;
 a biblioteca common em si continua usando apenas std. Erros SQL retornam
 503 `store_unavailable` sem encerrar uma conexão ativa; uma conexão fechada provoca a saída para reinicialização.
-`test/database_policy_contracts.py` verifica os dois casos em um banco de dados PostgreSQL
-descartável escolhido por `DATABASE_POLICY_URL` (nunca use um banco de laboratório existente).
-Execute-o com uma conexão administrativa a um cluster PostgreSQL descartável e
-`PSQL` apontando para `psql` se ele estiver fora do PATH. Seu teste de regressão de provisionamento aplica
-`db/schema.sql` e o bloco real de concessões do script de banco de dados do convidado em uma transação revertida;
-depois, faz leituras e gravações de inventário e uma gravação de política de alocação
-com o papel `amisad`, sem privilégios de superusuário,
-e verifica se UPDATE/DELETE do ledger continuam proibidos. Execute essa
-verificação isoladamente com:
+
+**CUIDADO**
+
+Não use um banco de dados de laboratório existente para `test/database_policy_contracts.py`.
+A suíte completa altera nomes de tabelas e encerra conexões de serviços.
+
+Defina `DATABASE_POLICY_URL` com uma conexão administrativa a um cluster PostgreSQL descartável.
+Se `psql` não estiver no PATH, use `PSQL` para indicar o caminho.
+
+O teste de permissões aplica `db/schema.sql` e as permissões do script de banco de dados do convidado.
+Ao final do teste, ele reverte a transação.
+Usa o papel `amisad` sem privilégios de superusuário para ler e gravar o estoque e atualizar uma política de alocação.
+Também verifica se o papel não pode usar UPDATE nem DELETE nos ledgers.
+
+Para executar apenas esta verificação, use este comando.
 
 ```bash
 python3 test/database_policy_contracts.py DatabasePolicy.test_provisioned_inventory_permissions -v
+```
+
+Para executar a suíte completa, compile primeiro os serviços.
+Os serviços leem as tabelas na inicialização.
+Na pasta `poc/`, carregue o esquema no banco de dados temporário antes de executar os testes.
+
+```bash
+"${PSQL:-psql}" "$DATABASE_POLICY_URL" -v ON_ERROR_STOP=1 -f db/schema.sql
+python3 test/database_policy_contracts.py -v
 ```
 
 A SPA oferece recuperação de rotas desconhecidas em inglês, português, chinês e

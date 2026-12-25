@@ -12,6 +12,23 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class BuildContracts(unittest.TestCase):
 
+    def test_vm_removal_caution_precedes_the_command(self):
+        command = 'pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1'
+        for path, label in ((ROOT / 'test.md', 'CAUTION'), (ROOT.parent / 'docs/pt-BR/poc/test.md', 'CUIDADO')):
+            with self.subTest(guide=path):
+                guide = path.read_text(encoding='utf-8')
+                before, marker, _ = guide.partition(command)
+                self.assertTrue(marker)
+                self.assertIn(label, before)
+                for prefix in ('amisad-', 'amisad.', 'test-'):
+                    self.assertIn(f'`{prefix}`', before.rsplit(label, 1)[1])
+
+    def test_flutter_command_in_build_guide(self):
+        wrapper = (ROOT / 'components/apps/buyer-flutter/build.sh').read_text()
+        command = next(line.strip() for line in wrapper.splitlines() if line.strip().startswith('flutter create '))
+        guide = ROOT / 'read.more.md'
+        self.assertIn(f'`{command}`', guide.read_text(encoding='utf-8'))
+
     def test_bazel_wrappers_use_workspace_sources(self):
         for app, tool, manifest in [('web-spa', 'npm', 'package.json'), ('buyer-flutter', 'flutter', 'pubspec.yaml')]:
             with self.subTest(app=app), tempfile.TemporaryDirectory() as directory:

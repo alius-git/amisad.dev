@@ -5,7 +5,7 @@
 // each a real API call through Start-AmisAdByActDemo.ps1's same-origin proxy. The
 // cast and the steps are common/scenario-script.js, which the data-view demo
 // runs too and which index.html loads first. Full behavior:
-// ../README.md#how-it-works
+// ../read.more.md#how-it-works
 
 "use strict";
 
@@ -51,7 +51,7 @@ async function token(actor) {
 // her first need is not refused with 403.
 // Repair only what actually reads "revoked": an unconditional grant would
 // prepend noise to the grant -> revoke -> re-grant history s003 puts on screen.
-// See poc/demo/by-act/README.md, "How it works".
+// See poc/demo/by-act/read.more.md, "How it works".
 async function ensureBuyerConsents() {
   const st = await post("core/30080/v1/consents/state", { token: await token("maya") });
   if (st.status !== 200) return { ok: false, note: "consent state unavailable (" + st.status + ")" };

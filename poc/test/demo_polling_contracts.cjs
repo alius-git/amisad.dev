@@ -34,18 +34,18 @@ test('unchanged polls do not flash; changed rows retain deltas and attribution',
   const { api, setRows: set_rows, setNow: set_now } = polling([box]);
   await api.pollBox(box);
   const state = api.box_state.fixture;
-  assert.equal(state.flashUntil, 0);
-  state.pendingAttribution = 'fixture-step';
+  assert.equal(state.flash_until, 0);
+  state.pending_attribution = 'fixture-step';
   await api.pollBox(box);
-  assert.equal(state.flashUntil, 0);
-  assert.equal(state.pendingAttribution, 'fixture-step');
+  assert.equal(state.flash_until, 0);
+  assert.equal(state.pending_attribution, 'fixture-step');
   set_rows([['count', 4]]);
   set_now(21000);
   await api.pollBox(box);
-  assert.equal(state.flashUntil, 22600);
+  assert.equal(state.flash_until, 22600);
   assert.equal(state.deltas.count, '+3');
   assert.equal(state.attribution, 'fixture-step');
-  assert.equal(state.pendingAttribution, null);
+  assert.equal(state.pending_attribution, null);
 });
 
 // The journal client as the data window runs it: every script data.html loads
@@ -73,8 +73,8 @@ function journalClient() {
   const journal = context.AD.journal;
   const delivered = [];
   const resets = [];
-  journal.onEvents = events => { for (const event of events) delivered.push(event.seq); };
-  journal.onReset = why => resets.push(why);
+  journal.on_events = events => { for (const event of events) delivered.push(event.seq); };
+  journal.on_reset = why => resets.push(why);
   return {
     journal, requests, delivered, resets, boxes: context.AD.BOXES,
     // Answers every request still waiting, then lets the client finish with it.

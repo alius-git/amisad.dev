@@ -2,7 +2,7 @@
   "schema": "yuruna.sbom-inventory/v1",
   "generator": "tools/Sync-Sbom.py",
   "name": "amisad.dev",
-  "sourceInputsSha256": "02014fa5ed1c3a75f532d6760d72795743bb44a3d93f4dc91e6e31f3eea5e7bb",
+  "source_inputs_sha256": "50f8678d6a2833f16131c4c9ba464237460e85c47712576a964d77763ee9c16c",
   "source_files": {
     ".gitattributes": "343f5b71ac1659a3bf05ecd9d43443b4cecf28d2fa4de05bf4e985fcce2bee92",
     ".gitignore": "06fed03f8ea5580fe49ec391fa6ef43935090193a347207acd856816b2d2c1e1",
@@ -292,13 +292,13 @@
     "test/initialize-lab.yml": "ff912f366730fb886921a8bf03d6652de46ac58310c24b549fd015a6667ede48",
     "test/test.runner.yml": "145a5e2b20bf885b8225a31bee19b2f13b22429d531154b64611cdd4c8257f3f",
     "tools/Analyzer.SilentCatch.psm1": "8aafd945e8ff9af7d348f11df4c32810a332d7ea7a06f6715b7fd1d4813699fa",
-    "tools/Sync-Sbom.py": "7c5bbec858f111067f6a9d318e9f41f01648b1863889e7630888a27307cc78e3",
+    "tools/Sync-Sbom.py": "af2ca5d95fdffe8a3f26994c61e7725f5b06108b6a61bbc30fcd4ab98950c10f",
     "tools/Test-DocTranslation.py": "34d8472f34b2bf68e8e5347c8ca10612af5b36e9676185cb9905a5ffa6c76acc",
     "tools/githooks/commit-msg": "845465faa539b46508ace70001a3e0a7651d47e14c22a5fd9263fb50a232391a",
     "tools/githooks/pre-commit": "63d267363ad91c6098825f70270a0542476281002adb422db560458b5509da3c",
-    "tools/sbom-policy.json": "18aa76a2c4bb7ea761a1dcd9507169daccfb125c0817be587ba6d90eeb0617ea",
-    "tools/sbom_dependencies.py": "2e79f5d484624ea919ceb7a431a071fc816b5fc5e3f08dddc7c8f961f4498ad9",
-    "tools/sbom_provisioning.py": "47bf96b90d72c3097c85243b347e208dec6ac749043092aa09c30473129961ff"
+    "tools/sbom-policy.json": "cc46875247a0025215b8a7d189f6cdb5c22b76a71275fdb0cf0fb70ababe8ea2",
+    "tools/sbom_dependencies.py": "a78626d1ee4e05a723aeb1e03729e227417308e192ec2f634dbae0b4a451b1b1",
+    "tools/sbom_provisioning.py": "60cf5d4e490fd6299ec682ff60a34d555fb450f4847afcf158705f8c581fd781"
   },
   "counts": {
     "repository": 189,
@@ -3208,7 +3208,7 @@
         "notes": [
           "Container OS/package contents were not scanned; tag-only images are mutable."
         ],
-        "versionConstraint": "bookworm-slim"
+        "version_constraint": "bookworm-slim"
       },
       {
         "name": "rust",
@@ -3278,7 +3278,7 @@
         "notes": [
           "Container OS/package contents were not scanned; tag-only images are mutable."
         ],
-        "versionConstraint": "1.99-slim-bookworm"
+        "version_constraint": "1.99-slim-bookworm"
       },
       {
         "name": "flutter",
@@ -5703,7 +5703,7 @@
           "Declared Dart constraint: ^6.0.0.",
           "No tracked pub lockfile was resolved."
         ],
-        "versionConstraint": "^6.0.0"
+        "version_constraint": "^6.0.0"
       },
       {
         "name": "material_ui",
@@ -5724,12 +5724,12 @@
           "Declared Dart constraint: ^1.1.0.",
           "No tracked pub lockfile was resolved."
         ],
-        "versionConstraint": "^1.1.0"
+        "version_constraint": "^1.1.0"
       },
       {
         "name": "Python",
         "ecosystem": "python",
-        "versionConstraint": ">=3.11",
+        "version_constraint": ">=3.11",
         "kind": "platform",
         "scope": "build",
         "completeness": "declared",
@@ -6090,7 +6090,7 @@
         "notes": [
           "Conditional source declaration; installed state and transitive dependencies are not resolved."
         ],
-        "versionConstraint": "bookworm-slim"
+        "version_constraint": "bookworm-slim"
       },
       {
         "name": "localhost:5000/amisad/ads-svc",
@@ -6111,7 +6111,7 @@
         "notes": [
           "Conditional source declaration; installed state and transitive dependencies are not resolved."
         ],
-        "versionConstraint": "latest"
+        "version_constraint": "latest"
       },
       {
         "name": "localhost:5000/amisad/audit-svc",
@@ -6132,7 +6132,7 @@
         "notes": [
           "Conditional source declaration; installed state and transitive dependencies are not resolved."
         ],
-        "versionConstraint": "latest"
+        "version_constraint": "latest"
       },
       {
         "name": "localhost:5000/amisad/connect-svc",
@@ -6153,7 +6153,7 @@
         "notes": [
           "Conditional source declaration; installed state and transitive dependencies are not resolved."
         ],
-        "versionConstraint": "latest"
+        "version_constraint": "latest"
       },
       {
         "name": "localhost:5000/amisad/fabric-coordinator",
@@ -6174,7 +6174,7 @@
         "notes": [
           "Conditional source declaration; installed state and transitive dependencies are not resolved."
         ],
-        "versionConstraint": "latest"
+        "version_constraint": "latest"
       },
       {
         "name": "localhost:5000/amisad/identity-mock",
@@ -6195,7 +6195,7 @@
         "notes": [
           "Conditional source declaration; installed state and transitive dependencies are not resolved."
         ],
-        "versionConstraint": "latest"
+        "version_constraint": "latest"
       },
       {
         "name": "localhost:5000/amisad/insights-svc",
@@ -6216,7 +6216,7 @@
         "notes": [
           "Conditional source declaration; installed state and transitive dependencies are not resolved."
         ],
-        "versionConstraint": "latest"
+        "version_constraint": "latest"
       },
       {
         "name": "localhost:5000/amisad/ledger-svc",
@@ -6237,7 +6237,7 @@
         "notes": [
           "Conditional source declaration; installed state and transitive dependencies are not resolved."
         ],
-        "versionConstraint": "latest"
+        "version_constraint": "latest"
       },
       {
         "name": "localhost:5000/amisad/platform-svc",
@@ -6258,7 +6258,7 @@
         "notes": [
           "Conditional source declaration; installed state and transitive dependencies are not resolved."
         ],
-        "versionConstraint": "latest"
+        "version_constraint": "latest"
       },
       {
         "name": "localhost:5000/amisad/resource-svc",
@@ -6279,7 +6279,7 @@
         "notes": [
           "Conditional source declaration; installed state and transitive dependencies are not resolved."
         ],
-        "versionConstraint": "latest"
+        "version_constraint": "latest"
       },
       {
         "name": "localhost:5000/amisad/seller-svc",
@@ -6300,7 +6300,7 @@
         "notes": [
           "Conditional source declaration; installed state and transitive dependencies are not resolved."
         ],
-        "versionConstraint": "latest"
+        "version_constraint": "latest"
       },
       {
         "name": "registry",
@@ -6326,7 +6326,7 @@
         "notes": [
           "Conditional source declaration; installed state and transitive dependencies are not resolved."
         ],
-        "versionConstraint": "3.1.5"
+        "version_constraint": "3.1.5"
       },
       {
         "name": "rust",
@@ -6397,7 +6397,7 @@
         "notes": [
           "Conditional source declaration; installed state and transitive dependencies are not resolved."
         ],
-        "versionConstraint": "1.99-slim-bookworm"
+        "version_constraint": "1.99-slim-bookworm"
       },
       {
         "name": "rust",

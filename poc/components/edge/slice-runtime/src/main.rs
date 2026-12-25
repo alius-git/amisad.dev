@@ -10,7 +10,7 @@
 // With ADVERTISE_URL, REGION and RESOURCE_URL, the process registers
 // the edge with resource-svc and renews the lease.
 // The test script supplies LEDGER_WRITE_TOKEN on standard input.
-// See poc/README.md for the limits of the simulation.
+// See poc/read.more.md for the limits of the simulation.
 
 use amisad_common::{four_way_split, json, ledger_write_authorization, request, request_with_headers, serve_app, sha256, Request, Response, ServiceInfo};
 use std::io::Read;

@@ -223,7 +223,7 @@ test('the Actions window shows no step as passed if no request gets a response',
 test('the Actions window shows the label "done" only for a step that passed in a different window', async () => {
   const { show, AD } = await openConsole('data-view/ui/actions.html');
   const steps = { 's001-01': 'ok', 's001-02': 'refused-pass', 's001-03': 'fail' };
-  AD.journal.onEvents(Object.entries(steps).map(([id, status]) => ({ ts: 0, kind: 'step', step: { id, status } })));
+  AD.journal.on_events(Object.entries(steps).map(([id, status]) => ({ ts: 0, kind: 'step', step: { id, status } })));
   const done = Object.keys(steps).filter((id) => show(id).includes('<span class="pill ok">done</span>'));
   assert.deepEqual(done, ['s001-01', 's001-02']);
 });

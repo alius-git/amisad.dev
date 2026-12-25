@@ -117,7 +117,7 @@ const EVENT_RESEND_WAITS: [Duration; 4] = [
 /// same bytes. Only a transport error or a 5xx causes a new send, after each wait in
 /// EVENT_RESEND_WAITS. A second copy of an event is safe for the two consumers. send and
 /// wait are parameters, thus a test runs without a network and without a clock.
-/// See poc/README.md, "s001.fulfillment implementation notes" and "s007.inventory
+/// See poc/read.more.md, "s001.fulfillment implementation notes" and "s007.inventory
 /// implementation notes".
 fn deliver_event(
     label: &str,
@@ -172,7 +172,7 @@ fn send_order_webhook(match_id: String, tenant: String, state: String) {
 /// the coordinator here. Its matching cycle reads the catalog of this server, and each
 /// service runs one handler at a time. Thus the two services can block each other.
 /// deliver_event sends the event again after a transport error or a 5xx.
-/// See poc/README.md, "s001.fulfillment implementation notes".
+/// See poc/read.more.md, "s001.fulfillment implementation notes".
 fn notify_offer_published(offer: String) {
     std::thread::spawn(move || {
         let url = format!("{}/v1/offers/published", coordinator_url());

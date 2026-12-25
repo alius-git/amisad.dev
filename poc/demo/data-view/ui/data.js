@@ -2,7 +2,7 @@
 // Copyright (c) 2026 by Alisson Sol et al.
 // GUID: 42f04189-c782-4fcf-b8d3-16af726e59ba
 // Data: read-only live state of the three lab VMs while the
-// scenarios run. Full behavior: ../README.md#what-the-boxes-can-and-cannot-show
+// scenarios run. Full behavior: ../read.more.md#what-the-boxes-can-and-cannot-show
 
 "use strict";
 
@@ -13,8 +13,8 @@
   var FAST_PERIOD_MS = 4000;
   var SLOW_PERIOD_MS = 12000;
 
-  var box_state = {};   // id -> { rows, prevRows, status, stale, attribution, flashUntil, lastAt }
-  var pending = [];    // ids queued ahead of the regular cadence
+  var box_state = {};
+  var pending = [];    // IDs for the next poll before the regular scan
   var last_run = {};    // id -> timestamp of last poll
   var service_names = {
     "fabric-coordinator": "Coordinator",
@@ -35,7 +35,7 @@
   var health = {};     // "core:30080" / "edge-a" -> boolean
   var ticker = [];
 
-  var scan = { responses: 0, bytes: 0, identityHits: 0, identityWhat: "", contextHits: 0, contextWhere: {} };
+  var scan = { responses: 0, bytes: 0, identity_hits: 0, identity_what: "", context_hits: 0, context_where: {} };
 
   // --- REGION: Scanning
   // Runs over every lab response the pump receives. Host-side endpoints are
@@ -47,13 +47,13 @@
     scan.bytes += text.length;
     var id = AD.scanIdentity(text);
     if (id) {
-      scan.identityHits++;
-      if (!scan.identityWhat) scan.identityWhat = id + " in " + url;
+      scan.identity_hits++;
+      if (!scan.identity_what) scan.identity_what = id + " in " + url;
     }
     var ctx = AD.scanContext(text);
     if (ctx) {
-      scan.contextWhere[url.split("/").slice(0, 3).join("/")] = true;
-      scan.contextHits = Object.keys(scan.contextWhere).length;
+      scan.context_where[url.split("/").slice(0, 3).join("/")] = true;
+      scan.context_hits = Object.keys(scan.context_where).length;
     }
   }
 
@@ -62,10 +62,10 @@
 
     var id_cell = $("#sc-identity");
     var id_big = $("#identity-count");
-    if (scan.identityHits > 0) {
+    if (scan.identity_hits > 0) {
       id_cell.className = "sc alarm";
-      id_big.textContent = scan.identityHits + " hit" + (scan.identityHits === 1 ? "" : "s");
-      $("#identity-sub").textContent = scan.identityWhat;
+      id_big.textContent = scan.identity_hits + " hit" + (scan.identity_hits === 1 ? "" : "s");
+      $("#identity-sub").textContent = scan.identity_what;
     } else {
       id_cell.className = "sc green";
       id_big.textContent = "0 hits";
@@ -73,9 +73,9 @@
         Math.round(scan.bytes / 1024) + " KB scanned";
     }
 
-    $("#context-count").textContent = scan.contextHits + " place" + (scan.contextHits === 1 ? "" : "s");
-    $("#context-sub").textContent = scan.contextHits
-      ? Object.keys(scan.contextWhere).join(" - ")
+    $("#context-count").textContent = scan.context_hits + " place" + (scan.context_hits === 1 ? "" : "s");
+    $("#context-sub").textContent = scan.context_hits
+      ? Object.keys(scan.context_where).join(" - ")
       : "No context word found";
   }
 
@@ -87,7 +87,7 @@
   async function pollBox(box) {
     var url = urlFor(box);
     if (!url) return;                    // a lazy box whose id is not captured yet
-    var st = box_state[box.id] || (box_state[box.id] = { rows: [], attribution: "", flashUntil: 0 });
+    var st = box_state[box.id] || (box_state[box.id] = { rows: [], attribution: "", flash_until: 0 });
     var res;
     try {
       res = await fetch("/api/" + url);
@@ -106,7 +106,7 @@
 
     // A box whose status IS the value (the disclosure trichotomy) reads a 404
     // or 410 as content, not as failure.
-    if (!box.statusIsValue && (res.status >= 400 || res.status === 0)) {
+    if (!box.status_is_value && (res.status >= 400 || res.status === 0)) {
       st.stale = "HTTP " + res.status;
       return;
     }
@@ -120,18 +120,18 @@
       rows = [["parse", "unreadable"]];
     }
 
-    var before = st.serializedRows || "[]";
+    var before = st.serialized_rows || "[]";
     var after = JSON.stringify(rows);
     if (before !== "[]" && before !== after) {
-      st.flashUntil = Date.now() + 1600;
+      st.flash_until = Date.now() + 1600;
       st.deltas = deltasBetween(st.rows, rows);
-      if (st.pendingAttribution) {
-        st.attribution = st.pendingAttribution;
-        st.pendingAttribution = null;
+      if (st.pending_attribution) {
+        st.attribution = st.pending_attribution;
+        st.pending_attribution = null;
       }
     }
     st.rows = rows;
-    st.serializedRows = after;
+    st.serialized_rows = after;
   }
 
   function deltasBetween(old_rows, new_rows) {
@@ -234,8 +234,8 @@
       // the step that caused the number on screen.
       var touches = s.touches || [];
       for (var t = 0; t < touches.length; t++) {
-        var bs = box_state[touches[t]] || (box_state[touches[t]] = { rows: [], attribution: "", flashUntil: 0 });
-        bs.pendingAttribution = who + " -- " + s.label;
+        var bs = box_state[touches[t]] || (box_state[touches[t]] = { rows: [], attribution: "", flash_until: 0 });
+        bs.pending_attribution = who + " -- " + s.label;
         if (pending.indexOf(touches[t]) < 0) pending.push(touches[t]);
       }
     }
@@ -248,12 +248,12 @@
     statuses = {};
     times = {};
     ticker = [];
-    scan = { responses: 0, bytes: 0, identityHits: 0, identityWhat: "", contextHits: 0, contextWhere: {} };
+    scan = { responses: 0, bytes: 0, identity_hits: 0, identity_what: "", context_hits: 0, context_where: {} };
     AD.clearLocal();
     for (var id in box_state) {
       if (!Object.prototype.hasOwnProperty.call(box_state, id)) continue;
       box_state[id].attribution = "";
-      box_state[id].pendingAttribution = null;
+      box_state[id].pending_attribution = null;
       box_state[id].deltas = null;
     }
     renderStrip();
@@ -318,7 +318,7 @@
         if (box.vm !== GROUPS[g].vm) continue;
         var st = box_state[box.id] || { rows: [], attribution: "" };
         var cls = "box";
-        if (st.flashUntil > now) cls += " flash";
+        if (st.flash_until > now) cls += " flash";
         if (st.stale) cls += " stale";
         html += '<div class="' + cls + '"><h4>' + AD.escapeHtml(box.title) + "</h4>" +
           '<div class="src">' + (service_names[box.svc] || box.svc) + " - " + box.port + (st.stale ? " - " + st.stale : "") + "</div>";
@@ -379,8 +379,8 @@
     var subj = await AD.fetchJson("/api/subjects");
     if (subj) { AD.subjects.maya = subj.maya; AD.subjects.pat = subj.pat; }
 
-    AD.journal.onEvents = onEvents;
-    AD.journal.onReset = onJournalReset;
+    AD.journal.on_events = onEvents;
+    AD.journal.on_reset = onJournalReset;
     AD.journal.start(1000);
 
     renderStrip();

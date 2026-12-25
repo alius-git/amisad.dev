@@ -14,10 +14,8 @@
 .PRIVATEDATA
 #>
 
-# AmisAd data-view demo server (host-side): serves both synchronized browser
-# windows and the deck, and proxies browser calls to the lab. Full behavior,
-# including the journal and vault password gating:
-# README.md#how-it-works
+# Both windows and the slides use the same server as the proxy for lab requests.
+# See read.more.md#how-it-works for the journal and the access to passwords.
 [CmdletBinding()]
 param(
     [int]$port = 8092,
@@ -150,7 +148,7 @@ function Read-RequestBody($request) {
 # --- REGION: Invoke-DemoProxyRequest
 # Forward one browser request to a lab endpoint, body and method intact, and
 # relay the upstream status and body verbatim, non-2xx included.
-# See poc/demo/data-view/README.md, "How it works".
+# See poc/demo/data-view/read.more.md, "How it works".
 function Invoke-DemoProxyRequest($request, $response, [string]$target_base, [string]$rest) {
     $uri = $target_base + $rest + $request.Url.Query
     $vm = ([Uri]$target_base).Host

@@ -14,9 +14,8 @@
 .PRIVATEDATA
 #>
 
-# AmisAd by-act demo console server (host-side): serves the mock UI and slide
-# deck and proxies browser calls to the lab. Full behavior, including the
-# CORS/proxy design and vault password gating: README.md#how-it-works
+# The console and slides use the same server as the proxy for lab requests.
+# See read.more.md#how-it-works for the proxy and the access to passwords.
 [CmdletBinding()]
 param(
     [int]$port = 8091,

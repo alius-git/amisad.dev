@@ -1,11 +1,12 @@
-# AmisAd event contracts (skeleton)
+# AmisAd event contracts
 
-NATS JetStream subject families and their payload schemas. Empty by design:
-each schema lands with the first scenario that publishes it.
+The [design](../../../plan/design.md) specifies these NATS JetStream subjects.
+They are `orders.*`, `inventory.*`, `campaigns.*` and `cases.*`.
+This folder has no schemas yet.
+Each subject will get a schema with the first scenario that publishes an event for that subject.
 
-Planned subject families (plan/design.md section 4): `orders.*`, `inventory.*`,
-`campaigns.*`, `cases.*`. No subject may ever carry buyer identity or need
-content - the privacy constraint is checked at this contract level.
+Do not include the identity or request of the buyer in an event.
+This restriction applies to each event contract.
 
 ---
 
