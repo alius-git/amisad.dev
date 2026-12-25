@@ -129,18 +129,36 @@ const MAX_HEADER_BYTES: usize = 32 * 1024;
 const MAX_BODY_BYTES: usize = 1024 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 
-struct DeadlineReader<'a> {
-    stream: &'a TcpStream,
-    deadline: Instant,
+/// The time until `deadline`, or the error TimedOut after it.
+fn time_until(deadline: Instant) -> std::io::Result<Duration> {
+    deadline.checked_duration_since(Instant::now())
+        .filter(|time| !time.is_zero())
+        .ok_or_else(|| std::io::Error::from(ErrorKind::TimedOut))
 }
 
-impl Read for DeadlineReader<'_> {
+/// Stops each read and write at `deadline`. A read or a write also stops when
+/// the peer makes no progress for `idle_limit`.
+struct DeadlineStream<'a> {
+    stream: &'a TcpStream,
+    deadline: Instant,
+    idle_limit: Duration,
+}
+
+impl Read for DeadlineStream<'_> {
     fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
-        let remaining = self.deadline.checked_duration_since(Instant::now())
-            .filter(|time| !time.is_zero())
-            .ok_or_else(|| std::io::Error::from(ErrorKind::TimedOut))?;
-        self.stream.set_read_timeout(Some(remaining))?;
+        self.stream.set_read_timeout(Some(time_until(self.deadline)?.min(self.idle_limit)))?;
         self.stream.read(buffer)
+    }
+}
+
+impl Write for DeadlineStream<'_> {
+    fn write(&mut self, buffer: &[u8]) -> std::io::Result<usize> {
+        self.stream.set_write_timeout(Some(time_until(self.deadline)?.min(self.idle_limit)))?;
+        self.stream.write(buffer)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.stream.flush()
     }
 }
 
@@ -153,9 +171,11 @@ fn read_request(stream: &TcpStream, locale: &mut String) -> Result<Option<Reques
             invalid()
         }
     };
-    let mut reader = BufReader::new(DeadlineReader { stream, deadline: Instant::now() + REQUEST_TIMEOUT });
+    let mut reader = BufReader::new(DeadlineStream {
+        stream, deadline: Instant::now() + REQUEST_TIMEOUT, idle_limit: REQUEST_TIMEOUT,
+    });
     let mut budget = MAX_HEADER_BYTES;
-    let mut read_line = |reader: &mut BufReader<DeadlineReader<'_>>| -> Result<String, Response> {
+    let mut read_line = |reader: &mut BufReader<DeadlineStream<'_>>| -> Result<String, Response> {
         let mut bytes = Vec::new();
         reader.take((budget + 1) as u64).read_until(b'\n', &mut bytes).map_err(io_error)?;
         if bytes.len() > budget {
@@ -264,11 +284,10 @@ const MAX_CONNECTIONS: usize = 32;
 
 /// How long the running handler may go without starting, or without one of
 /// its outbound calls through `request` starting or finishing, before /health
-/// reports the service stalled. One call against a peer that answers at all
-/// takes at most about 52 s: a 10 s connect, the 2 s pause and a 10 s retried
-/// connect, then a 30 s wait for the answer. A handler silent for longer is
-/// wedged outside those bounds, for example in a database call on a half-open
-/// connection, and only a restart frees it.
+/// reports the service stalled. EXCHANGE_LIMIT is the maximum time of one call.
+/// The time to find the address of the peer is not part of that limit. A
+/// handler silent for longer than STALL_LIMIT is wedged in other work, for
+/// example in a database call on a half-open connection. Only a restart frees it.
 const STALL_LIMIT: Duration = Duration::from_secs(120);
 
 /// When the running handler started, in `monotonic_ms` time; 0 while none
@@ -499,6 +518,18 @@ pub fn serve(info: ServiceInfo) -> std::io::Result<()> {
 /// that is genuinely down into a long wait.
 const CONNECT_RETRY_DELAY: Duration = Duration::from_secs(2);
 
+/// The maximum time of one connection attempt.
+const CONNECT_LIMIT: Duration = Duration::from_secs(10);
+
+/// The maximum time without progress of the peer after the connection starts.
+const PEER_IDLE_LIMIT: Duration = Duration::from_secs(30);
+
+/// The maximum time of one outbound call: two connection attempts, the pause
+/// between them and one wait for the answer. One deadline applies to all these
+/// steps. Thus a peer that sends its answer slowly cannot hold a handler longer.
+/// The standard library has no limit for the address lookup, which occurs first.
+const EXCHANGE_LIMIT: Duration = Duration::from_secs(52);
+
 /// Connect failures another dial can plausibly cure: the address was
 /// unroutable, nothing was listening, or the handshake never completed. Each
 /// describes a peer that was momentarily absent rather than a wrong address.
@@ -538,7 +569,7 @@ pub fn request_with_headers(
     // Only a handler's thread carries a correlation id, so only its calls count.
     let in_handler = correlation_id().is_some();
     if in_handler { LAST_PROGRESS.store(monotonic_ms(), Ordering::Relaxed); }
-    let result = exchange(method, url, body, headers);
+    let result = exchange(method, url, body, headers, EXCHANGE_LIMIT);
     if in_handler { LAST_PROGRESS.store(monotonic_ms(), Ordering::Relaxed); }
     result
 }
@@ -570,7 +601,13 @@ pub fn post_to_ledger(url: &str, body: &str) -> Result<(u16, String), String> {
     request_with_headers("POST", url, Some(body), &headers)
 }
 
-fn exchange(method: &str, url: &str, body: Option<&str>, headers: &[(&str, &str)]) -> Result<(u16, String), String> {
+fn exchange(
+    method: &str,
+    url: &str,
+    body: Option<&str>,
+    headers: &[(&str, &str)],
+    limit: Duration,
+) -> Result<(u16, String), String> {
     let mut extra = String::new();
     if let Some(id) = correlation_id() {
         extra.push_str(&format!("X-Request-Id: {id}\r\n"));
@@ -597,9 +634,12 @@ fn exchange(method: &str, url: &str, body: Option<&str>, headers: &[(&str, &str)
         .map_err(|e| format!("resolve {host_port}: {e}"))?
         .next()
         .ok_or_else(|| format!("no address for {host_port}"))?;
+    let deadline = Instant::now() + limit;
     let mut retried = false;
     let stream = loop {
-        match TcpStream::connect_timeout(&addr, Duration::from_secs(10)) {
+        let attempt = time_until(deadline)
+            .and_then(|time| TcpStream::connect_timeout(&addr, time.min(CONNECT_LIMIT)));
+        match attempt {
             Ok(stream) => break stream,
             Err(e) if !retried && connect_is_worth_retrying(&e) => {
                 // Named on stderr so a cured gap leaves a trace: a run that
@@ -615,19 +655,17 @@ fn exchange(method: &str, url: &str, body: Option<&str>, headers: &[(&str, &str)
             Err(e) => return Err(format!("connect {host_port}: {e}")),
         }
     };
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(30)));
+    let mut peer = DeadlineStream { stream: &stream, deadline, idle_limit: PEER_IDLE_LIMIT };
     let body_text = body.unwrap_or("");
     let payload = format!(
         "{method} {path} HTTP/1.1\r\nHost: {host}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n{extra}\r\n{body_text}",
         body_text.len()
     );
-    let mut writer = &stream;
-    writer
+    peer
         .write_all(payload.as_bytes())
         .map_err(|e| format!("send {url}: {e}"))?;
     let mut raw = Vec::new();
-    let mut reader = &stream;
-    reader
+    peer
         .read_to_end(&mut raw)
         .map_err(|e| format!("read {url}: {e}"))?;
     let text = String::from_utf8_lossy(&raw);
@@ -1193,6 +1231,60 @@ mod tests {
         assert_eq!(request.headers.len(), 5);
         assert_eq!(request.headers[3], (String::from("X-Trace"), String::from("second")));
         assert_eq!(request.body, "{}");
+    }
+
+    /// Gives the result and the time of one call to a peer that does `work`.
+    fn call_peer(body: &str, limit: Duration, work: fn(TcpStream)) -> (Result<(u16, String), String>, Duration) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/x", listener.local_addr().unwrap());
+        std::thread::scope(|scope| {
+            scope.spawn(|| work(listener.accept().unwrap().0));
+            let start = Instant::now();
+            let result = exchange("POST", &url, Some(body), &[], limit);
+            (result, start.elapsed())
+        })
+    }
+
+    #[test]
+    fn a_slow_answer_stops_at_the_limit_of_the_call() {
+        // Each byte comes before a limit for one read stops the call.
+        let (result, time) = call_peer("{}", Duration::from_millis(400), |mut peer| {
+            let _ = peer.write_all(b"HTTP/1.1 200 OK\r\n\r\n");
+            for _ in 0..60 {
+                if peer.write_all(b"x").is_err() { break; }
+                sleep(Duration::from_millis(50));
+            }
+        });
+        assert!(result.as_ref().is_err_and(|error| error.starts_with("read ")), "{result:?}");
+        assert!(time < Duration::from_secs(2), "{time:?}");
+    }
+
+    #[test]
+    fn a_peer_that_does_not_read_stops_at_the_limit_of_the_call() {
+        // The body is larger than the socket buffers.
+        let body = "x".repeat(64 * 1024 * 1024);
+        let (result, time) = call_peer(&body, Duration::from_millis(400), |peer| {
+            sleep(Duration::from_secs(3));
+            drop(peer);
+        });
+        assert!(result.as_ref().is_err_and(|error| error.starts_with("send ")), "{result:?}");
+        assert!(time < Duration::from_secs(2), "{time:?}");
+    }
+
+    #[test]
+    fn an_answer_before_the_limit_is_complete() {
+        let (result, _) = call_peer("{}", EXCHANGE_LIMIT, |mut peer| {
+            let mut request = [0; 1024];
+            let _ = peer.read(&mut request);
+            let _ = peer.write_all(b"HTTP/1.1 201 Created\r\n\r\n{}");
+        });
+        assert_eq!(result, Ok((201, String::from("{}"))));
+    }
+
+    #[test]
+    fn the_limit_of_a_call_includes_each_step() {
+        assert_eq!(EXCHANGE_LIMIT, CONNECT_LIMIT * 2 + CONNECT_RETRY_DELAY + PEER_IDLE_LIMIT);
+        assert!(EXCHANGE_LIMIT < STALL_LIMIT);
     }
 
     #[test]

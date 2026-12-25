@@ -24,12 +24,14 @@ seconds without starting or finishing an outbound call through the shared client
 a handler that makes no call counts from its start. Only the handler's own calls
 count as progress. Calls from other threads, such as slice-runtime's lease
 renewal or seller-svc's event resends, do not, so they cannot hide a wedged
-handler. One outbound call against a peer that answers takes at most about 52
-seconds, so the limit is aimed at a handler wedged outside those bounds, such as
-one blocked in a database call on a half-open connection. It fires for any
-handler that spends 120 seconds without an outbound call, however, including
-one busy with a slow database statement. The charts' liveness probe reads
-`/health`, so Kubernetes then restarts the service.
+handler.
+
+The shared client stops an outbound call after 52 seconds. The time to
+find the address of the peer is not part of that limit. Thus the 120-second limit
+finds a handler wedged in other work, such as one blocked in a database call on a
+half-open connection. It fires for any handler that spends 120 seconds without an
+outbound call, however, including one busy with a slow database statement. The charts'
+liveness probe reads `/health`, so Kubernetes then restarts the service.
 
 ## Ownership and retries
 
