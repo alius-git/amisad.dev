@@ -450,7 +450,7 @@ foreign build.
    idempotent and worth a second attempt, while a scenario that passes only
    on a replay is reporting a defect. The scenario script therefore assumes a
    live cluster and starts at its first call -- no readiness gate of its own.
-2. Add the sequence name to the `$Scenarios` list in
+2. Add the sequence name to the `$scenarios` list in
    `poc/build/Invoke-AmisAdScenarioSuite.ps1`. Add an `InvokeTestSequence` step
    with this name to `test/amisad.end-to-end.yml`.
 3. Both edges are started by the driver and stay live; resolve either from

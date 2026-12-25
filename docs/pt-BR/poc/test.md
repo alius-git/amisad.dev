@@ -474,7 +474,7 @@ de outra arquitetura.
    idempotente e justifica uma segunda tentativa, enquanto um cenário que só passa
    ao ser repetido está apontando um defeito. Portanto, o script do cenário pressupõe um
    cluster ativo e começa em sua primeira chamada -- sem uma verificação de prontidão própria.
-2. Acrescente o nome da sequência à lista `$Scenarios` em
+2. Acrescente o nome da sequência à lista `$scenarios` em
    `poc/build/Invoke-AmisAdScenarioSuite.ps1`. Acrescente uma etapa `InvokeTestSequence`
    com esse nome a `test/amisad.end-to-end.yml`.
 3. Os dois nós de borda são iniciados pelo orquestrador e permanecem em execução; resolva o endereço de qualquer um

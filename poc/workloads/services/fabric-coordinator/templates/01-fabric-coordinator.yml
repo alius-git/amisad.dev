@@ -59,4 +59,4 @@ spec:
     app: {{ .Chart.Name }}
   ports:
     - port: {{ .Values.port }}
-      target_port: {{ .Values.port }}
+      targetPort: {{ .Values.port }}

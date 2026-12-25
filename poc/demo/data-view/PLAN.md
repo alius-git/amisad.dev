@@ -154,8 +154,8 @@ Changes and additions:
    `Get-Command Get-VMState -ErrorAction SilentlyContinue` and report
    `unknown` when the driver is absent, exactly like `Resolve-DemoVMIP` guards
    `Get-VMIP`. `ip` from the already-resolved `$core_ip`/`$edge_aip`/
-   `$edge_bip`. Cache the whole answer for 5 seconds (`$script:vmCache`,
-   `$script:vmCacheAt`) -- `virsh domstate` per VM per poll is cheap but the
+   `$edge_bip`. Cache the whole answer for 5 seconds (`$script:vm_cache`,
+   `$script:vm_cache_at`) -- `virsh domstate` per VM per poll is cheap but the
    KVM IP fallback chain is not, and the UI polls.
 5. **`GET /api/subjects`** -- `{ maya: "<hash>", pat: "<hash>" }` where
    `<hash>` = lowercase hex SHA-256 of `"<actor>|person|subject"`, first 16
@@ -165,13 +165,13 @@ Changes and additions:
    WebCrypto's secure-context restriction, which would break the data window
    on `http://<ip>:8092`. (Known-good check: `maya` -> `ab34d263a4173d0e`.)
 6. **The journal** -- the synchronization bus between the two windows:
-   - Server state: `$script:journal` (a `List[object]`), `$script:journalSeq`
+   - Server state: `$script:journal` (a `List[object]`), `$script:journal_seq`
      (int, starts 0).
    - `POST /api/journal` with body `{ kind, ... }` -> server stamps
-     `seq = ++journalSeq` and `ts` (Unix ms via
+     `seq = ++journal_seq` and `ts` (Unix ms via
      `[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()`), appends, returns
      `{ seq, ts }`.
-   - `GET /api/journal?since=<n>` -> `{ latest: <journalSeq>, events: [ ... ] }`
+   - `GET /api/journal?since=<n>` -> `{ latest: <journal_seq>, events: [ ... ] }`
      with every event whose `seq > n` (missing/invalid `since` = 0). Use
      `ConvertTo-Json -Depth 12` for journal responses (step events nest
      deeper than the default 8 the other routes keep).

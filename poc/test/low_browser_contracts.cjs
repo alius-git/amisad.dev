@@ -85,7 +85,7 @@ async function checkLocale(cdp, base_url, user_agent, locale, title) {
   await send('Runtime.enable');
   await send('Page.enable');
   await send('Emulation.setLocaleOverride', { locale });
-  await send('Emulation.setUserAgentOverride', { userAgent: user_agent, accept_language: locale });
+  await send('Emulation.setUserAgentOverride', { userAgent: user_agent, acceptLanguage: locale });
   const evaluate = async expression => (await send('Runtime.evaluate', { expression, returnByValue: true })).result.value;
   const heading = () => evaluate("document.querySelector('h1')?.textContent ?? ''");
   await send('Page.navigate', { url: `${base_url}/missing/deep/link` });
@@ -122,7 +122,7 @@ async function main() {
   } finally {
     if (cdp) { try { await Promise.race([cdp.send('Browser.close'), new Promise(r => setTimeout(r, 2000))]); } catch { /* the browser may already be gone */ } cdp.close(); }
     // The profile is removed only after the browser exits; Chrome writes into it while it shuts down.
-    if (browser && browser.exit_code === null && browser.signalCode === null) {
+    if (browser && browser.exitCode === null && browser.signalCode === null) {
       const exited = new Promise(r => browser.once('exit', r));
       if (!await Promise.race([exited.then(() => true), new Promise(r => setTimeout(() => r(false), 5000))])) { browser.kill('SIGKILL'); await exited; }
     }
@@ -134,4 +134,4 @@ async function main() {
 // The regression test uses browserEnvironment from this file. Thus the check
 // runs only when Node runs this file.
 module.exports = { browserEnvironment };
-if (require.main === module) main().catch(e => { console.error(e); process.exit_code = 1; });
+if (require.main === module) main().catch(e => { console.error(e); process.exitCode = 1; });

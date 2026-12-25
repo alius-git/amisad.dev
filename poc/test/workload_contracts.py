@@ -4,8 +4,9 @@
 # GUID: 420eaac3-a0d5-4866-a81d-a8f95bd07f88
 """Each namespace deletion in a workload file has a timeout. Each curl command of a
 wait in a guest script has a time limit. Each scenario call that a service must
-accept shows the URL and the HTTP status if the service refuses it. Bash can read
-each command block of the demo guide."""
+accept shows the URL and the HTTP status if the service refuses it. Each Kubernetes
+manifest uses the field names of the Kubernetes API. Bash can read each command block
+of the demo guide."""
 import os
 import re
 import subprocess
@@ -98,6 +99,24 @@ class ScenarioCall(unittest.TestCase):
         self.assertNotEqual(0, result.returncode)
         self.assertIn('http://192.0.2.20:30085/v1/insights/record', result.stderr)
         self.assertIn('HTTP 503', result.stderr)
+
+
+class KubernetesFieldName(unittest.TestCase):
+    """The Kubernetes API has no field name with an underscore. It rejects or ignores
+    such a field, and the Service then has no correct target port."""
+
+    def test_each_chart_uses_the_field_names_of_the_api(self):
+        charts = sorted((ROOT / 'workloads/services').glob('*/templates/*.yml'))
+        self.assertGreater(len(charts), 5, 'the charts are missing')
+        for chart in charts:
+            with self.subTest(chart=chart.name):
+                text = chart.read_text(encoding='utf-8')
+                self.assertEqual([], re.findall(r'(?m)^\s*(?:- )?([a-z][a-z0-9]*(?:_[a-z0-9]+)+):', text))
+                self.assertIn('targetPort: {{ .Values.port }}', text)
+
+    def test_the_deploy_step_sets_the_node_port_and_its_target(self):
+        deploy = (SCENARIOS / 'ubuntu.server.24.amisad-core.deploy.sh').read_text(encoding='utf-8')
+        self.assertIn(r'\"port\":8080,\"targetPort\":8080,\"nodePort\":', deploy)
 
 
 class DemoGuide(unittest.TestCase):
