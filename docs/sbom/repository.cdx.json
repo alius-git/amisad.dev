@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:d63e62f8-5b21-5db8-b101-5639cd3106c0",
+  "serialNumber": "urn:uuid:5a4104a7-cf52-59e0-a8fd-3b56ffdf3b7a",
   "version": 1,
   "metadata": {
     "component": {
@@ -11,7 +11,7 @@
       "properties": [
         {
           "name": "yuruna:source-inputs-sha256",
-          "value": "3a760ffa5e0ab69ceecc231aa3b3b88a2a3dbd79985caa780583e95f89cbb9d9"
+          "value": "02014fa5ed1c3a75f532d6760d72795743bb44a3d93f4dc91e6e31f3eea5e7bb"
         },
         {
           "name": "yuruna:inventory-kind",

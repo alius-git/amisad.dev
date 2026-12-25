@@ -307,7 +307,7 @@ def _target(path: str, command: str = "") -> tuple[str, str]:
     else:
         bucket = "hosts"
     patterns = (
-        (r"(?:windows\.hyper-v|windows\.11|^install/install-yurunahypervhost\.ps1$)", "windows"),
+        (r"(?:windows\.hyper-v|windows\.11|^framework/deployment/install-yurunahypervhost\.ps1$)", "windows"),
         (r"(?:macos\.utm|macos\.26)", "macos"),
         (r"amazon\.linux\.2023", "amazon-linux-2023"),
         (r"ubuntu\.server\.(24|26)", None),

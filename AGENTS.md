@@ -92,7 +92,7 @@ CLI tools, delegated agents and automatic procedures for commits and pushes.
 
 These rules are for repositories that publish `install/install.sha256`
 with its signature `install/install.sha256.sig`.
-If an installer in `install/` changes, generate the manifest again in the same change.
+If a file in the manifest changes, generate the manifest again in the same change.
 Sign the new manifest. This includes changes to release versions.
 If the signed hashes do not pass the check, do not commit the installers.
 

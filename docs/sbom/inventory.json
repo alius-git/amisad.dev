@@ -2,11 +2,11 @@
   "schema": "yuruna.sbom-inventory/v1",
   "generator": "tools/Sync-Sbom.py",
   "name": "amisad.dev",
-  "sourceInputsSha256": "3a760ffa5e0ab69ceecc231aa3b3b88a2a3dbd79985caa780583e95f89cbb9d9",
+  "sourceInputsSha256": "02014fa5ed1c3a75f532d6760d72795743bb44a3d93f4dc91e6e31f3eea5e7bb",
   "source_files": {
     ".gitattributes": "343f5b71ac1659a3bf05ecd9d43443b4cecf28d2fa4de05bf4e985fcce2bee92",
     ".gitignore": "06fed03f8ea5580fe49ec391fa6ef43935090193a347207acd856816b2d2c1e1",
-    "AGENTS.md": "601d2609665f89367cba7d39b5cfcb092e0d88558eaf0b3ad5f5190a2185491e",
+    "AGENTS.md": "c200e7fd8e2c5738a2cbe63202759a3ee14f6d6872788b86c0ca72453adc2b61",
     "CLAUDE.md": "550d6a0fafe427f8622c8aaffe12aa7b9243c3a8d33ae0a7a1f53d53408118fc",
     "LICENSE.md": "78959bcccd8dbd121b3316f0d8ea6c0d85b2e6efbbac699c6fa55043f5e6e10c",
     "PSScriptAnalyzerSettings.psd1": "5647a5b9ed1f84e4a99cccb1c657983eec171ba201ef93d0036a98f89c1ecfc3",
@@ -298,7 +298,7 @@
     "tools/githooks/pre-commit": "63d267363ad91c6098825f70270a0542476281002adb422db560458b5509da3c",
     "tools/sbom-policy.json": "18aa76a2c4bb7ea761a1dcd9507169daccfb125c0817be587ba6d90eeb0617ea",
     "tools/sbom_dependencies.py": "2e79f5d484624ea919ceb7a431a071fc816b5fc5e3f08dddc7c8f961f4498ad9",
-    "tools/sbom_provisioning.py": "6e04edfa226583da18243659e23f2f20a8e27ba73bfd2582ee12ceeb39a7f27c"
+    "tools/sbom_provisioning.py": "47bf96b90d72c3097c85243b347e208dec6ac749043092aa09c30473129961ff"
   },
   "counts": {
     "repository": 189,
