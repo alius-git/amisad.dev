@@ -131,12 +131,12 @@ def load_policy(files):
     if POLICY not in files:
         raise RuntimeError(f"Missing {POLICY}; stage the policy before running the hook")
     policy = json.loads(files[POLICY])
-    required = ("name", "source", "creator", "creatorRegid", "created", "licenseId", "licensePath")
+    required = ("name", "source", "creator", "creator_regid", "created", "license_id", "license_path")
     if policy.get("schema") != "yuruna.sbom-policy/v1" or any(not policy.get(k) for k in required):
         raise RuntimeError("Invalid SBOM policy")
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", policy["created"]):
         raise RuntimeError("The SBOM creation date must be recorded in UTC")
-    if policy["licensePath"] not in files:
+    if policy["license_path"] not in files:
         raise RuntimeError("The declared repository license file is missing")
     return policy
 
@@ -158,7 +158,7 @@ def normalized(records):
             result[key] = record
         else:
             previous = result[key]
-            for field, plural in (("group", "groups"), ("scope", "scopes"), ("versionConstraint", "versionConstraints")):
+            for field, plural in (("group", "groups"), ("scope", "scopes"), ("version_constraint", "version_constraints")):
                 values = set(previous.get(plural, [])) | set(record.get(plural, []))
                 values.update(item[field] for item in (previous, record) if item.get(field))
                 if len(values) > 1:
@@ -198,7 +198,7 @@ def purl(record):
 
 def record_note(record):
     """Preserve declaration and source evidence in formats without matching native fields."""
-    return json.dumps({k: record[k] for k in ("ecosystem", "group", "groups", "scope", "scopes", "completeness", "versionConstraint", "versionConstraints", "evidence", "notes") if k in record}, ensure_ascii=False, sort_keys=True)
+    return json.dumps({k: record[k] for k in ("ecosystem", "group", "groups", "scope", "scopes", "completeness", "version_constraint", "version_constraints", "evidence", "notes") if k in record}, ensure_ascii=False, sort_keys=True)
 
 
 def json_bytes(value):
@@ -212,7 +212,7 @@ def spdx_document(policy, scope, records, files, digest):
     version = files.get("VERSION", b"").decode("utf-8").strip()
     root_package = {"name": f"{policy['name']}-{scope}", "SPDXID": root_id,
                     "downloadLocation": policy["source"], "filesAnalyzed": False,
-                    "licenseConcluded": "NOASSERTION", "licenseDeclared": policy["licenseId"],
+                    "licenseConcluded": "NOASSERTION", "licenseDeclared": policy["license_id"],
                     "copyrightText": "NOASSERTION", "supplier": "Organization: " + policy["creator"],
                     "comment": f"Declared {scope} inventory; source-inputs SHA256 {digest}. Not an installed-system scan."}
     if version:
@@ -243,10 +243,10 @@ def spdx_document(policy, scope, records, files, digest):
                 "creationInfo": {"created": policy["created"], "creators": ["Tool: Sync-Sbom.py-1", "Organization: " + policy["creator"]],
                                  "comment": "Created date is the initial inventory creation date. Source digest identifies each regenerated inventory. Unrecorded licenses and transitive dependencies remain unasserted."},
                 "documentDescribes": [root_id], "packages": packages, "relationships": relations}
-    if policy["licenseId"].startswith("LicenseRef-"):
-        document["hasExtractedLicensingInfos"] = [{"licenseId": policy["licenseId"], "name": policy["licenseId"],
-                                                   "extractedText": files[policy["licensePath"]].decode("utf-8"),
-                                                   "seeAlsos": [policy["source"] + "/blob/main/" + policy["licensePath"]]}]
+    if policy["license_id"].startswith("LicenseRef-"):
+        document["hasExtractedLicensingInfos"] = [{"licenseId": policy["license_id"], "name": policy["license_id"],
+                                                   "extractedText": files[policy["license_path"]].decode("utf-8"),
+                                                   "seeAlsos": [policy["source"] + "/blob/main/" + policy["license_path"]]}]
     return document
 
 # --- REGION: CycloneDX
@@ -299,7 +299,7 @@ def swid_tag(policy, scope, name, version, tag_id, record=None, links=()):
     """Identify source software with corpus tags, without asserting installation."""
     root = ET.Element(f"{{{SWID_NS}}}SoftwareIdentity", {"name": name, "tagId": "urn:uuid:" + tag_id,
                      "version": version or "unspecified", "versionScheme": "alphanumeric", "tagVersion": "0", "corpus": "true"})
-    ET.SubElement(root, f"{{{SWID_NS}}}Entity", {"name": policy["creator"], "regid": policy["creatorRegid"], "role": "tagCreator"})
+    ET.SubElement(root, f"{{{SWID_NS}}}Entity", {"name": policy["creator"], "regid": policy["creator_regid"], "role": "tagCreator"})
     meta = {f"{{{EXT_NS}}}generator": f"{TOOLS}/Sync-Sbom.py", f"{{{EXT_NS}}}scope": scope,
             f"{{{EXT_NS}}}inventory-kind": "declared-source"}
     if record:
@@ -321,7 +321,7 @@ def generate(files):
     provisioning = collect_provisioning(inputs, policy["name"])
     python_line = next(i for i, line in enumerate(inputs[f"{TOOLS}/sbom_dependencies.py"].decode("utf-8").splitlines(), 1) if line.strip() == "import tomllib")
     git_line = next(i for i, line in enumerate(inputs[f"{TOOLS}/Sync-Sbom.py"].decode("utf-8").splitlines(), 1) if 'subprocess.run(["git"' in line)
-    tool_dependencies = [{"name": "Python", "ecosystem": "python", "versionConstraint": ">=3.11", "kind": "platform", "scope": "build",
+    tool_dependencies = [{"name": "Python", "ecosystem": "python", "version_constraint": ">=3.11", "kind": "platform", "scope": "build",
                           "completeness": "declared", "evidence": [{"path": f"{TOOLS}/sbom_dependencies.py", "line": python_line, "detail": "SBOM collector uses Python 3.11 tomllib and the standard library"}],
                           "notes": ["No Python package installation is required."]},
                          {"name": "Git", "ecosystem": "git", "kind": "application", "scope": "build", "completeness": "unresolved",
@@ -342,7 +342,7 @@ def generate(files):
         root_tag_id = str(uuid.uuid5(uuid.NAMESPACE_URL, policy["source"] + "/" + scope + "/" + digest))
         output[f"{OUTPUT}{scope}.swidtag"] = swid_tag(policy, scope, f"{policy['name']}-{scope}", inputs.get("VERSION", b"").decode().strip(), root_tag_id, links=links)
     output[OUTPUT + "inventory.json"] = json_bytes({"schema": "yuruna.sbom-inventory/v1", "generator": f"{TOOLS}/Sync-Sbom.py",
-                 "name": policy["name"], "sourceInputsSha256": digest,
+                 "name": policy["name"], "source_inputs_sha256": digest,
                  "source_files": {name: hashlib.sha256(data).hexdigest() for name, data in sorted(inputs.items())},
                  "counts": {scope: len(records) for scope, records in scopes.items()}, "components": scopes,
                  "coverage": provisioning.get("coverage", []),

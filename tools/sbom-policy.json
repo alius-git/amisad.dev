@@ -3,8 +3,8 @@
   "name": "amisad.dev",
   "source": "https://github.com/alius-git/amisad.dev",
   "creator": "Alisson Sol et al.",
-  "creatorRegid": "amisad.dev",
+  "creator_regid": "amisad.dev",
   "created": "2026-10-03T16:48:41Z",
-  "licenseId": "LicenseRef-Yuruna",
-  "licensePath": "LICENSE.md"
+  "license_id": "LicenseRef-Yuruna",
+  "license_path": "LICENSE.md"
 }

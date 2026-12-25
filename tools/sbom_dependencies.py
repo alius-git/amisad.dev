@@ -80,7 +80,7 @@ class _Collector:
         if version:
             record['version'] = str(version)
         if version_constraint:
-            record['versionConstraint'] = str(version_constraint)
+            record['version_constraint'] = str(version_constraint)
         if isinstance(license, str) and license:
             record['license'] = license
         purl = _purl(ecosystem, name, version)
@@ -101,13 +101,13 @@ class _Collector:
                 old['completeness'] = completeness
             if record.get('license') and not old.get('license'):
                 old['license'] = record['license']
-            constraints = set(old.get('versionConstraints', []))
-            constraints.update(item['versionConstraint'] for item in (old, record) if item.get('versionConstraint'))
+            constraints = set(old.get('version_constraints', []))
+            constraints.update(item['version_constraint'] for item in (old, record) if item.get('version_constraint'))
             if len(constraints) > 1:
-                old.pop('versionConstraint', None)
-                old['versionConstraints'] = sorted(constraints)
+                old.pop('version_constraint', None)
+                old['version_constraints'] = sorted(constraints)
             elif constraints:
-                old['versionConstraint'] = next(iter(constraints))
+                old['version_constraint'] = next(iter(constraints))
             if kind != 'library':
                 old['kind'] = kind
         return self.records[key]

@@ -420,7 +420,7 @@ class _Collector:
             if version:
                 record["version"] = version
             elif constraint:
-                record["versionConstraint"] = constraint
+                record["version_constraint"] = constraint
             self.records[key] = record
         record = self.records[key]
         if evidence not in record["evidence"]:

@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
-  "serialNumber": "urn:uuid:5a4104a7-cf52-59e0-a8fd-3b56ffdf3b7a",
+  "serialNumber": "urn:uuid:75bd3603-593e-57c2-8ee1-29e95f95f24c",
   "version": 1,
   "metadata": {
     "component": {
@@ -11,7 +11,7 @@
       "properties": [
         {
           "name": "yuruna:source-inputs-sha256",
-          "value": "02014fa5ed1c3a75f532d6760d72795743bb44a3d93f4dc91e6e31f3eea5e7bb"
+          "value": "50f8678d6a2833f16131c4c9ba464237460e85c47712576a964d77763ee9c16c"
         },
         {
           "name": "yuruna:inventory-kind",
@@ -1799,7 +1799,7 @@
       "properties": [
         {
           "name": "yuruna:declaration",
-          "value": "{\"completeness\": \"declared\", \"ecosystem\": \"docker\", \"evidence\": [{\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/edge/slice-runtime/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/ads-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/audit-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/connect-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/fabric-coordinator/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/identity-mock/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/insights-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/ledger-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/platform-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/resource-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/seller-svc/Dockerfile\"}], \"notes\": [\"Container OS/package contents were not scanned; tag-only images are mutable.\"], \"scope\": \"runtime\", \"versionConstraint\": \"bookworm-slim\"}"
+          "value": "{\"completeness\": \"declared\", \"ecosystem\": \"docker\", \"evidence\": [{\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/edge/slice-runtime/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/ads-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/audit-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/connect-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/fabric-coordinator/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/identity-mock/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/insights-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/ledger-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/platform-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/resource-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 12, \"path\": \"poc/components/services/seller-svc/Dockerfile\"}], \"notes\": [\"Container OS/package contents were not scanned; tag-only images are mutable.\"], \"scope\": \"runtime\", \"version_constraint\": \"bookworm-slim\"}"
         }
       ]
     },
@@ -1810,7 +1810,7 @@
       "properties": [
         {
           "name": "yuruna:declaration",
-          "value": "{\"completeness\": \"declared\", \"ecosystem\": \"docker\", \"evidence\": [{\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/edge/slice-runtime/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/ads-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/audit-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/connect-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/fabric-coordinator/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/identity-mock/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/insights-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/ledger-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/platform-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/resource-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/seller-svc/Dockerfile\"}], \"notes\": [\"Container OS/package contents were not scanned; tag-only images are mutable.\"], \"scope\": \"build\", \"versionConstraint\": \"1.99-slim-bookworm\"}"
+          "value": "{\"completeness\": \"declared\", \"ecosystem\": \"docker\", \"evidence\": [{\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/edge/slice-runtime/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/ads-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/audit-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/connect-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/fabric-coordinator/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/identity-mock/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/insights-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/ledger-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/platform-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/resource-svc/Dockerfile\"}, {\"detail\": \"Dockerfile FROM declaration\", \"line\": 6, \"path\": \"poc/components/services/seller-svc/Dockerfile\"}], \"notes\": [\"Container OS/package contents were not scanned; tag-only images are mutable.\"], \"scope\": \"build\", \"version_constraint\": \"1.99-slim-bookworm\"}"
         }
       ]
     },
@@ -3830,7 +3830,7 @@
       "properties": [
         {
           "name": "yuruna:declaration",
-          "value": "{\"completeness\": \"unresolved\", \"ecosystem\": \"pub\", \"evidence\": [{\"detail\": \"Declared dependency\", \"line\": 20, \"path\": \"poc/components/apps/buyer-flutter/pubspec.yaml\"}], \"notes\": [\"Declared Dart constraint: ^6.0.0.\", \"No tracked pub lockfile was resolved.\"], \"scope\": \"test\", \"versionConstraint\": \"^6.0.0\"}"
+          "value": "{\"completeness\": \"unresolved\", \"ecosystem\": \"pub\", \"evidence\": [{\"detail\": \"Declared dependency\", \"line\": 20, \"path\": \"poc/components/apps/buyer-flutter/pubspec.yaml\"}], \"notes\": [\"Declared Dart constraint: ^6.0.0.\", \"No tracked pub lockfile was resolved.\"], \"scope\": \"test\", \"version_constraint\": \"^6.0.0\"}"
         }
       ]
     },
@@ -3841,7 +3841,7 @@
       "properties": [
         {
           "name": "yuruna:declaration",
-          "value": "{\"completeness\": \"unresolved\", \"ecosystem\": \"pub\", \"evidence\": [{\"detail\": \"Declared dependency\", \"line\": 15, \"path\": \"poc/components/apps/buyer-flutter/pubspec.yaml\"}], \"notes\": [\"Declared Dart constraint: ^1.1.0.\", \"No tracked pub lockfile was resolved.\"], \"scope\": \"runtime\", \"versionConstraint\": \"^1.1.0\"}"
+          "value": "{\"completeness\": \"unresolved\", \"ecosystem\": \"pub\", \"evidence\": [{\"detail\": \"Declared dependency\", \"line\": 15, \"path\": \"poc/components/apps/buyer-flutter/pubspec.yaml\"}], \"notes\": [\"Declared Dart constraint: ^1.1.0.\", \"No tracked pub lockfile was resolved.\"], \"scope\": \"runtime\", \"version_constraint\": \"^1.1.0\"}"
         }
       ]
     },
@@ -3852,7 +3852,7 @@
       "properties": [
         {
           "name": "yuruna:declaration",
-          "value": "{\"completeness\": \"declared\", \"ecosystem\": \"python\", \"evidence\": [{\"detail\": \"SBOM collector uses Python 3.11 tomllib and the standard library\", \"line\": 13, \"path\": \"tools/sbom_dependencies.py\"}], \"notes\": [\"No Python package installation is required.\"], \"scope\": \"build\", \"versionConstraint\": \">=3.11\"}"
+          "value": "{\"completeness\": \"declared\", \"ecosystem\": \"python\", \"evidence\": [{\"detail\": \"SBOM collector uses Python 3.11 tomllib and the standard library\", \"line\": 13, \"path\": \"tools/sbom_dependencies.py\"}], \"notes\": [\"No Python package installation is required.\"], \"scope\": \"build\", \"version_constraint\": \">=3.11\"}"
         }
       ]
     },
