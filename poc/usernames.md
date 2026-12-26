@@ -1,6 +1,6 @@
 # AmisAd guest accounts
 
-The guest VMs use the [plan/design/01-overview.md](../plan/design/01-overview.md).
+The guest VMs use the lab topology in [plan/design/01-overview.md](../plan/design/01-overview.md).
 Yuruna supplies `hostname` and `username` to the provisioning steps in the sequence.
 The initial administrator for each VM is `<hostname>-admin`.
 The cluster VM uses `adduser` to create demonstration accounts without sudo access.
@@ -29,7 +29,7 @@ Set-Password -username $username -new_password (Read-Host -MaskInput 'Password')
 | `amisad-edge-b` | Region B | `amisad-edge-b-admin` | Operates as in region A. In `s004.failover`, the policy excludes this region despite its higher capacity. |
 
 Both edges stay in operation during the tests and demonstrations.
-The deployment script renames the temporary snapshot `amisad-core-k8s`.
+The deployment sequence renames the temporary VM `amisad-core-k8s` to `amisad-core`.
 During provisioning, administrators get the test key for SSH and sudo access without a password.
 The first login in `start.guest` uses optical character recognition.
 Subsequent operations use SSH.
@@ -50,7 +50,7 @@ Subsequent operations use SSH.
 | `dana` | Demand analyst | Reads the workbench and publishes the outlook in s009.suppression. |
 | `ingrid` | Auditor | Runs independent certification in audit-svc in s010.certification. |
 
-The deployment script creates all eleven accounts with `adduser --disabled-password`.
+The script `ubuntu.server.24.amisad-core.users.sh` creates all eleven accounts with `adduser --disabled-password`.
 Then `chpasswd` gets the vault passwords in a `sensitive: true` step.
 These accounts have no sudo permissions.
 

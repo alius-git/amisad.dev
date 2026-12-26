@@ -34,8 +34,8 @@ Set-Password -username $username -new_password (Read-Host -MaskInput 'Password')
 | `amisad-edge-a` | **VM de borda da região A** | `amisad-edge-a-admin` | VM de borda sem estado; `slice-runtime` é entregue a cada execução de cenário por SSH a partir da VM do cluster. Permanece em execução durante os cenários e as demonstrações. |
 | `amisad-edge-b` | **VM de borda da região B** | `amisad-edge-b-admin` | Igual, na região B; permanece em execução durante os cenários e as demonstrações desde `s004.failover` (o cenário de soberania precisa de uma região mais espaçosa e não conforme para excluir). |
 
-O snapshot intermediário `amisad-core-k8s` é transitório (consumido pela
-renomeação da camada de implantação). Os administradores recebem sudo sem
+A sequência de implantação renomeia a VM temporária `amisad-core-k8s` para
+`amisad-core`. Os administradores recebem sudo sem
 senha e a chave SSH do executor durante o provisionamento; após o único
 primeiro login de `start.guest` guiado por OCR, tudo é executado por SSH.
 
@@ -57,7 +57,7 @@ primeiro login de `start.guest` guiado por OCR, tudo é executado por SSH.
 | `dana` | Dana, a analista de demanda | Narrativa de s009.suppression: consulta a bancada de demanda, publica a previsão de demanda. |
 | `ingrid` | Ingrid, a auditora de confiança | Narrativa de s010.certification: executa a certificação independente em audit-svc. |
 
-Todos os onze são criados pela cadeia de implantação da VM do cluster
+O script `ubuntu.server.24.amisad-core.users.sh` cria todas as onze contas
 (`adduser --disabled-password`, seguido de um `chpasswd` com valores
 obtidos do cofre em uma etapa `sensitive: true`) e **não** estão no sudoers.
 
