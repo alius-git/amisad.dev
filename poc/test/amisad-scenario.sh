@@ -1,6 +1,6 @@
 #!/bin/bash
 # LICENSEURI https://yuruna.link/license
-# Copyright (c) 2026 by Alisson Sol et al.
+# Copyright (c) 2026-2027 by Alisson Sol et al.
 # GUID: 421b9912-2a9f-4929-8447-e77ebcd3499f
 # Shared service diagnostics, the database query helper, lab endpoint discovery
 # and the slice-runtime start.

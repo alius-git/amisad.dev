@@ -1,5 +1,5 @@
 // LICENSEURI https://yuruna.link/license
-// Copyright (c) 2026 by Alisson Sol et al.
+// Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 42ccf3a2-8375-4d26-a201-7575c34a5d88
 // AmisAd POC buyer-client: the buyer CLI playing Maya. s001.fulfillment:
 // submit (automatic closing as one JSON line) | wait <handle> | run.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # LICENSEURI https://yuruna.link/license
-# Copyright (c) 2026 by Alisson Sol et al.
+# Copyright (c) 2026-2027 by Alisson Sol et al.
 # GUID: 420eaac3-a0d5-4866-a81d-a8f95bd07f88
 """Each namespace deletion in a workload file has a timeout. Each curl command of a
 wait in a guest script has a time limit. Each scenario call that a service must

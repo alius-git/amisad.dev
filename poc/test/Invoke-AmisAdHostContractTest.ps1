@@ -1,8 +1,8 @@
 <#PSScriptInfo
-.VERSION 2026.12.27
+.VERSION 2027.01.01
 .GUID 423b0429-a6bf-4b76-884e-a2931b3a7781
 .AUTHOR Alisson Sol et al.
-.COPYRIGHT (c) 2026 by Alisson Sol et al.
+.Copyright (c) 2026-2027 by Alisson Sol et al.
 .TAGS amisad poc test host contracts
 .LICENSEURI https://yuruna.link/license
 .PROJECTURI https://amisad.com

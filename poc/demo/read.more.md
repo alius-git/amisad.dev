@@ -95,4 +95,4 @@ See [the reset procedure](data-view/read.more.md#reset-demo) for the effects of 
 
 LICENSEURI https://yuruna.link/license
 
-Copyright (c) 2026 by Alisson Sol et al.
+Copyright (c) 2026-2027 by Alisson Sol et al.

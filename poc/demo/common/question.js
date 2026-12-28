@@ -1,5 +1,5 @@
 // LICENSEURI https://yuruna.link/license
-// Copyright (c) 2026 by Alisson Sol et al.
+// Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 42e731cf-7f5a-44a7-8525-0c555d9d6598
 // The numbered question of the demo consoles. A reset deletes saved data, thus
 // Yes counts only when the operator also types CONFIRM.

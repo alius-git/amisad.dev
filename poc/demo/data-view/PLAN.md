@@ -1,7 +1,7 @@
 # poc/demo/data-view -- implementation prompt
 
 <!-- LICENSEURI https://yuruna.link/license -->
-<!-- Copyright (c) 2026 by Alisson Sol et al. -->
+<!-- Copyright (c) 2026-2027 by Alisson Sol et al. -->
 
 > **Status: IMPLEMENTED.** This document was the implementation prompt for
 > `poc/demo/data-view/`; it is kept as the record of the design decisions the
@@ -701,4 +701,4 @@ slice-runtime `/v1/egress` and `/v1/ingress` -> `entries` (egress entries are
 
 LICENSEURI https://yuruna.link/license
 
-Copyright (c) 2026 by Alisson Sol et al.
+Copyright (c) 2026-2027 by Alisson Sol et al.

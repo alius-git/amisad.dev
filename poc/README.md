@@ -28,4 +28,4 @@ The [software inventories](../docs/sbom/README.md) list the dependencies.
 
 LICENSEURI https://yuruna.link/license
 
-Copyright (c) 2026 by Alisson Sol et al.
+Copyright (c) 2026-2027 by Alisson Sol et al.

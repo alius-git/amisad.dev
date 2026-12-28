@@ -1,5 +1,5 @@
 // LICENSEURI https://yuruna.link/license
-// Copyright (c) 2026 by Alisson Sol et al.
+// Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 42d63209-6571-443b-9644-51c65091a57c
 // Both demo consoles run one scenario script, poc/demo/common/scenario-script.js:
 // every page loads it first, neither console keeps a copy, each step runs

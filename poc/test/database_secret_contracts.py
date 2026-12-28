@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # LICENSEURI https://yuruna.link/license
-# Copyright (c) 2026 by Alisson Sol et al.
+# Copyright (c) 2026-2027 by Alisson Sol et al.
 # GUID: 42fa8db5-7c9d-4a74-950a-f95b2fc39e9b
 """The application database role's password: made for each build by the deploy step, set
 through psql standard input, published only as the Kubernetes Secret the

@@ -1,5 +1,5 @@
 -- LICENSEURI https://yuruna.link/license
--- Copyright (c) 2026 by Alisson Sol et al.
+-- Copyright (c) 2026-2027 by Alisson Sol et al.
 -- GUID: 429b8fe4-becd-4fb8-ad24-612236f78980
 -- AmisAd POC database schema (skeleton): one PostgreSQL instance, one schema
 -- per stateful service (plan/design.md section 1; fabric-coordinator is a

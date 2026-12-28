@@ -1,5 +1,5 @@
 // LICENSEURI https://yuruna.link/license
-// Copyright (c) 2026 by Alisson Sol et al.
+// Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 42a5e2c2-183a-4d9b-8831-48f64d177816
 // The AmisAd demo script both consoles run: the persona cast, the acts and
 // scenarios, the notebook of IDs a run captures, and every step with the API

@@ -32,4 +32,4 @@ See [how to read the diagrams](read.more.md) for the symbols and the limits of e
 
 LICENSEURI https://yuruna.link/license
 
-Copyright (c) 2026 by Alisson Sol et al.
+Copyright (c) 2026-2027 by Alisson Sol et al.

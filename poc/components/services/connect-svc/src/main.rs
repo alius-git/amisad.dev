@@ -1,5 +1,5 @@
 // LICENSEURI https://yuruna.link/license
-// Copyright (c) 2026 by Alisson Sol et al.
+// Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 42e569eb-d2e5-487f-9df4-275e978249fa
 // The gateway keeps partner data and grants in memory.
 // A grant gives the connector access to specified operations for one tenant.

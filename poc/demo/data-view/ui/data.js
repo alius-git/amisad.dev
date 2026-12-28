@@ -1,5 +1,5 @@
 // LICENSEURI https://yuruna.link/license
-// Copyright (c) 2026 by Alisson Sol et al.
+// Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 42f04189-c782-4fcf-b8d3-16af726e59ba
 // Data: read-only live state of the three lab VMs while the
 // scenarios run. Full behavior: ../read.more.md#what-the-boxes-can-and-cannot-show

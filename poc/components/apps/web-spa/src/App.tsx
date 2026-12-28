@@ -1,5 +1,5 @@
 // LICENSEURI https://yuruna.link/license
-// Copyright (c) 2026 by Alisson Sol et al.
+// Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 42dec13a-adba-4dc1-98f4-9681eac22a10
 // Each of the 7 workspaces has a route before its application is available.
 

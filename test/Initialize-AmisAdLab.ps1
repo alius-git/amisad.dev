@@ -1,8 +1,8 @@
 <#PSScriptInfo
-.VERSION 2026.12.27
+.VERSION 2027.01.01
 .GUID 42fa58fd-5d9d-4319-8816-8b5fe971bdbe
 .AUTHOR Alisson Sol et al.
-.COPYRIGHT (c) 2026 by Alisson Sol et al.
+.Copyright (c) 2026-2027 by Alisson Sol et al.
 .TAGS amisad poc lab build warmup
 .LICENSEURI https://yuruna.link/license
 .PROJECTURI https://amisad.com

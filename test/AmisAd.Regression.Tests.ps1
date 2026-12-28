@@ -1,8 +1,8 @@
 <#PSScriptInfo
-.VERSION 2026.12.27
+.VERSION 2027.01.01
 .GUID 42f1c95a-01eb-4f37-88ea-de8b8892d23d
 .AUTHOR Alisson Sol et al.
-.COPYRIGHT (c) 2026 by Alisson Sol et al.
+.Copyright (c) 2026-2027 by Alisson Sol et al.
 .TAGS amisad regression host demo
 .LICENSEURI https://yuruna.link/license
 .PROJECTURI https://amisad.com

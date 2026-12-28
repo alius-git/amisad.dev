@@ -1,5 +1,5 @@
 // LICENSEURI https://yuruna.link/license
-// Copyright (c) 2026 by Alisson Sol et al.
+// Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 42b99bce-3cb7-4303-b6d5-2d5e0ad5c7b8
 // The Android app and the buyer CLI use the same API.
 // For the automated tests, Yuruna uses the CLI.

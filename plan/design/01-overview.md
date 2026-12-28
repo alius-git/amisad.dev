@@ -89,6 +89,6 @@ Services are available on NodePorts 30080-30089 (there is no ingress in the POC)
 
 LICENSEURI https://yuruna.link/license
 
-Copyright (c) 2026 by Alisson Sol et al.
+Copyright (c) 2026-2027 by Alisson Sol et al.
 
 [Design](../design.md) | [Design overview](README.md)

@@ -1,6 +1,6 @@
 #!/bin/bash
 # LICENSEURI https://yuruna.link/license
-# Copyright (c) 2026 by Alisson Sol et al.
+# Copyright (c) 2026-2027 by Alisson Sol et al.
 # GUID: 42db66aa-6b1c-435d-8b6d-fc5c268ef75d
 # See https://yuruna.link/42010605-00cf
 # --- REGION: Initialize environment

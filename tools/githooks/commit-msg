@@ -1,6 +1,6 @@
 #!/bin/sh
 # LICENSEURI https://yuruna.link/license
-# Copyright (c) 2019-2026 by Alisson Sol et al.
+# Copyright (c) 2019-2027 by Alisson Sol et al.
 # GUID: 42413e64-0b2b-4ea2-92cd-8363251783de
 #
 # Refuse a commit message that contains a credit for a tool. AGENTS.md gives the rule.

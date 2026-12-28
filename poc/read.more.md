@@ -327,4 +327,4 @@ The access log shows only read operations without access to personal data.
 
 LICENSEURI https://yuruna.link/license
 
-Copyright (c) 2026 by Alisson Sol et al.
+Copyright (c) 2026-2027 by Alisson Sol et al.

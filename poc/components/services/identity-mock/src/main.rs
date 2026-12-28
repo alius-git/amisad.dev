@@ -1,5 +1,5 @@
 // LICENSEURI https://yuruna.link/license
-// Copyright (c) 2026 by Alisson Sol et al.
+// Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 425cd6b9-50de-4648-8642-6f6a2d469a81
 // AmisAd POC identity-mock: mock token issuer standing in for
 // Identity & Verification. Issues opaque tokens per actor and verifies them.

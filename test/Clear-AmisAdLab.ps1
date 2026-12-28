@@ -1,8 +1,8 @@
 <#PSScriptInfo
-.VERSION 2026.12.27
+.VERSION 2027.01.01
 .GUID 42daade2-e753-4aa3-a38e-967850d79682
 .AUTHOR Alisson Sol et al.
-.COPYRIGHT (c) 2026 by Alisson Sol et al.
+.Copyright (c) 2026-2027 by Alisson Sol et al.
 .TAGS amisad poc lab cleanup
 .LICENSEURI https://yuruna.link/license
 .PROJECTURI https://amisad.com

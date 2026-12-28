@@ -1,5 +1,5 @@
 // LICENSEURI https://yuruna.link/license
-// Copyright (c) 2026 by Alisson Sol et al.
+// Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 4211db43-989f-4894-8fb0-e7e120b5c2b5
 // On the edge VM, slice-runtime creates a match environment for each correct
 // POST to /v1/environments. It sends each event to the attestation log

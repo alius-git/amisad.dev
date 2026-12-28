@@ -1,8 +1,8 @@
 <#PSScriptInfo
-.VERSION 2026.12.27
+.VERSION 2027.01.01
 .GUID 42e962ea-ac03-454b-a154-0916ff193eb4
 .AUTHOR Alisson Sol et al.
-.COPYRIGHT (c) 2026 by Alisson Sol et al.
+.Copyright (c) 2026-2027 by Alisson Sol et al.
 .TAGS amisad lab process host
 .LICENSEURI https://yuruna.link/license
 .PROJECTURI https://amisad.com

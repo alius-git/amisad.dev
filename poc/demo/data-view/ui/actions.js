@@ -1,5 +1,5 @@
 // LICENSEURI https://yuruna.link/license
-// Copyright (c) 2026 by Alisson Sol et al.
+// Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 421aab6b-aee1-4a52-b634-6bdff2f1fe45
 // The Actions window: draws the swimlane diagram, runs the selected step
 // against the live lab, and appends every outcome to the server journal so the

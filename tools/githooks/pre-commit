@@ -1,6 +1,6 @@
 #!/bin/sh
 # LICENSEURI https://yuruna.link/license
-# Copyright (c) 2019-2026 by Alisson Sol et al.
+# Copyright (c) 2019-2027 by Alisson Sol et al.
 # GUID: 4274110c-9b3c-43d7-9e4e-457c7c2c9c2e
 repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 1
 framework=${YURUNA_FRAMEWORK_ROOT:-$repo_root/../yuruna}

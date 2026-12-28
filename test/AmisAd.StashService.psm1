@@ -1,8 +1,8 @@
 <#PSScriptInfo
-.VERSION 2026.12.27
+.VERSION 2027.01.01
 .GUID 42c943f7-5e9b-4ffc-b5f2-bdac82550e11
 .AUTHOR Alisson Sol et al.
-.COPYRIGHT (c) 2026 by Alisson Sol et al.
+.Copyright (c) 2026-2027 by Alisson Sol et al.
 .TAGS amisad poc lab stash discovery
 .LICENSEURI https://yuruna.link/license
 .PROJECTURI https://amisad.com

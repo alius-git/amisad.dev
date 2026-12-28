@@ -1,5 +1,5 @@
 # LICENSEURI https://yuruna.link/license
-# Copyright (c) 2026 by Alisson Sol et al.
+# Copyright (c) 2026-2027 by Alisson Sol et al.
 # GUID: 42d63344-006d-4448-b401-3e9ffcf6f652
 # Build from the poc/ workspace root (the Rust workspace lives there):
 #   docker build -f components/services/resource-svc/Dockerfile -t amisad/resource-svc .
