@@ -2,7 +2,7 @@
   "schema": "yuruna.sbom-inventory/v1",
   "generator": "tools/Sync-Sbom.py",
   "name": "amisad.dev",
-  "source_inputs_sha256": "aba9d94439e8368c5b5b1ed916b94a8b970d066ebc28c698ee0136a240571310",
+  "source_inputs_sha256": "dc5c88a572f42e43de17b3f3390a6af37784dae3f306c5bf7f4e0102c4e6d33e",
   "source_files": {
     ".gitattributes": "343f5b71ac1659a3bf05ecd9d43443b4cecf28d2fa4de05bf4e985fcce2bee92",
     ".gitignore": "06fed03f8ea5580fe49ec391fa6ef43935090193a347207acd856816b2d2c1e1",
@@ -16,7 +16,7 @@
     "docs/pt-BR/index.md": "ed27e0285d3632c219c701e1db1c7e0c0658c72ea10f60086fcdf8535907f092",
     "docs/pt-BR/poc/test.md": "4197c8002eb0bf9bb36103431459d5b9f29d302d19c1721e4e9ef6c16d61d9ad",
     "docs/pt-BR/poc/usernames.md": "0be997f27e4888ee086a255a06ffcda1ef3a2c2485deefde2066e76e4cd5a4fd",
-    "globalization/manifests/doc-translations.json": "aeae39f44f9ce5d077d1a55435b36020ff4a57ae0b3946378323ecc5d79291fe",
+    "globalization/manifests/doc-translations.json": "ea5fc664c0ade8dccd192734f9acbd1ce45308ca72f4e537a6db881bae99e2cd",
     "plan/applications.md": "f9fe1af80ffbaeeee6d49784f41ec1ddca30647cad1bca1534948c79e80a5943",
     "plan/design.md": "d418f69f7ba35ee6e47d68e78a4b8d59af73f9c9d6dd9dd021f09b7724d6e939",
     "plan/design/01-overview.md": "372a46b0c795e5b64090ceb1711b0a25406e2fcf863d438a77b757c269ee34dc",

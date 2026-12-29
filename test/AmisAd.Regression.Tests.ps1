@@ -302,6 +302,33 @@ console.log(JSON.stringify({ temp: short.TMPDIR, data: short.XDG_DATA_HOME, made
         $result.kept | Should -BeTrue
     }
 
+    It 'gives exit code <Code> from the translation check after a change of <Change>' -ForEach @(
+        @{ Change = 'the first copyright years'; From = '(c) 2001 by'; To = '(c) 2001-2002 by'; Code = 0 }
+        @{ Change = 'the copyright owner'; From = 'by the owner'; To = 'by a new owner'; Code = 1 }
+        @{ Change = 'the years in a sentence'; From = 'from 2001 to 2002'; To = 'from 2001 to 2003'; Code = 1 }
+    ) {
+        if (-not $script:contract_python) {
+            Set-ItResult -Skipped -Because 'A runnable Python 3 interpreter is required.'
+            return
+        }
+        # The check compares the copyright lines of the two files. Thus, each change is in the two files.
+        $root = Join-Path $TestDrive "translation-$($change -replace '\W', '-')"
+        $files = 'poc/test.md', 'docs/pt-BR/poc/test.md' | ForEach-Object { Join-Path $root $_ }
+        $body = "# Test`n`nThe record is from 2001 to 2002.`n`nCopyright (c) 2001 by the owner.`n"
+        foreach ($file in $files) {
+            $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $file))
+            [IO.File]::WriteAllText($file, $body)
+        }
+        $check = @('-B', (Join-Path $script:repo_root 'tools/Test-DocTranslation.py'), '--root', $root, '--source', 'poc/test.md')
+        $output = & $script:contract_python @check --record-machine 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
+
+        foreach ($file in $files) { [IO.File]::WriteAllText($file, $body.Replace($from, $to)) }
+        $output = & $script:contract_python @check 2>&1
+        $LASTEXITCODE | Should -Be $code -Because ($output -join "`n")
+        if ($code) { $output -join "`n" | Should -BeExactly 'poc/test.md: recorded source is stale' }
+    }
+
     It 'passes the host helper contracts' {
         $output = & (Get-Process -Id $PID).Path -NoProfile -NonInteractive -File (Join-Path $script:repo_root 'poc/test/Invoke-AmisAdHostContractTest.ps1') 2>&1
         $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")

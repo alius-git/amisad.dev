@@ -31,6 +31,9 @@ def document_hash(raw):
     text = re.sub(r"(?m)^(Last review: )" + version + r"$", r"\1<version>", text)
     text = re.sub(r"(alissonsol/yuruna/)refs/tags/" + version,
                   r"\1refs/tags/<version>", text)
+    # The hash ignores the years only in a copyright line. The owner stays in the hash.
+    # Test.LocalizationExchange.psm1 in yuruna has a copy of this rule.
+    text = re.sub(r"(?m)^(Copyright \(c\) )\d{4}(?:-\d{4})?(?= )", r"\1<years>", text)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
