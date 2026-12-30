@@ -7,18 +7,22 @@
 # --- REGION: Initialize environment
 set -euo pipefail
 
-export DEBIAN_FRONTEND=noninteractive
-sudo apt-get update -y
-sudo apt-get install -y git curl build-essential pkg-config python3
-
-# fetch-and-execute.sh sources the framework retry lib and exports its
-# wrappers, so they are already in scope on the normal path; sourcing here
-# keeps a direct `bash <this script>` run working too. When neither provides
-# the lib, every install below runs exactly once, unwrapped.
-if ! declare -F _yuruna_retry >/dev/null 2>&1 && [ -r /usr/local/lib/yuruna/yuruna-retry.sh ]; then
+# --- REGION: Load retry helpers
+# See https://yuruna.link/4220a755-0003
+# fetch-and-execute.sh exports these functions. A direct run loads them from the
+# library of the guest. Without that library, each command runs one time.
+if ! declare -F apt_retry >/dev/null 2>&1 && [ -r /usr/local/lib/yuruna/yuruna-retry.sh ]; then
     # shellcheck disable=SC1091
     . /usr/local/lib/yuruna/yuruna-retry.sh
 fi
+if ! declare -F apt_retry >/dev/null 2>&1; then
+    apt_retry() { "$@"; }
+fi
+
+# --- REGION: Package dependencies
+export DEBIAN_FRONTEND=noninteractive
+apt_retry sudo apt-get update -y
+apt_retry sudo apt-get install -y git curl build-essential pkg-config python3
 
 # --- REGION: amisad_retry
 # Run $@ through the retry ladder when the lib is present, plain otherwise.

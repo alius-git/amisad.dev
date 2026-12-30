@@ -106,7 +106,8 @@ case "$*" in
         [ -f pulled ] || exit 1
         echo "registry@${DOWNLOAD}"
         ;;
-    pull*) touch pulled ;;
+    "pull registry@sha256:"*) touch pulled ;;
+    "tag registry@sha256:"*" registry:3.1.5") [ -f pulled ] ;;
     create*) echo candidate ;;
     "start candidate") [ -z "${FAIL_START:-}" ] ;;
     "start original") [ "${EXISTS:-1}" = 1 ] ;;
@@ -177,7 +178,8 @@ echo "${HTTP_CODE:-200}"
     def test_registry_install_and_restart(self):
         result, actions = self.run_registry(EXISTS='0')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('docker pull registry:3.1.5', actions)
+        self.assertIn(f'docker pull registry@{REGISTRY_DIGEST}', actions)
+        self.assertIn(f'docker tag registry@{REGISTRY_DIGEST} registry:3.1.5', actions)
         create, = [a for a in actions if a.startswith('docker create ')]
         self.assertIn('-p 127.0.0.1:5000:5000', create)
         self.assertIn('-v /var/lib/registry registry:3.1.5', create)
@@ -196,7 +198,7 @@ echo "${HTTP_CODE:-200}"
                 result, actions = self.run_registry(VOLUME=volume, CURRENT=digest, BIND=binding, DELAY='1')
                 self.assertEqual(result.returncode, 0, result.stderr)
                 create, = [a for a in actions if a.startswith('docker create ')]
-                self.assertLess(actions.index('docker pull registry:3.1.5'), actions.index(create))
+                self.assertLess(actions.index(f'docker pull registry@{REGISTRY_DIGEST}'), actions.index(create))
                 self.assertIn('-p 127.0.0.1:5000:5000', create)
                 self.assertIn(f'-v {volume}:/var/lib/registry registry:3.1.5', create)
                 self.assertLess(actions.index('docker rename original registry-previous'), actions.index('docker stop original'))

@@ -14,6 +14,18 @@ if [ -z "$REAL_HOME" ]; then
 fi
 . "$REAL_HOME/.cargo/env"
 
+# --- REGION: Load retry helpers
+# See https://yuruna.link/4220a755-0003
+# fetch-and-execute.sh exports these functions. A direct run loads them from the
+# library of the guest. Without that library, each command runs one time.
+if ! declare -F apt_retry >/dev/null 2>&1 && [ -r /usr/local/lib/yuruna/yuruna-retry.sh ]; then
+    # shellcheck disable=SC1091
+    . /usr/local/lib/yuruna/yuruna-retry.sh
+fi
+if ! declare -F apt_retry >/dev/null 2>&1; then
+    apt_retry() { "$@"; }
+fi
+
 echo "== obtain project tree (lab: host-served tarball of amisad.dev HEAD) =="
 if [ -r /etc/yuruna/host.env ]; then
     # shellcheck disable=SC1091
@@ -149,10 +161,13 @@ echo "== build (bazel gate; cargo fallback ONLY on registry TLS trust) =="
 # fall back to cargo. Any other bazel failure (bad MODULE.bazel, lock out of
 # sync, MSRV) must fail loudly - the crate_universe wiring is part of what
 # this gate verifies.
+apt_retry sudo apt-get install -y ca-certificates-java >/dev/null || {
+    echo "The script cannot install ca-certificates-java. Bazel uses the certificate store that this package makes." >&2
+    exit 5
+}
 BAZEL_LOG=/tmp/bazel-gate.log
 : > "$BAZEL_LOG"
-if sudo apt-get install -y ca-certificates-java >/dev/null 2>&1 && \
-   bazel --host_jvm_args=-Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts build //... >"$BAZEL_LOG" 2>&1; then
+if bazel --host_jvm_args=-Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts build //... >"$BAZEL_LOG" 2>&1; then
     echo "bazel gate: PASS"
 elif grep -qE 'PKIX|trustAnchors|SSLHandshake' "$BAZEL_LOG"; then
     echo "WARNING: bazel gate skipped (registry TLS trust); using cargo build"

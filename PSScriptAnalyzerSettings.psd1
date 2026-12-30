@@ -15,13 +15,11 @@
 #>
 
 @{
-    # The framework repo's rule set, not a relaxed one: this repository's
-    # PowerShell runs on the same machines. It is copied because a settings
-    # file cannot include another across repositories. Every severity is
-    # reported, and tools/Analyzer.SilentCatch.psm1 is a byte-identical copy of
-    # the framework's rule for catch blocks that discard the error. The
-    # analyzer resolves CustomRulePath against the current location, so run it
-    # from the repository root: Invoke-ScriptAnalyzer -Path . -Recurse.
+    # Use the framework rules for the analyzer. Keep the metadata for this repository.
+    # See https://yuruna.link/4255e584-0003
+    # tools/Analyzer.SilentCatch.psm1 is a copy of the framework rule for catch
+    # blocks that discard the error. The analyzer uses the current directory to
+    # resolve CustomRulePath. Run the analyzer from the repository root.
 
     IncludeDefaultRules = $true
     CustomRulePath = @('tools/Analyzer.SilentCatch.psm1')

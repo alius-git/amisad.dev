@@ -35,6 +35,9 @@ BEGIN = '# --- REGION: amisad_sha256'
 END = '# End download verification'
 PINNED_BEGIN = '# --- REGION: amisad_verify_pinned'
 PINNED_END = '# End pinned download verification'
+RETRY_BEGIN = '# --- REGION: Load retry helpers'
+RETRY_END = '    apt_retry() { "$@"; }\nfi\n'
+RETRY_LIBRARY = '/usr/local/lib/yuruna/yuruna-retry.sh'
 
 
 def text_of(path):
@@ -52,6 +55,13 @@ def pinned_block(path):
     text = text_of(path)
     start = text.index(PINNED_BEGIN)
     stop = text.index(PINNED_END, start) + len(PINNED_END)
+    return text[start:stop]
+
+
+def retry_block(path):
+    text = text_of(path)
+    start = text.index(RETRY_BEGIN)
+    stop = text.index(RETRY_END, start) + len(RETRY_END)
     return text[start:stop]
 
 
@@ -418,6 +428,53 @@ class PinnedUpstreamDownloads(Contract):
         out, calls = self.select_toolchain('1.96.1', install_exit=23)
         self.assertIn('rc=23', out)
         self.assertEqual(calls, ['toolchain install 1.99.1 --profile minimal'])
+
+
+class PackageCommandsRetry(Contract):
+    """A temporary failure of a package mirror must not stop a build or a deployment."""
+
+    def test_each_package_command_uses_the_retry_function(self):
+        found = 0
+        for script in sorted(GUEST.glob('*.sh')):
+            for line in text_of(script).splitlines():
+                if 'apt-get ' in line and not line.lstrip().startswith('#'):
+                    found += 1
+                    self.contains('apt_retry sudo apt-get ', line, f'{script.name} runs a package command without a retry: {line.strip()}')
+        self.assertEqual(found, 6)
+
+    def test_each_script_has_the_same_loader_before_its_first_package_command(self):
+        for script in (TOOLS, COMPILE, DB, DEPLOY):
+            text = text_of(script)
+            self.assertEqual(retry_block(script), retry_block(TOOLS), script.name)
+            self.assertLess(text.index(RETRY_BEGIN), text.index('apt_retry sudo apt-get '), script.name)
+
+    def run_loader(self, library=None, before=''):
+        with tempfile.TemporaryDirectory() as directory:
+            if library is not None:
+                Path(directory, 'library.sh').write_text(library, encoding='utf-8')
+            script = before + retry_block(TOOLS).replace(RETRY_LIBRARY, 'library.sh') + 'apt_retry printf "ran %s\\n" once\n'
+            return run_bash(script, directory).stdout
+
+    def test_a_direct_run_without_the_library_runs_the_command_one_time(self):
+        self.assertEqual(self.run_loader(), 'ran once\n')
+
+    def test_a_direct_run_loads_the_library_of_the_guest(self):
+        self.assertEqual(self.run_loader(library='apt_retry() { echo library; }\n'), 'library\n')
+
+    def test_an_exported_function_is_not_replaced(self):
+        self.assertEqual(self.run_loader(library='apt_retry() { echo library; }\n', before='apt_retry() { echo exported; }\n'), 'exported\n')
+
+    def test_a_package_failure_is_not_reported_as_a_bazel_failure(self):
+        text = text_of(COMPILE)
+        start = text.index('apt_retry sudo apt-get install -y ca-certificates-java')
+        gate = text[start:text.index('echo "== test + release build', start)]
+        with tempfile.TemporaryDirectory() as directory:
+            script = ('set -euo pipefail\napt_retry() { return 100; }\nbazel() { echo "bazel ran"; }\n'
+                      + gate.replace('/tmp/bazel-gate.log', 'bazel-gate.log'))
+            result = run_bash(script, directory)
+        self.assertEqual(result.returncode, 5)
+        self.contains('ca-certificates-java', result.stderr, 'the message does not name the package')
+        self.lacks('bazel gate FAILED', result.stderr, 'the message blames Bazel for a package failure')
 
 
 class ScriptsVerifyBeforeUse(Contract):

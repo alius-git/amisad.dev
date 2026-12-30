@@ -13,9 +13,21 @@ if [ -z "$REAL_HOME" ]; then
     exit 1
 fi
 
+# --- REGION: Load retry helpers
+# See https://yuruna.link/4220a755-0003
+# fetch-and-execute.sh exports these functions. A direct run loads them from the
+# library of the guest. Without that library, each command runs one time.
+if ! declare -F apt_retry >/dev/null 2>&1 && [ -r /usr/local/lib/yuruna/yuruna-retry.sh ]; then
+    # shellcheck disable=SC1091
+    . /usr/local/lib/yuruna/yuruna-retry.sh
+fi
+if ! declare -F apt_retry >/dev/null 2>&1; then
+    apt_retry() { "$@"; }
+fi
+
 echo "== runtime deps (python3 for the scenario asserts; curl for the stash) =="
 export DEBIAN_FRONTEND=noninteractive
-sudo apt-get install -y python3 curl >/dev/null
+apt_retry sudo apt-get install -y python3 curl >/dev/null
 
 echo "== obtain project tree (helm charts + deploy layout; NOT the binaries) =="
 if [ -r /etc/yuruna/host.env ]; then

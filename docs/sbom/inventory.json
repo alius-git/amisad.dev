@@ -2,14 +2,14 @@
   "schema": "yuruna.sbom-inventory/v1",
   "generator": "tools/Sync-Sbom.py",
   "name": "amisad.dev",
-  "source_inputs_sha256": "eb1dbf3eaa962afe99059e80e0f1b95ec74da070556bea9315340e749875e43c",
+  "source_inputs_sha256": "306c4cd8fd8edcd24029dbc500bd0b59faf97d646a3b72d422b42582267aaf8e",
   "source_files": {
     ".gitattributes": "343f5b71ac1659a3bf05ecd9d43443b4cecf28d2fa4de05bf4e985fcce2bee92",
     ".gitignore": "06fed03f8ea5580fe49ec391fa6ef43935090193a347207acd856816b2d2c1e1",
     "AGENTS.md": "c200e7fd8e2c5738a2cbe63202759a3ee14f6d6872788b86c0ca72453adc2b61",
     "CLAUDE.md": "550d6a0fafe427f8622c8aaffe12aa7b9243c3a8d33ae0a7a1f53d53408118fc",
     "LICENSE.md": "2ced2f0853c5827f0de74a0a887195b399d7b5b8a55bc819b0619e8e0fc06a23",
-    "PSScriptAnalyzerSettings.psd1": "d3abfe3c6c5136182f80f4e85d24f798c42c0b7e87a1cdaa3977497b318f6413",
+    "PSScriptAnalyzerSettings.psd1": "5ee519d18e3880c0b5bf4eadad156e72d7263b7b5aeac181f1a2312998a27482",
     "README.md": "7af55d2dfb00f4d0f655a9df4486e6034f387fafece7f7c8b431221a55ea13f4",
     "VERSION": "20e7b95fb5ff4f7079afcedeb2c9a2240c379fe0b3cfb789e3e497349b7fe1b9",
     "docs/CHANGELOG.md": "4737992a7a03138bedc995d67bb04d6d3fe57b11334222bbd2fb26590a37f36e",
@@ -210,19 +210,19 @@
     "poc/test/deep_find_contracts.cjs": "2113fadcc68e6feae21cf3d694d854de2f16f7bca7f6279a761027626ff80448",
     "poc/test/demo_polling_contracts.cjs": "71d93eea198f31db740828cac340f9492084155fe01f56b9e292f9d96955b1ea",
     "poc/test/demo_script_contracts.cjs": "eaf3c6cd6791daf5d4d6d846b1d097d081e0b6fa32c0d5c5d8196fd752a1c85a",
-    "poc/test/download_contracts.py": "31ce170ace8722eb9207ef1a7ee7c3b74e48276794efb1baa4b53074c2d66a22",
+    "poc/test/download_contracts.py": "1776cad664e5eddc3d98908344a61d804e0bf45a48d35ba90e00be86e4bcc87b",
     "poc/test/fixtures/http_lifecycle.rs": "c2276a9380e53a8ac9b2d19bbcd63df483b38366f4265b659a1227060c918a23",
     "poc/test/http_shutdown_contracts.py": "91117cf8417e2e35f5bee80694b4989e9fb3669bcab98565e50c868f4944825b",
-    "poc/test/image_import_contracts.py": "cfe83ae2fc82d98e3ef1013f282c78d606a31af4e8bd048e8b540f2dc650d369",
+    "poc/test/image_import_contracts.py": "f68d1c2f36dc1e4c893206ff61f82a6f4809f4e5a8e736d1a21f4ce9ac888300",
     "poc/test/low_browser_contracts.cjs": "5ae0b954cf96e80dd2b115621fda2dc7c33f35e14f2860b9fa590d333d2d8975",
     "poc/test/nats_installer_contracts.py": "9391e38949d1f67b553a7fb6d6056af41f4d9033b8f822d2a1f11dc48e10dcfd",
     "poc/test/service_contracts.py": "76eab5e0b2f18df3d410c6a22849726786ff5e1a0a5faede376bfa92e2fc21af",
     "poc/test/slice_runtime_http_contracts.py": "0adf768fea792e732fc0c3b5b02f6d78181183ff8b90ac1a8e4ad1175da176a0",
     "poc/test/slice_runtime_stop_contracts.py": "956857006e294c071f7736058c8ca88bbb695405c794889c8bc0b7b515810135",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh": "282c6588cedb55af5d51014f945d6e6bbdb62bd6a6fe6d7169cfe53862715096",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh": "e33273363073c0ebe5fcdcf2cc40581a35bdc32690ee56e0d6707099b3fcc667",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.db.sh": "f5acdb5633694a625993f11d5694ca146e1da50752dc97cbe49b211c0e4bb556",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh": "6080e58a3a3ae95dd4ff9602ec4b298fc632b250bc72562ff05d0a234801ea68",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh": "35d78c12fe50d50329039d7d8e493681cacb63516f868c8ad8c953df135f2952",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh": "b0d310e589bb4b6a16addcc9ef59be7595d34ca18157e95a0380121b73ae4d24",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.db.sh": "b0e3f1e2465fc962df0607f5ae884fd3f7d169b70defe327932bd24efbb00850",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh": "d841f8862fa16bbd95654cc0824dc50dce0c7e6acbc3968153be02afa268cabb",
     "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.nats.sh": "1210252e9a00489d4a851501c62259fab0b5a91813a80b26bbe8e3d90f99f9cb",
     "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.ready.sh": "9e00a6328dc534a48216e0d79e7c5ca2e4320479980e5354bf5281467f0ab925",
     "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s001.fulfillment.sh": "846fbc33c3af0ffe84bf9e883ccb03d1bc695da70952491e31be8ba2b2d5dde8",
@@ -237,7 +237,7 @@
     "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s010.certification.sh": "48380827aa6198b7b4e300963361bff2e9f53c13d427f4cefbd4e7862313d664",
     "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.users.sh": "0829770c037b5db6d2a28f8a6c69361a0f54d3a047c92bdfe5569ceec30ae12e",
     "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-edge.setup.sh": "2c02a818f36f4edb217aeef582b59d7d22c4234da4aa4e8c101ebc79536d19ca",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.workload.k8s.amisad.sh": "759e3fde9a77d577620b02c63f99b2435d0769a7ab9363baf6b975b330a00243",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.workload.k8s.amisad.sh": "f42a77c6bde2629fc1de047af0231e9c520554781084df99e910d9e64621b0c1",
     "poc/test/workload.guest.ubuntu.server.24.amisad-build.baseline.yml": "960e5b63e733c644578955b204abfab85731ccaac870822a002a23ed8f890185",
     "poc/test/workload.guest.ubuntu.server.24.amisad-build.compile.yml": "0840241c7fcbb7d86e8f3a0258962a600d25ed5a27c92dd8480d86b13d1dfc15",
     "poc/test/workload.guest.ubuntu.server.24.amisad-core.deploy.yml": "6e426d8b1dec27ab32886db71b7a56884f7d071d288d735e428614e8f2c86518",
@@ -291,7 +291,7 @@
     "test/AmisAd.Regression.Tests.ps1": "84dde2214fa676eebffda9ac20002528d0af7839b1676c1c69a9460f7dc2c7a1",
     "test/AmisAd.StashService.psm1": "d58ebb735d436dda42d89d6824f43dbce68efd2aaa2931030555f4020910e3a4",
     "test/Clear-AmisAdLab.ps1": "884f473a184b68df0d8a4faf79328172670ad69504cfd0aa937164c79bddc2a6",
-    "test/Import-AmisAdHostHelper.ps1": "1b43c1851669f59265bebee9da81b26359e65b9806912fe10ce470c36b6b2864",
+    "test/Import-AmisAdHostHelper.ps1": "4871ff6bd5e29a7f654c0fe97aa7eefe954307a2ed17c32da9ba20b52b06b032",
     "test/Initialize-AmisAdLab.ps1": "daab08a57f4272fa4170386960a74113b9134f5fb1f9d3283be12b87c2030185",
     "test/amisad.end-to-end.yml": "d30e209abb540f8c4060e57ca53a2fd70fdb466afda80091dbc564dbc54d212d",
     "test/host-storage.requirements.json": "7fedaaec74f32f46dbb5ce635a46eb402d2830faac7579f1cdd78ed1c0537f36",
@@ -5798,7 +5798,7 @@
         "evidence": [
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
-            "line": 12,
+            "line": 25,
             "detail": "target=ubuntu-server-24; action=apt-get install; requested=build-essential; conditional provisioning input; installed version and transitive dependencies unresolved"
           }
         ],
@@ -5818,7 +5818,7 @@
         "evidence": [
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh",
-            "line": 154,
+            "line": 164,
             "detail": "target=ubuntu-server-24; action=apt-get install; requested=ca-certificates-java; conditional provisioning input; installed version and transitive dependencies unresolved"
           }
         ],
@@ -5838,12 +5838,12 @@
         "evidence": [
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
-            "line": 12,
+            "line": 25,
             "detail": "target=ubuntu-server-24; action=apt-get install; requested=curl; conditional provisioning input; installed version and transitive dependencies unresolved"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh",
-            "line": 18,
+            "line": 30,
             "detail": "target=ubuntu-server-24; action=apt-get install; requested=curl; conditional provisioning input; installed version and transitive dependencies unresolved"
           }
         ],
@@ -5863,7 +5863,7 @@
         "evidence": [
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
-            "line": 12,
+            "line": 25,
             "detail": "target=ubuntu-server-24; action=apt-get install; requested=git; conditional provisioning input; installed version and transitive dependencies unresolved"
           }
         ],
@@ -5883,7 +5883,7 @@
         "evidence": [
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
-            "line": 12,
+            "line": 25,
             "detail": "target=ubuntu-server-24; action=apt-get install; requested=pkg-config; conditional provisioning input; installed version and transitive dependencies unresolved"
           }
         ],
@@ -5903,7 +5903,7 @@
         "evidence": [
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.db.sh",
-            "line": 125,
+            "line": 137,
             "detail": "target=ubuntu-server-24; action=apt-get install; requested=postgresql; conditional provisioning input; installed version and transitive dependencies unresolved"
           }
         ],
@@ -5923,12 +5923,12 @@
         "evidence": [
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
-            "line": 12,
+            "line": 25,
             "detail": "target=ubuntu-server-24; action=apt-get install; requested=python3; conditional provisioning input; installed version and transitive dependencies unresolved"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh",
-            "line": 18,
+            "line": 30,
             "detail": "target=ubuntu-server-24; action=apt-get install; requested=python3; conditional provisioning input; installed version and transitive dependencies unresolved"
           }
         ],
@@ -5948,12 +5948,12 @@
         "evidence": [
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
-            "line": 124,
+            "line": 128,
             "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/bazelbuild/bazelisk/releases/download/v1.30.0/bazelisk-linux-amd64; installed payload dependencies unresolved"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
-            "line": 124,
+            "line": 128,
             "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/bazelbuild/bazelisk/releases/download/v1.30.0/bazelisk-linux-arm64; installed payload dependencies unresolved"
           }
         ],
@@ -6010,12 +6010,12 @@
         "evidence": [
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
-            "line": 78,
+            "line": 82,
             "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://static.rust-lang.org/rustup/archive/1.29.3/aarch64-unknown-linux-gnu/rustup-init; installed payload dependencies unresolved"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
-            "line": 78,
+            "line": 82,
             "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-unknown-linux-gnu/rustup-init; installed payload dependencies unresolved"
           }
         ],
@@ -6317,22 +6317,26 @@
         "evidence": [
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.workload.k8s.amisad.sh",
-            "line": 117,
+            "line": 120,
             "detail": "target=ubuntu-server-24; action=container create; reference=registry:3.1.5); tags may move; transitive image contents unresolved"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.workload.k8s.amisad.sh",
-            "line": 111,
-            "detail": "target=ubuntu-server-24; action=container pull; reference=registry:3.1.5; tags may move; transitive image contents unresolved"
+            "line": 113,
+            "detail": "target=ubuntu-server-24; action=container pull; reference=registry@sha256:4462e9291b968e7103f505f94c7613450e6939a5e74809470b3984353f116e8e; tags may move; transitive image contents unresolved"
           }
         ],
-        "hashes": [],
+        "hashes": [
+          {
+            "alg": "SHA-256",
+            "content": "4462e9291b968e7103f505f94c7613450e6939a5e74809470b3984353f116e8e"
+          }
+        ],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
           "Conditional source declaration; installed state and transitive dependencies are not resolved."
-        ],
-        "version_constraint": "3.1.5"
+        ]
       },
       {
         "name": "rust",
@@ -6414,12 +6418,12 @@
         "evidence": [
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
-            "line": 105,
+            "line": 109,
             "detail": "target=ubuntu-server-24; action=rustup toolchain install; requested=1.99.1; release channel may be floating"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
-            "line": 87,
+            "line": 91,
             "detail": "target=ubuntu-server-24; action=rustup-init --default-toolchain; compiler/toolchain declaration"
           }
         ],
@@ -6436,37 +6440,37 @@
   "coverage": [
     {
       "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
-      "line": 78,
+      "line": 82,
       "detail": "installer/action requires source or artifact resolution: curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout 15 --max-time 600 -o \"$work/rustup-init\"  \"https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/${target}/rustup-init\" || rc=$?",
       "status": "unresolved"
     },
     {
       "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
-      "line": 81,
+      "line": 85,
       "detail": "installer/action requires source or artifact resolution: amisad_verify_pinned \"$work/rustup-init\" \"$sha\" \"rustup-init ${RUSTUP_VERSION} (${target})\" || rc=1",
       "status": "unresolved"
     },
     {
       "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
-      "line": 84,
+      "line": 88,
       "detail": "installer/action requires source or artifact resolution: chmod 0755 \"$work/rustup-init\"",
       "status": "unresolved"
     },
     {
       "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
-      "line": 87,
+      "line": 91,
       "detail": "installer/action requires source or artifact resolution: \"$work/rustup-init\" -y --default-toolchain 1.99.1 || rc=$?",
       "status": "unresolved"
     },
     {
       "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh",
-      "line": 127,
+      "line": 139,
       "detail": "download action has no literal software-artifact URL: links=$(curl -fsS --noproxy '*'  \"${stash}/api/stashes?username=amisad-poc&filename=${label}&limit=10\"  | grep -o '\"permalink\":\"[^\"]*\"' | cut -d'\"' -f4 || true)",
       "status": "unresolved"
     },
     {
       "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh",
-      "line": 142,
+      "line": 154,
       "detail": "download action has no literal software-artifact URL: if ! curl -fsS --noproxy '*' \"$url\" -o \"$dest\"; then",
       "status": "unresolved"
     },

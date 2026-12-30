@@ -108,7 +108,10 @@ start_registry() {
         fi
     fi
     if ! registry_image_matches "$REGISTRY_IMAGE"; then
-        docker pull "$REGISTRY_IMAGE"
+        # The image index can change for the same release tag. Use the digest for
+        # the download. Keep the tag for the local container.
+        docker pull "registry@$REGISTRY_DIGEST"
+        docker tag "registry@$REGISTRY_DIGEST" "$REGISTRY_IMAGE"
         if ! registry_image_matches "$REGISTRY_IMAGE"; then
             echo "The registry image does not match the SHA-256 digest." >&2
             return 1

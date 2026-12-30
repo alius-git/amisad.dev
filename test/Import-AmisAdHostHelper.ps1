@@ -158,13 +158,12 @@ function Stop-LabConsole {
     .SYNOPSIS
         Close leftover LAB VM consoles that would steal GUI keystroke focus.
     .DESCRIPTION
-        This is a Hyper-V/vmconnect problem specifically: vmconnect grabs
-        keyboard focus during a VM's first login and the framework drives that
-        login by synthesizing keystrokes. KVM and UTM are driven over VNC
-        (vm_start.vnc_port) with no separate console process to fight, so there
-        is nothing to close there -- the no-op is the correct behavior, not a
-        gap. Only consoles whose window title names a lab VM are touched; an
-        operator's console to an unrelated VM is left alone.
+        Only Hyper-V has this problem. The vmconnect program takes the
+        keyboard focus while the framework types the first login of a VM.
+        On KVM and UTM, the framework uses VNC (vm_communication.vnc_port).
+        Those hosts have no console process, and this function does nothing.
+        The function closes only the consoles whose window title contains the
+        name of a lab VM. It does not close the consoles of other VMs.
     #>
     [CmdletBinding(SupportsShouldProcess)]
     param([Parameter(Mandatory)][string]$host_platform)
