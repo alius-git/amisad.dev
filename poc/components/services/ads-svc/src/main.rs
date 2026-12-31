@@ -4,14 +4,16 @@
 // AmisAd POC ads-svc: campaign administration and creative studio marketplace
 // (s005.attribution). Marcel (ad agency administrator) makes a campaign and gives a creative
 // brief. Kai (creator) accepts it and makes an approved asset. Marcel activates the campaign
-// with that asset. The fabric gets the active campaigns of the region, which boost a qualifying
-// offer with the creative in the match environment.
+// with that asset. Between the start time and the end time of the campaign, the fabric gets it
+// in the list of active campaigns for the region. There, it boosts a qualifying offer with the
+// creative in the match environment.
 //
 // A closed boosted match records attribution here (ad partner credit, campaign and asset IDs).
 // It decreases the campaign budget by the cost per boosted match and not by impressions. Each
 // view is aggregate, and no buyer signal gets to this service. In-memory (POC).
 
 use amisad_common::{ad_partner_credit_split, json, request, serve_app, sha256, Request, Response, ServiceInfo};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 fn insights_url() -> String {
     std::env::var("INSIGHTS_URL").unwrap_or_else(|_| String::from("http://insights-svc:8080"))
@@ -25,6 +27,8 @@ struct Campaign {
     cost_per_boosted_match_cents: i64,
     budget_cents: i64,
     spent_cents: i64,
+    start_ts: Option<i64>, // None: the campaign starts when it becomes active
+    end_ts: Option<i64>,   // None: the campaign has no end
     asset_id: String,
     state: String, // draft | active
 }
@@ -53,8 +57,20 @@ fn short_id(prefix: &str, seed: &str) -> String {
     format!("{prefix}-{}", &sha256::hex_digest(seed.as_bytes())[..12])
 }
 
+fn now_secs() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+/// True from the start time until the end time of the campaign.
+fn is_in_flight(c: &Campaign, now: i64) -> bool {
+    c.start_ts.is_none_or(|start| start <= now) && c.end_ts.is_none_or(|end| now < end)
+}
+
 fn campaign_json(c: &Campaign) -> json::Json {
-    json::obj(vec![
+    let mut report = vec![
         ("campaign_id", json::s(&c.id)),
         ("tenant", json::s(&c.tenant)),
         ("region", json::s(&c.region)),
@@ -64,7 +80,10 @@ fn campaign_json(c: &Campaign) -> json::Json {
         ("spent_cents", json::n(c.spent_cents)),
         ("asset_id", json::s(&c.asset_id)),
         ("state", json::s(&c.state)),
-    ])
+    ];
+    report.extend(c.start_ts.map(|start| ("start_ts", json::n(start))));
+    report.extend(c.end_ts.map(|end| ("end_ts", json::n(end))));
+    json::obj(report)
 }
 
 fn handle(state: &mut State, req: &Request) -> Response {
@@ -84,6 +103,15 @@ fn handle(state: &mut State, req: &Request) -> Response {
             if cost_cents <= 0 || budget < cost_cents {
                 return Response::error(400, "ad_cents_per_match > 0 and budget_cents >= it required");
             }
+            // The two times are optional. But an incorrect value must not give
+            // a campaign without a start or an end.
+            let (start_ts, end_ts) = (body.i64_of("start_ts"), body.i64_of("end_ts"));
+            if body.get("start_ts").is_some() != start_ts.is_some()
+                || body.get("end_ts").is_some() != end_ts.is_some()
+                || start_ts.zip(end_ts).is_some_and(|(start, end)| end <= start)
+            {
+                return Response::error(400, "start_ts and end_ts must be integers, and end_ts must be after start_ts");
+            }
             let id = short_id("camp", &format!("{}|{}", body.dump(), state.campaigns.len()));
             state.campaigns.push(Campaign {
                 id: id.clone(),
@@ -93,6 +121,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 cost_per_boosted_match_cents: cost_cents,
                 budget_cents: budget,
                 spent_cents: 0,
+                start_ts,
+                end_ts,
                 asset_id: String::new(),
                 state: String::from("draft"),
             });
@@ -191,7 +221,9 @@ fn handle(state: &mut State, req: &Request) -> Response {
         }
         // Attribution for a closed boosted match: records the credit and
         // decrements the budget by the cost per boosted match (not impressions).
-        // No buyer signal is accepted - match_id is an opaque hash.
+        // No buyer signal is accepted - match_id is an opaque hash. The end time
+        // does not stop the credit: the campaign boosted the offer before its
+        // end, and the settlement of the match includes the ad commitment.
         ("POST", "/v1/attributions") => {
             let body = match json::parse(&req.body) {
                 Ok(b) => b,
@@ -250,15 +282,17 @@ fn handle(state: &mut State, req: &Request) -> Response {
             )
         }
         _ => {
-            // Active campaigns for a region: the fabric fetches these and
-            // boosts a matching offer inside the match environment.
+            // Active campaigns for a region, between their start and end times:
+            // the fabric fetches these and boosts a matching offer inside the
+            // match environment.
             if let ("GET", Some(region)) =
                 (req.method.as_str(), req.path.strip_prefix("/v1/campaigns/region/"))
             {
+                let now = now_secs();
                 let list: Vec<json::Json> = state
                     .campaigns
                     .iter()
-                    .filter(|c| c.state == "active" && c.region == region && c.spent_cents < c.budget_cents)
+                    .filter(|c| c.state == "active" && c.region == region && c.spent_cents < c.budget_cents && is_in_flight(c, now))
                     .map(|c| {
                         let creative = state
                             .assets
@@ -382,5 +416,65 @@ mod tests {
         // Budget decremented by the cost per boosted match.
         let report = handle(&mut s, &req("GET", &format!("/v1/campaigns/{cid}"), ""));
         assert_eq!(json::parse(&report.body).unwrap().i64_of("spent_cents"), Some(2000));
+    }
+
+    /// Creates and activates a campaign with these extra fields. Gives its ID.
+    fn activate(s: &mut State, timing: &str) -> String {
+        let camp = handle(s, &req("POST", "/v1/campaigns", &format!(
+            "{{\"tenant\":\"elena-atelier\",\"region\":\"region-a\",\"category\":\"housewares\",\"ad_cents_per_match\":2000,\"budget_cents\":10000{timing}}}")));
+        assert_eq!(camp.status, 201, "{timing}: {}", camp.body);
+        let cid = json::parse(&camp.body).unwrap().str_of("campaign_id").unwrap().to_string();
+        let asset = handle(s, &req("POST", "/v1/assets", &format!("{{\"campaign_id\":\"{cid}\",\"creator\":\"kai\"}}")));
+        let aid = json::parse(&asset.body).unwrap().str_of("asset_id").unwrap().to_string();
+        let act = handle(s, &req("POST", "/v1/campaigns/activate",
+            &format!("{{\"campaign_id\":\"{cid}\",\"asset_id\":\"{aid}\"}}")));
+        assert_eq!(act.status, 200);
+        cid
+    }
+
+    #[test]
+    fn a_campaign_is_in_flight_from_its_start_until_its_end() {
+        let mut s = State { campaigns: Vec::new(), briefs: Vec::new(), assets: Vec::new(), attributions: Vec::new() };
+        for (timing, expected) in [
+            ("", [true, true, true, true]),
+            (",\"start_ts\":100", [false, true, true, true]),
+            (",\"end_ts\":200", [true, true, false, false]),
+            (",\"start_ts\":100,\"end_ts\":200", [false, true, false, false]),
+        ] {
+            activate(&mut s, timing);
+            let campaign = s.campaigns.last().unwrap();
+            assert_eq!([99, 100, 200, 201].map(|now| is_in_flight(campaign, now)), expected, "{timing}");
+        }
+    }
+
+    #[test]
+    fn the_region_feed_has_a_campaign_only_between_its_times() {
+        let mut s = State { campaigns: Vec::new(), briefs: Vec::new(), assets: Vec::new(), attributions: Vec::new() };
+        let now = now_secs();
+        let running = activate(&mut s, &format!(",\"start_ts\":{},\"end_ts\":{}", now - 60, now + 3600));
+        let future = activate(&mut s, &format!(",\"start_ts\":{}", now + 3600));
+        let past = activate(&mut s, &format!(",\"end_ts\":{}", now - 60));
+        let feed = handle(&mut s, &req("GET", "/v1/campaigns/region/region-a", "")).body;
+        assert!(feed.contains(&running) && !feed.contains(&future) && !feed.contains(&past), "{feed}");
+        let report = json::parse(&handle(&mut s, &req("GET", &format!("/v1/campaigns/{running}"), "")).body).unwrap();
+        assert_eq!((report.i64_of("start_ts"), report.i64_of("end_ts")), (Some(now - 60), Some(now + 3600)));
+        // A buyer can accept a boosted offer after the end. Its credit stays.
+        let credit = handle(&mut s, &req("POST", "/v1/attributions",
+            &format!("{{\"campaign_id\":\"{past}\",\"asset_id\":\"a\",\"match_id\":\"m1\"}}")));
+        assert_eq!(credit.status, 201, "{}", credit.body);
+    }
+
+    #[test]
+    fn incorrect_campaign_times_are_refused() {
+        let mut s = State { campaigns: Vec::new(), briefs: Vec::new(), assets: Vec::new(), attributions: Vec::new() };
+        for timing in [
+            "\"start_ts\":\"2027-01-01\"", "\"end_ts\":null", "\"end_ts\":10.5",
+            "\"start_ts\":200,\"end_ts\":200", "\"start_ts\":200,\"end_ts\":100",
+        ] {
+            let refused = handle(&mut s, &req("POST", "/v1/campaigns", &format!(
+                "{{\"tenant\":\"elena-atelier\",\"region\":\"region-a\",\"category\":\"housewares\",\"ad_cents_per_match\":2000,\"budget_cents\":10000,{timing}}}")));
+            assert_eq!(refused.status, 400, "{timing}: {}", refused.body);
+        }
+        assert!(s.campaigns.is_empty());
     }
 }

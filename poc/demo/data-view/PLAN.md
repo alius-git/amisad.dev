@@ -276,8 +276,8 @@ An EasyTimeline-style swimlane chart, rendered as DOM (no canvas):
   tom, marcel, kai, priya, ingrid, dana, alex, sam, pat), each row headed by
   the avatar initial-circle and name. Row heights fixed (~28px compact).
 - **Columns:** one slot per step, in presentation order (SCENARIOS order:
-  s001 s002 s003 - s005 s006 s007 s009 - s004 s008 s010; steps in STEPS
-  order within each scenario -- 69 slots total). Group columns under
+  s001 s002 s003 - s005 s006 s007 s009 - s004 s008 s010, and STEPS order
+  within each scenario -- 70 slots total). Group columns under
   scenario header cells (id + short name), and scenario groups under three
   act bands tinted with the act color. The chart lives in an
   `overflow-x: auto` container; two density toggles (compact 14px / wide
@@ -333,10 +333,11 @@ An EasyTimeline-style swimlane chart, rendered as DOM (no canvas):
   grid; the two edge columns to the right). Every box: title, `service:port`
   chip, key->value rows, "changed HH:MM:SS - by <persona> -- <step label>"
   attribution line, and a stale badge when its last poll failed.
-- **Mini-timeline:** above the footer, a compact read-only replica of the
-  actions window's swimlane chart -- the same 11 lanes x 69 slots rendered
-  from the same journal fold and shared renderer config, at ~8px slot
-  width with persona initials for lane labels and no interactivity. It
+- **Mini-timeline:** a small copy of the swimlane chart from the actions
+  window, above the footer. It has the same 11 lanes and 70 slots, and uses
+  the same journal data and renderer configuration. Each slot has a width of
+  approximately 8px, and each lane label has the initials of the persona.
+  The user cannot operate this copy. It
   exists so a single projector showing `/data` still carries the
   parallel-persona picture the slides point at; it must stay under ~120px
   tall and auto-scroll with the current slot.
@@ -491,7 +492,8 @@ read (timeline shows the bar; no box flashes). Steps are listed as
 | s006-06 | Approve the held closing | `seller.orders` |
 | s006-07 | Her activity trail | [] |
 | s006-08 | Try out of scope (opt, refusal) | [] |
-| s006-09 | Revoke the mandate (opt) | `ledger.consent.maya` `ledger.verify` |
+| s006-09 | Buy above the available budget (opt) | `ledger.verify` `resource.telemetry` `edge-a.egress` |
+| s006-10 | Revoke the mandate (opt) | `ledger.consent.maya` `ledger.verify` |
 | s007-01 | Register + certify connector | [] *(partners are hidden state -- say so live)* |
 | s007-02 | Grant scoped credentials | [] *(hidden)* |
 | s007-03 | Send the offer catalog | `seller.catalog.a` |
@@ -590,7 +592,7 @@ the s008 countdown talk-over).
 | 8 | scene s003 | The kill switch | Consent gates the match - Perfect offer: silence - Resume: served immediately | watch: data -- consent box flips revoked; contributions count; then everything moves at once |
 | 9 | divider | Act II -- The Economy | Ads, delegation, integration, analytics - Rebuilt without surveillance | |
 | 10 | scene s005 | The campaign | The match environment adds the creative asset to the shortlist. The settlement includes 5 parties. | The ingress log shows the creative asset. |
-| 11 | scene s006 | The delegate | Mandate: category, cap, expiry - Under cap: Pat closes - Over cap: Maya approves | watch: data -- mini-timeline: Pat's lane fills between Maya's; consent chain +mandate |
+| 11 | scene s006 | The delegate | Mandate: category, cap, monthly budget, expiry - Within the two limits: Pat closes - Above a limit: Maya approves | watch: data -- mini-timeline: Pat's lane fills between Maya's; consent chain +mandate |
 | 12 | scene s007 | The stockroom | The ERP system supplies the stock. Only the clock is available. | The offer catalog does not show the lamp. Keep `s007-07` to show the increase in rejected requests. |
 | 13 | scene s009 | The forecast | Above the anonymity threshold - Below it: absent - One outlook, identical everywhere | watch: data -- workbench shows region-a only |
 | 14 | divider | Act III -- Trust & Operations | A slice fails safe - A dispute resolved blind - An auditor trusts no one | |

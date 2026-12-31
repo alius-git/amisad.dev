@@ -28,6 +28,9 @@ flowchart TD
 - **Creative travels into the environment:** the coordinator fetches the region's active campaigns and ships them into the match environment with the offers. The environment is where a campaign qualifies an offer and the creative is rendered (s005.attribution asserts the asset in the environment's ingress log and no buyer signal anywhere campaign-side).
 - **Attribution is computed in the fabric**, not here. This service records the credit assignment the coordinator posts when a boosted match closes, keyed by campaign, asset, and an opaque match id. There is no code path from campaign data to any individual match participant. The reports of this service carry only aggregate totals and per-match credit records keyed by the opaque match id, with no buyer field.
 - **Budget pacing decrements on match outcomes**, never on impressions. The campaign budget is enforced at attribution time -- a commitment the remaining budget cannot fund is refused rather than booked. The POC asserts the decrement equals the per-match commitment.
+- **Campaign timing** is an optional start time and an optional end time.
+  The service gives the campaign to the coordinator only between these times.
+  A match that the buyer accepts after the end time keeps its credit, because the campaign boosted the offer before that time.
 - **Asset store** is metadata plus a creative reference for the POC, and an asset lands approved. The brief -> draft -> approved -> placed lifecycle and revision history are the design. Only approval-to-placement is exercised, and placement is what activates the campaign.
 
 **Scenario coverage:** s005.attribution, s009.suppression.

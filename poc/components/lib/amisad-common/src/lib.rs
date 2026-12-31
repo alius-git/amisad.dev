@@ -717,6 +717,14 @@ pub fn ad_partner_credit_split(ad_cents: i64) -> (i64, i64) {
     (agency, ad_cents - agency)
 }
 
+/// The month of a mandate budget (s006.mandate) that includes `ts`. Month 0
+/// starts at the grant. A month has 30 days, thus the default mandate of 90
+/// days has three months. The function is shared, as four_way_split. Thus the
+/// coordinator, which applies the budget, and the auditor always agree.
+pub fn budget_month(grant_ts: i64, ts: i64) -> i64 {
+    (ts - grant_ts) / (30 * 86400)
+}
+
 pub mod sha256 {
     //! SHA-256 (FIPS 180-4), used for the hash-chained ledgers and derived ids.
 

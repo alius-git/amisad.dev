@@ -189,7 +189,7 @@ For the expected totals, use a new copy of the snapshot.
 ```bash
 curl -sf -X POST http://$NODE_IP:30083/v1/offers -d '{"offer_id":"serving-set-01","tenant":"elena-atelier","title":"Ceramic serving set","category":"housewares","region":"region-a","price_cents":11000,"deliver_by_days":10,"auto_close":true}'
 # Marcel: campaign + brief; Kai: asset; Marcel: activate (capture the ids):
-curl -sf -X POST http://$NODE_IP:30087/v1/campaigns -d '{"tenant":"elena-atelier","region":"region-a","category":"housewares","ad_cents_per_match":2000,"budget_cents":10000}'   # capture <campaign_id>
+curl -sf -X POST http://$NODE_IP:30087/v1/campaigns -d "{\"tenant\":\"elena-atelier\",\"region\":\"region-a\",\"category\":\"housewares\",\"ad_cents_per_match\":2000,\"budget_cents\":10000,\"start_ts\":$(date +%s),\"end_ts\":$(date -d '30 days' +%s)}"   # capture <campaign_id>
 curl -sf -X POST http://$NODE_IP:30087/v1/briefs -d '{"campaign_id":"<campaign_id>"}'
 curl -sf http://$NODE_IP:30087/v1/briefs                              # Kai's briefs
 curl -sf -X POST http://$NODE_IP:30087/v1/assets -d '{"campaign_id":"<campaign_id>","creator":"kai","creative":"summer-hero-01"}'   # capture <asset_id>
@@ -203,19 +203,20 @@ curl -s http://$NODE_IP:30081/v1/settlements/match/<id>              # agency 12
 curl -s http://$NODE_IP:30087/v1/attributions                        # aggregate agency/creator totals, no buyer data
 ```
 
-**s006.mandate** lets Pat buy household items for Maya within a price limit.
-Above the limit for an item, Maya must approve the purchase.
+**s006.mandate** lets Pat buy household items for Maya within a price limit and a monthly budget.
+Above the limit for an item or the available budget, Maya must approve the purchase.
 Revocation stops the mandate immediately.
 
 ```bash
 curl -sf -X POST http://$NODE_IP:30083/v1/offers -d '{"offer_id":"serving-set-01","tenant":"elena-atelier","title":"Ceramic serving set","category":"housewares","region":"region-a","price_cents":11000,"deliver_by_days":10,"auto_close":false}'
 curl -sf -X POST http://$NODE_IP:30083/v1/offers -d '{"offer_id":"premium-vase-06","tenant":"elena-atelier","title":"Premium crystal vase","category":"housewares","region":"region-a","price_cents":18000,"deliver_by_days":10,"auto_close":false,"attributes":["premium"]}'
-target/release/buyer-client grant-mandate pat housewares 14000        # Maya grants; per-item limit 14000
-target/release/buyer-client workspace pat                             # Pat sees Maya as principal
-target/release/buyer-client delegate-need pat housewares 12000        # within the per-item limit -> committed
+target/release/buyer-client grant-mandate pat housewares 14000 30000  # Maya grants; per-item limit 14000, monthly budget 30000
+target/release/buyer-client workspace pat                             # Pat sees Maya as principal, and the available budget
+target/release/buyer-client delegate-need pat housewares 12000        # within the limit and the budget -> committed
 target/release/buyer-client activity                                  # dual attribution on Maya's trail
 target/release/buyer-client delegate-need pat housewares 20000 premium  # above the per-item limit -> held-for-approval
 target/release/buyer-client approve <handle>                         # Maya approves -> committed
+target/release/buyer-client delegate-need pat housewares 12000        # above the available budget (1000) -> held-for-approval
 target/release/buyer-client delegate-need pat dresses 20000          # out of scope -> refused (no environment)
 target/release/buyer-client revoke-mandate pat                       # revoke -> workspace clears, next attempt fails
 ```

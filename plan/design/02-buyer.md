@@ -42,20 +42,20 @@ flowchart TD
   In `s002.fitting`, the test makes sure that only the booking makes a commitment.
 
   For a delegate, the coordinator always sets the policy to manual approval.
-  It uses the limit for each item in the mandate.
+  It uses the limit for each item and the monthly budget in the mandate.
   If the match environment closes the match automatically, the coordinator rejects the result.
   It does not use the consent or make an order.
   The auditor can then identify the settlement instruction without an order.
 - **Delegate mode** identifies the principal for each request.
-  The coordinator keeps the category, limit for each item and end time of the mandate.
+  The coordinator keeps the category, limit for each item, monthly budget and end time of the mandate.
   It examines the mandate before it sends the request.
   If the mandate does not include the request, no match environment starts.
 
-  Above the limit, the principal must give approval for the match.
+  Above the limit or the available budget, the principal must give approval for the match.
   At approval, the coordinator examines the mandate again.
   It rejects approval after the end time or after a new grant for a different category.
 
-  At or below the limit, the match can stay open after an error during closing.
+  Without the approval step, the match can stay open after an error during closing.
   For a retry, the delegate must use the same need envelope, jurisdiction and principal.
   The coordinator continues with the same match unless the seller rejected the order or the principal revoked the mandate.
   The activity trail for the principal identifies the principal and the delegate for each closing.

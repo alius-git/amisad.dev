@@ -175,7 +175,7 @@ Tom sends Priya a case in `platform-svc` with the 2 environment IDs.
 Marcel creates a campaign and a brief in `ads-svc`.
 Kai makes an asset for approval.
 Marcel activates the campaign with the approved asset.
-The coordinator sends active campaigns for the region to the match environment.
+Between the start and end times of the campaign, the coordinator sends it to the match environments for the region.
 Only that environment shows the asset for an applicable offer.
 The ingress log includes the asset.
 
@@ -191,19 +191,19 @@ The test also examines the ingress log and makes sure that the campaign gets no 
 
 ## s006.mandate implementation notes
 
-Maya gives Pat a mandate with a category, a price limit for each item and an expiration time.
+Maya gives Pat a mandate with a category, a price limit for each item, a monthly budget and an expiration time.
 The consent ledger records the `mandate` grant.
 The coordinator keeps its limits.
 Pat sees Maya as the principal in delegate mode.
 
 The coordinator requests a shortlist for each applicable request from Pat.
 It uses manual approval even if the envelope specifies automatic closing.
-Within the price limit, Pat can complete the match.
+Within the price limit and the available budget, Pat can complete the match.
 The record for Maya includes Pat, Maya and the mandate reference.
 **Accept** can complete a match without a fitting appointment.
 
-Above the limit, the state is `held-for-approval` until Maya approves the match.
-See the [conditions for an approval and a new attempt](contracts/service-behavior.md#ownership-and-retries).
+Above the limit or the available budget, the state is `held-for-approval` until Maya approves the match.
+See the [rules for the budget, an approval and a new attempt](contracts/service-behavior.md#ownership-and-retries).
 
 The coordinator rejects a category outside the mandate before it creates an environment or writes to a ledger.
 Revocation clears the workspace for the delegate and prevents further requests.
@@ -263,8 +263,8 @@ It does 4 independent checks.
 - **Consent**: the chain is intact. A replay of the chain shows that each match had an
   applicable consent when it executed. This consent is a participation that is not
   revoked, or an active mandate for the category. With a mandate, the price is within the
-  per-item limit, or the principal approved the match. Each disclosure is inside its case
-  and window.
+  per-item limit and the monthly budget, or the principal approved the match. Each disclosure
+  is inside its case and window.
 - **Settlement evidence**: each party and amount agrees with its instruction. The payments
   and refunds are complete, and the cases do not conflict.
 

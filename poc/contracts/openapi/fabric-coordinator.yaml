@@ -109,21 +109,21 @@ paths:
         "503": { description: "A dependency was not available (upstream_unavailable)" }
   /v1/mandates:
     post:
-      summary: "A principal gives a delegate a mandate with a scope, and the service records it in the consent ledger (s006, body: token, delegate, category, per_item_cents, optional expiry_ts)"
+      summary: "A principal gives a delegate a mandate with a scope, and the service records it in the consent ledger (s006, body: token, delegate, category, per_item_cents, optional monthly_budget_cents and expiry_ts)"
       requestBody:
         required: true
         content:
           application/json:
             schema: { type: object }
       responses:
-        "201": { description: "principal, delegate, category, per_item_cents, hash" }
-        "400": { description: "The body is not JSON, or delegate, category or per_item_cents is missing or incorrect (invalid_request)" }
+        "201": { description: "principal, delegate, category, per_item_cents, monthly_budget_cents (if the mandate has a budget), hash" }
+        "400": { description: "The body is not JSON, or delegate, category or per_item_cents is missing or incorrect, or monthly_budget_cents is incorrect (invalid_request)" }
         "401": { description: "Unverified actor (unverified_actor)" }
         "502": { description: "A dependency rejected the request or gave an incorrect answer (upstream_failed)" }
         "503": { description: "A dependency was not available (upstream_unavailable)" }
   /v1/mandates/revoke:
     post:
-      summary: "Revoke a mandate and remove its held matches and its pending commits within the per-item limit (body: token, delegate)"
+      summary: "Revoke a mandate and remove its held matches and its pending commits (body: token, delegate)"
       requestBody:
         required: true
         content:
@@ -137,7 +137,7 @@ paths:
         "503": { description: "A dependency was not available (upstream_unavailable)" }
   /v1/mandates/approve:
     post:
-      summary: "Principal approves a match above the per-item limit (body: token, handle). The match stays pending approval until its commit succeeds."
+      summary: "Principal approves a match above the per-item limit or the available budget (body: token, handle). The match stays pending approval until its commit succeeds."
       requestBody:
         required: true
         content:
@@ -160,26 +160,26 @@ paths:
           application/json:
             schema: { type: object }
       responses:
-        "200": { description: "principals: [...]" }
+        "200": { description: "principals: [...]. If the mandate has a budget, its entry also gives monthly_budget_cents and available_budget_cents, the remaining amount for this month." }
         "400": { description: "The body is not JSON (invalid_request)" }
         "401": { description: "Unverified actor (unverified_actor)" }
         "502": { description: "A dependency rejected the request or gave an incorrect answer (upstream_failed)" }
         "503": { description: "A dependency was not available (upstream_unavailable)" }
   /v1/delegate/needs:
     post:
-      summary: "A delegated need (body: token, principal, category, jurisdiction, envelope). After the scope check, the coordinator dispatches it with the manual policy and ignores the policy in the sealed envelope. Thus the environment returns a shortlist and the coordinator makes the decision. A match within the per-item limit closes. A match above the limit stays pending approval."
+      summary: "A delegated need (body: token, principal, category, jurisdiction, envelope). After the scope check, the coordinator dispatches it with the manual policy and ignores the policy in the sealed envelope. Thus the environment returns a shortlist and the coordinator makes the decision. A match within the per-item limit and the available budget closes. A match above one of them stays pending approval."
       requestBody:
         required: true
         content:
           application/json:
             schema: { type: object }
       responses:
-        "201": { description: "committed | held-for-approval | no-match. If a commit within the per-item limit was not successful, a retry of the need resumes that commit with the same match_id" }
+        "201": { description: "committed | held-for-approval | no-match. If a commit without an approval was not successful, a retry of the need resumes that commit with the same match_id" }
         "400": { description: "The body is not JSON, or the envelope is missing (invalid_request)" }
         "401": { description: "Unverified actor (unverified_actor)" }
         "403": { description: "no valid mandate | out of scope" }
-        "502": { description: "The environment closed a match although the dispatch was manual (manual_dispatch_ignored), and the coordinator does not record or order it. The second cause is an incorrect answer before the match (upstream_failed) or a fault in each of the three environments (environment_aborted). The third cause is a commit within the per-item limit that was not successful (upstream_failed, upstream_unavailable). This commit stays pending, and it resumes if the delegate gives the same need again (same envelope, jurisdiction and principal). The identical replays of its instruction and order return 200. A seller's outright refusal of the order (a 4xx) leaves nothing pending, so the next statement of the need dispatches anew" }
-        "503": { description: "A dependency was not available (upstream_unavailable) or did not give a placement (no_compliant_edge, upstream_failed). A commit within the per-item limit stays pending for a retry, as for 502" }
+        "502": { description: "The environment closed a match although the dispatch was manual (manual_dispatch_ignored), and the coordinator does not record or order it. The second cause is an incorrect answer before the match (upstream_failed) or a fault in each of the three environments (environment_aborted). The third cause is a commit without an approval that was not successful (upstream_failed, upstream_unavailable). This commit stays pending, and it resumes if the delegate gives the same need again (same envelope, jurisdiction and principal). The identical replays of its instruction and order return 200. A seller's outright refusal of the order (a 4xx) leaves nothing pending, so the next statement of the need dispatches anew" }
+        "503": { description: "A dependency was not available (upstream_unavailable) or did not give a placement (no_compliant_edge, upstream_failed). A commit without an approval stays pending for a retry, as for 502" }
   /v1/activity:
     post:
       summary: "The activity trail of the principal with dual attribution (body: token)"

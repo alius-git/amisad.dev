@@ -38,7 +38,7 @@ paths:
                   version: { type: string }
   /v1/campaigns:
     post:
-      summary: "Create a campaign (body: tenant, region, category, ad_cents_per_match, budget_cents)"
+      summary: "Create a campaign (body: tenant, region, category, ad_cents_per_match, budget_cents, optional start_ts and end_ts in seconds since 1970-01-01 UTC)"
       requestBody:
         required: true
         content:
@@ -46,7 +46,7 @@ paths:
             schema: { type: object }
       responses:
         "201": { description: "campaign_id, state=draft" }
-        "400": { description: "invalid fields" }
+        "400": { description: "invalid fields, or end_ts is not after start_ts" }
   /v1/campaigns/activate:
     post:
       summary: "Place an approved asset and activate the campaign (body: campaign_id, asset_id)"
@@ -63,7 +63,7 @@ paths:
     get:
       parameters:
         - { name: region, in: path, required: true, schema: { type: string } }
-      summary: "Active campaigns for a region (the fabric fetches these to boost a match)"
+      summary: "Active campaigns for a region, between their start_ts and end_ts (the fabric fetches these to boost a match)"
       responses:
         "200": { description: "campaigns: [...]" }
   /v1/campaigns/{campaign_id}:
@@ -72,7 +72,7 @@ paths:
         - { name: campaign_id, in: path, required: true, schema: { type: string } }
       summary: "Campaign attribution report (aggregate spend, no buyer data)"
       responses:
-        "200": { description: "campaign with spent_cents" }
+        "200": { description: "campaign with spent_cents, and with start_ts and end_ts if it has them" }
         "404": { description: "unknown campaign" }
   /v1/briefs:
     post:
@@ -100,7 +100,7 @@ paths:
         "404": { description: "unknown campaign" }
   /v1/attributions:
     post:
-      summary: "Record the attribution of a closed boosted match and decrease the budget (body: campaign_id, asset_id, match_id)"
+      summary: "Record the attribution of a closed boosted match and decrease the budget, also after end_ts (body: campaign_id, asset_id, match_id)"
       requestBody:
         required: true
         content:

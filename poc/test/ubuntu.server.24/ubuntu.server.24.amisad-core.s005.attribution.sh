@@ -37,8 +37,9 @@ amisad_curl -X POST "${SELLER}/v1/offers" \
     -d '{"offer_id":"serving-set-01","tenant":"elena-atelier","title":"Ceramic serving set","category":"housewares","region":"region-a","price_cents":11000,"deliver_by_days":10,"auto_close":true}'
 
 echo "== Marcel: campaign + brief, Kai: asset, Marcel: activate =="
+NOW=$(date +%s)
 CAMP=$(amisad_curl -X POST "${ADS}/v1/campaigns" \
-    -d '{"tenant":"elena-atelier","region":"region-a","category":"housewares","ad_cents_per_match":2000,"budget_cents":10000}')
+    -d "{\"tenant\":\"elena-atelier\",\"region\":\"region-a\",\"category\":\"housewares\",\"ad_cents_per_match\":2000,\"budget_cents\":10000,\"start_ts\":${NOW},\"end_ts\":$((NOW + 30 * 86400))}")
 CAMPAIGN_ID=$(echo "$CAMP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["campaign_id"])')
 amisad_curl -X POST "${ADS}/v1/briefs" -d "{\"campaign_id\":\"${CAMPAIGN_ID}\"}"
 # Kai sees the new entry in the list of briefs, then makes the asset.
@@ -57,6 +58,23 @@ amisad_curl -X POST "${ADS}/v1/campaigns/activate" \
 import sys, json
 assert json.load(sys.stdin)['state'] == 'active'
 print('ASSERT campaign active OK')
+"
+
+echo "== Target verification point: a campaign with a subsequent start time is not in the region feed =="
+LATER=$(amisad_curl -X POST "${ADS}/v1/campaigns" \
+    -d "{\"tenant\":\"elena-atelier\",\"region\":\"region-a\",\"category\":\"housewares\",\"ad_cents_per_match\":2000,\"budget_cents\":10000,\"start_ts\":$((NOW + 86400))}")
+LATER_ID=$(echo "$LATER" | python3 -c 'import sys,json;print(json.load(sys.stdin)["campaign_id"])')
+LATER_ASSET=$(amisad_curl -X POST "${ADS}/v1/assets" \
+    -d "{\"campaign_id\":\"${LATER_ID}\",\"creator\":\"kai\",\"creative\":\"winter-hero-01\"}")
+LATER_ASSET_ID=$(echo "$LATER_ASSET" | python3 -c 'import sys,json;print(json.load(sys.stdin)["asset_id"])')
+amisad_curl -X POST "${ADS}/v1/campaigns/activate" \
+    -d "{\"campaign_id\":\"${LATER_ID}\",\"asset_id\":\"${LATER_ASSET_ID}\"}"
+resp=$(amisad_curl "${ADS}/v1/campaigns/region/region-a")
+echo "$resp" | python3 -c "
+import sys, json
+c = [x['campaign_id'] for x in json.load(sys.stdin)['campaigns']]
+assert c == ['${CAMPAIGN_ID}'], c
+print('ASSERT region feed obeys the campaign times OK')
 "
 
 echo "== Maya's need -> shortlist carries Elena's offer boosted with Kai's creative =="

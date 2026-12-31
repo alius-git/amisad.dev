@@ -21,7 +21,7 @@
 // records its use after the delivery. Thus the auditor can replay the chain
 // and show that each one was permitted when it executed.
 
-use amisad_common::{ad_partner_credit_split, correlation_id, four_way_split, json, ledger_write_authorization, post_to_ledger, request, request_with_headers, serve_app, sha256, Request, Response, ServiceInfo};
+use amisad_common::{ad_partner_credit_split, budget_month, correlation_id, four_way_split, json, ledger_write_authorization, post_to_ledger, request, request_with_headers, serve_app, sha256, Request, Response, ServiceInfo};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 struct Shortlist {
@@ -48,13 +48,46 @@ struct Mandate {
     delegate: String,  // subject hash
     category: String,
     per_item_limit_cents: i64,
+    monthly_budget_cents: Option<i64>, // None: the mandate has no budget
+    grant_ts: i64,                     // the first month of the budget starts here
     expiry_ts: i64,
     revoked: bool,
+    spending: Vec<Spending>,
+}
+
+/// A match that uses the monthly budget of its mandate.
+struct Spending {
+    match_id: String,
+    price_cents: i64,
+    ts: i64, // the time of the last mandate use
+}
+
+impl Mandate {
+    /// The budget that is available in the month of `now`. The result does not
+    /// include `match_id`, thus a retry does not count its own match. None: the
+    /// mandate has no budget.
+    fn available_budget_cents(&self, match_id: &str, now: i64) -> Option<i64> {
+        let month = budget_month(self.grant_ts, now);
+        let spent: i64 = self
+            .spending
+            .iter()
+            .filter(|s| s.match_id != match_id && budget_month(self.grant_ts, s.ts) == month)
+            .map(|s| s.price_cents)
+            .sum();
+        self.monthly_budget_cents.map(|budget| (budget - spent).max(0))
+    }
+
+    /// True if the delegate can close the match without an approval: its price
+    /// is within the per-item limit and the available budget.
+    fn permits(&self, match_id: &str, price_cents: i64, now: i64) -> bool {
+        price_cents <= self.per_item_limit_cents
+            && self.available_budget_cents(match_id, now).is_none_or(|available| price_cents <= available)
+    }
 }
 
 /// An over-cap match that waits for the approval of the principal (s006
-/// step 5). The offer is selected, but there is no commitment until Maya
-/// approves.
+/// step 5). Its price is above the per-item limit or the available budget.
+/// The offer is selected, but there is no commitment until Maya approves.
 #[derive(Clone)]
 struct PendingApproval {
     handle: String,
@@ -524,6 +557,7 @@ fn commit_delegated(
     via: &str,
 ) -> Result<String, CommitFailure> {
     let match_id = booking_match_id(environment_id, offer_id);
+    let ts = now_secs();
     // The mandate is the consent this match executes under: record the use
     // with the scope and price the auditor re-checks against the grant.
     record_consent(&use_entry(
@@ -536,8 +570,14 @@ fn commit_delegated(
             ("price_cents", json::n(price_cents)),
             ("via", json::s(via)),
         ],
-        now_secs(),
+        ts,
     ))?;
+    // The match now uses the monthly budget, also if the commit stops
+    // part-way. A retry replaces the entry of its match.
+    release_budget(state, &match_id);
+    if let Some(mandate) = state.mandates.iter_mut().find(|m| m.principal == principal && m.delegate == delegate) {
+        mandate.spending.push(Spending { match_id: match_id.clone(), price_cents, ts });
+    }
     let (seller, carrier_share, platform, ads) = four_way_split(price_cents);
     let instruction = json::obj(vec![
         ("match_id", json::s(&match_id)),
@@ -577,10 +617,14 @@ fn commit_delegated(
     ) {
         Ok((200 | 201, _)) => {}
         Ok((status, body)) => {
+            let order_refused = (400..500).contains(&status);
+            if order_refused {
+                release_budget(state, &match_id);
+            }
             return Err(CommitFailure {
                 response: Response::problem_detail(502, "upstream_failed", &format!("order create ({status}): {body}")),
-                order_refused: (400..500).contains(&status),
-            })
+                order_refused,
+            });
         }
         Err(e) => return Err(Response::problem_detail(502, "upstream_unavailable", &format!("order create failed: {e}")).into()),
     }
@@ -599,12 +643,33 @@ fn commit_delegated(
     Ok(match_id)
 }
 
+/// Removes a match from the spending of its mandate.
+fn release_budget(state: &mut State, match_id: &str) {
+    for mandate in state.mandates.iter_mut() {
+        mandate.spending.retain(|s| s.match_id != match_id);
+    }
+}
+
 /// The mandate from the principal to the delegate, if it is not revoked
 /// and not expired at `now`.
 fn valid_mandate<'a>(mandates: &'a [Mandate], principal: &str, delegate: &str, now: i64) -> Option<&'a Mandate> {
     mandates
         .iter()
         .find(|m| m.principal == principal && m.delegate == delegate && !m.revoked && m.expiry_ts > now)
+}
+
+/// True if the mandate lets the delegate close this match now without an approval.
+fn delegate_can_close(
+    state: &State,
+    principal: &str,
+    delegate: &str,
+    environment_id: &str,
+    offer_id: &str,
+    price_cents: i64,
+) -> bool {
+    let now = now_secs();
+    valid_mandate(&state.mandates, principal, delegate, now)
+        .is_some_and(|m| m.permits(&booking_match_id(environment_id, offer_id), price_cents, now))
 }
 
 /// Closes an under-cap delegated match on the authority of the delegate. A commit that
@@ -800,23 +865,30 @@ fn handle(state: &mut State, req: &Request) -> Response {
             let delegate_actor = body.str_of("delegate").unwrap_or("");
             let category = body.str_of("category").unwrap_or("");
             let per_item_limit_cents = body.i64_of("per_item_cents").unwrap_or(0);
+            let monthly_budget_cents = body.i64_of("monthly_budget_cents");
             let expiry_ts = body.i64_of("expiry_ts").unwrap_or(now_secs() + 90 * 86400);
             if delegate_actor.is_empty() || category.is_empty() || per_item_limit_cents <= 0 {
                 return Response::problem_detail(400, "invalid_request", "delegate, category, per_item_cents required");
             }
+            // The budget is optional. But an incorrect value must not give a
+            // mandate without a budget.
+            if body.get("monthly_budget_cents").is_some() && !monthly_budget_cents.is_some_and(|budget| budget > 0) {
+                return Response::problem_detail(400, "invalid_request", "monthly_budget_cents must be a positive integer");
+            }
             let delegate = actor_pseudonym(delegate_actor, "person");
             let ts = now_secs();
-            let entry = json::obj(vec![
+            let budget_field = monthly_budget_cents.map(|budget| ("monthly_budget_cents", json::n(budget)));
+            let mut entry = vec![
                 ("subject", json::s(&principal)),
                 ("grant_type", json::s("mandate")),
                 ("action", json::s("grant")),
                 ("delegate", json::s(&delegate)),
                 ("category", json::s(category)),
                 ("per_item_cents", json::n(per_item_limit_cents)),
-                ("expiry_ts", json::n(expiry_ts)),
-                ("ts", json::n(ts)),
-            ]);
-            let hash = match record_consent(&entry) {
+            ];
+            entry.extend(budget_field.clone());
+            entry.extend([("expiry_ts", json::n(expiry_ts)), ("ts", json::n(ts))]);
+            let hash = match record_consent(&json::obj(entry)) {
                 Ok(h) => h,
                 Err(resp) => return resp,
             };
@@ -826,19 +898,21 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 delegate: delegate.clone(),
                 category: category.to_string(),
                 per_item_limit_cents,
+                monthly_budget_cents,
+                grant_ts: ts,
                 expiry_ts,
                 revoked: false,
+                spending: Vec::new(),
             });
-            Response::json(
-                201,
-                &json::obj(vec![
-                    ("principal", json::s(&principal)),
-                    ("delegate", json::s(&delegate)),
-                    ("category", json::s(category)),
-                    ("per_item_cents", json::n(per_item_limit_cents)),
-                    ("hash", json::s(&hash)),
-                ]),
-            )
+            let mut granted = vec![
+                ("principal", json::s(&principal)),
+                ("delegate", json::s(&delegate)),
+                ("category", json::s(category)),
+                ("per_item_cents", json::n(per_item_limit_cents)),
+            ];
+            granted.extend(budget_field);
+            granted.push(("hash", json::s(&hash)));
+            Response::json(201, &json::obj(granted))
         }
         ("POST", "/v1/mandates/revoke") => {
             let body = match json::parse(&req.body) {
@@ -898,20 +972,23 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 .iter()
                 .filter(|m| m.delegate == delegate && !m.revoked && m.expiry_ts > now)
                 .map(|m| {
-                    json::obj(vec![
+                    let mut scope = vec![
                         ("principal", json::s(&m.principal)),
                         ("category", json::s(&m.category)),
                         ("per_item_cents", json::n(m.per_item_limit_cents)),
-                        ("expiry_ts", json::n(m.expiry_ts)),
-                    ])
+                    ];
+                    scope.extend(m.monthly_budget_cents.map(|budget| ("monthly_budget_cents", json::n(budget))));
+                    scope.extend(m.available_budget_cents("", now).map(|available| ("available_budget_cents", json::n(available))));
+                    scope.push(("expiry_ts", json::n(m.expiry_ts)));
+                    json::obj(scope)
                 })
                 .collect();
             Response::json(200, &json::obj(vec![("principals", json::arr(list))]))
         }
         // Pat states a delegated need. The scope check (declared category) is
-        // before the environment, and the per-item limit check is at match
-        // time. An under-cap match closes on Pat's authority. An over-cap
-        // match is held for Maya.
+        // before the environment, and the check of the per-item limit and the
+        // monthly budget is at match time. An under-cap match closes on Pat's
+        // authority. An over-cap match is held for Maya.
         ("POST", "/v1/delegate/needs") => {
             let body = match json::parse(&req.body) {
                 Ok(b) => b,
@@ -928,8 +1005,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Some(e) => e.to_string(),
                 None => return Response::problem_detail(400, "invalid_request", "envelope required"),
             };
-            let (per_item, mandate_category) = match valid_mandate(&state.mandates, &principal, &delegate, now_secs()) {
-                Some(m) => (m.per_item_limit_cents, m.category.clone()),
+            let mandate_category = match valid_mandate(&state.mandates, &principal, &delegate, now_secs()) {
+                Some(m) => m.category.clone(),
                 // No mandate, a revoked mandate, or an expired mandate: the
                 // coordinator takes no action.
                 None => {
@@ -959,19 +1036,22 @@ fn handle(state: &mut State, req: &Request) -> Response {
             // If the under-cap commit of a need is incomplete, a retry resumes
             // that commit. The mandate check above also applies: an expired
             // mandate rejects the retry (a revocation drops the commit). If
-            // the cap or scope of a new grant excludes the pending commit, the
-            // commit is dropped and the need gets a new dispatch.
+            // the cap, the budget or the scope excludes the pending commit,
+            // the commit is dropped and the need gets a new dispatch.
             if let Some(index) = state.pending_commits.iter().position(|p| {
                 p.principal == principal && p.delegate == delegate && p.jurisdiction == jurisdiction && p.envelope == envelope
             }) {
                 let commit = state.pending_commits.remove(index);
-                if commit.price_cents <= per_item && commit.category == mandate_category {
+                if commit.category == mandate_category
+                    && delegate_can_close(state, &principal, &delegate, &commit.environment_id, &commit.offer_id, commit.price_cents)
+                {
                     return commit_under_cap(state, commit);
                 }
             }
             // The dispatch is manual, also for a sealed auto-close envelope,
             // thus no match closes in the environment. The coordinator
-            // compares the matched price with the cap, then commits or holds.
+            // compares the matched price with the cap and the budget, then
+            // commits or holds.
             let shortlist = match attempt_match(state, &principal, &jurisdiction, &envelope, None, true) {
                 Ok(Some(r)) => r,
                 Ok(None) => {
@@ -1025,7 +1105,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     ]),
                 );
             }
-            if price_cents <= per_item {
+            if delegate_can_close(state, &principal, &delegate, &environment_id, &offer_id, price_cents) {
                 commit_under_cap(
                     state,
                     PendingCommit {
@@ -1096,7 +1176,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             };
             // At the approval, the mandate must apply to the held match. The
             // coordinator examines the expiry and the category again, but not
-            // the cap.
+            // the cap or the budget.
             // See poc/contracts/service-behavior.md, "Ownership and retries".
             if valid_mandate(&state.mandates, &approval.principal, &approval.delegate, now_secs())
                 .filter(|m| m.category == approval.category)
@@ -1549,6 +1629,40 @@ mod tests {
         assert_eq!(a, b);
         assert_ne!(a, c);
         assert_eq!(a.len(), 16);
+    }
+
+    #[test]
+    fn the_monthly_budget_counts_each_match_of_the_month_one_time() {
+        const MONTH: i64 = 30 * 86400;
+        let spending = |id: &str, price_cents: i64, ts: i64| Spending { match_id: id.to_string(), price_cents, ts };
+        let mut mandate = Mandate {
+            principal: String::from("maya"),
+            delegate: String::from("pat"),
+            category: String::from("housewares"),
+            per_item_limit_cents: 14000,
+            monthly_budget_cents: Some(25000),
+            grant_ts: 1000,
+            expiry_ts: 1000 + 3 * MONTH,
+            revoked: false,
+            spending: vec![spending("m1", 12000, 1000), spending("m2", 12000, 1001)],
+        };
+        assert_eq!(mandate.available_budget_cents("", 1002), Some(1000));
+        assert!(mandate.permits("m3", 1000, 1002) && !mandate.permits("m3", 1001, 1002));
+        // A retry does not count its own match.
+        assert_eq!(mandate.available_budget_cents("m2", 1002), Some(13000));
+        assert!(mandate.permits("m2", 12000, 1002));
+        // The budget starts again after 30 days, and not before.
+        assert_eq!(mandate.available_budget_cents("", 1000 + MONTH - 1), Some(1000));
+        assert_eq!(mandate.available_budget_cents("", 1000 + MONTH), Some(25000));
+        // The per-item limit applies also when the budget is sufficient.
+        assert!(!mandate.permits("m3", 14001, 1000 + MONTH));
+        // The approvals of the principal can go above the budget.
+        mandate.spending.push(spending("m3", 18000, 1002));
+        assert_eq!(mandate.available_budget_cents("", 1002), Some(0));
+        // Without a budget, only the per-item limit applies.
+        mandate.monthly_budget_cents = None;
+        assert_eq!(mandate.available_budget_cents("", 1002), None);
+        assert!(mandate.permits("m4", 14000, 1002));
     }
 
     #[test]

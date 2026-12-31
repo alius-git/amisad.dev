@@ -2,7 +2,7 @@
   "schema": "yuruna.sbom-inventory/v1",
   "generator": "tools/Sync-Sbom.py",
   "name": "amisad.dev",
-  "source_inputs_sha256": "fdb931f89aa741d8f0c37d6f7546df25ea66d6995b4a23edc29b8bd991593170",
+  "source_inputs_sha256": "58d4a810f32fcc827d61d38d6388cae5d53258be70169269c1d76b1c7295585a",
   "source_files": {
     ".gitattributes": "8313fda7d87c2eea59b89e7db4fea2dcd06cb3ba7925eb90524248bcc64f6bef",
     ".gitignore": "b9ffe35f7cbd6a4fb234502c05b6a2c286d62af4c513117ed450281fa36ccac3",
@@ -196,7 +196,7 @@
     "poc/demo/data-view/ui/shared.css": "d34c2c6fc5190cd715aee0f1df05190739563b1236368f6d8ee939d2b6bcd0ce",
     "poc/demo/data-view/ui/shared.js": "c4d516a87301d69843d24f61b7ec5ffa9b3559a47fbec1f5cfc5f83ccfef9497",
     "poc/demo/read.more.md": "2533a4387589f91505f2787465a8fcc51d9e85c9cdb144b8a44c7151724178df",
-    "poc/read.more.md": "cd4ebcb0e01e4b1f50d768a50e2f837c621a6bfbca253f0481219b5eebb2f7f0",
+    "poc/read.more.md": "3fd0c0d04ecec8dd83db9bc18ff3a4d13e9c15dd16c5709770b0d1c021e29927",
     "poc/test.md": "ea6d7aabd738ab3617c279028b7593513c2dc2a67d19ebd98e91ab149013fc49",
     "poc/test/Invoke-AmisAdHostContractTest.ps1": "a88c6632ee8e151d85b65cea1f2e59bb0cb27c8c9a5967707b3e1e8a72a86e20",
     "poc/test/amisad-scenario.sh": "8676829fd2e4f8e15eef682f0cd6fef4c9f6710daa5736fa3ffc44f9e92e6f12",
@@ -301,7 +301,7 @@
     "tools/Sync-Sbom.py": "5499fd73a3401faa992e96c4f159c2759953f465feb391c087ed3666ab22b3dd",
     "tools/Test-DocTranslation.py": "5df6b2971a42b3e496954ae490cfb52635547cb063e4c7e421af8b8c0681bd22",
     "tools/githooks/commit-msg": "96bc09ad076e8083a67f05bd829145bb2469c316d94cbfb6d5266cf14131a6a6",
-    "tools/githooks/pre-commit": "bdeb996c897ba5c3426084600b8620fc82169c321e89087fe7409cdf0c623d31",
+    "tools/githooks/pre-commit": "b70377b30ac4243bc48f6661e7dbead6fc4684ac30092707e702c4fc6769d4c2",
     "tools/sbom-policy.json": "cc46875247a0025215b8a7d189f6cdb5c22b76a71275fdb0cf0fb70ababe8ea2",
     "tools/sbom_dependencies.py": "45ac24276c59861d80b33238871eab1b15749ac18a6db4ba9b610bce3eae54d4",
     "tools/sbom_provisioning.py": "4d51f1eadf2fc82f180450000a22565e04cb3e9b88792b37304d8c39908521a0"

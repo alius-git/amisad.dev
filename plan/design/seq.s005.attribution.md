@@ -17,13 +17,13 @@ sequenceDiagram
     participant LedgerSvc as ledger-svc
 
     Note over Marcel,LedgerSvc: Seeded - Elena's summer collection live in seller-svc
-    Marcel->>AdsSvc: Create campaign - region, need category, budget, per-match commitment
+    Marcel->>AdsSvc: Create campaign - region, need category, budget, per-match commitment, start and end times
     Marcel->>AdsSvc: Issue creative brief
     AdsSvc->>Kai: New brief appears in the list of briefs
     Kai->>AdsSvc: Produce asset - approved creative
     Marcel->>AdsSvc: Place approved asset - campaign active, pacing begins
     BuyerApp->>Coordinator: Need envelope in campaign category and region, manual approval policy
-    Coordinator->>AdsSvc: Fetch the region's active campaigns
+    Coordinator->>AdsSvc: Fetch the region's active campaigns between their start and end times
     Coordinator->>SliceRT: Environment - envelope, offers, and campaigns travel in
     SliceRT->>SliceRT: Campaign qualifies the offer - creative rendered inside the environment, logged on ingress
     SliceRT-->>Coordinator: Shortlist - the offer carries the creative

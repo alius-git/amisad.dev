@@ -61,25 +61,33 @@ The liveness probe in each chart reads `/health`, thus Kubernetes then restarts 
   The coordinator keeps shortlists and completed bookings in memory, thus a restart removes these handles.
   With `DATABASE_URL`, the instructions and orders stay available after a restart.
 - For each delegated need, the coordinator requests a shortlist (policy `manual`).
-  Then it compares the price with the per-item limit of the mandate.
+  Then it compares the price with the per-item limit and the available budget of the mandate.
   If the environment gives a match record, the response is HTTP 502 (`manual_dispatch_ignored`), without a consent use or order.
   Thus the auditor reports the settlement instruction from that environment as a match without consent.
-- A match above the limit waits for approval until its commit is complete.
+- A mandate can have a budget for each month (`monthly_budget_cents`).
+  A month has 30 days, and the first month starts at the grant.
+  A new grant starts a new budget.
+  The delegate workspace shows the remaining amount for this month in `available_budget_cents`.
+- Each delegated match uses the budget one time, also after an approval or a new attempt.
+  A pending commit also uses the budget.
+  If the seller rejects the order with HTTP 4xx, the match does not use the budget.
+  A refund does not change the budget.
+- A match above the limit or the available budget waits for approval until its commit is complete.
   After HTTP 502 or 503, the principal can approve the match again.
   Each attempt records one mandate use and sends the same instruction and order, which get HTTP 200 if they exist.
   After the commit, a second approval gets HTTP 404 (`held_match_not_found`).
 - At the time of approval, the mandate must be active and have the category of the match.
   If not, the response is HTTP 403 (`mandate_not_valid`), and the match continues to wait.
   The coordinator then records nothing, because the auditor rejects a use outside the mandate.
-  The principal can approve a price above the limit, thus the coordinator does not compare the price again.
-- After HTTP 502 or 503, a commit within the limit stays pending.
+  The principal can approve a price above the limit or the budget, thus the coordinator does not compare the price again.
+- After HTTP 502 or 503, a commit within the limit and the budget stays pending.
   It continues when the same delegate sends the same envelope for the same jurisdiction and principal.
   The coordinator uses the same environment, offer and match ID, and records one more mandate use.
   The existing instruction and order get HTTP 200.
   After the commit is complete, the same request is a new purchase.
 - Before the coordinator continues a pending commit, it examines the mandate.
   If the mandate expired, the coordinator refuses the request.
-  If the limit or category does not include the commit, the coordinator removes the commit and sends the need to a new environment.
+  If the limit, budget or category does not include the commit, the coordinator removes the commit and sends the need to a new environment.
   If the seller rejects the order with HTTP 4xx, for example for an unknown offer, the commit does not stay pending.
   After HTTP 5xx or a lost connection, it stays pending.
 - If the principal revokes the mandate, the coordinator removes its pending commits and the matches that wait for approval.
@@ -121,10 +129,18 @@ The liveness probe in each chart reads `/health`, thus Kubernetes then restarts 
   An empty chain with the genesis head is correct.
   If the evidence is missing or has an incorrect format, the response is HTTP 502.
   Each environment must have exactly the entries `created`, `attested`, `executed` or `aborted`, then `destroyed`, in this sequence.
+- The auditor calculates the budget of each mandate again from the consent chain.
+  It counts only the matches with a confirmed settlement.
+  If the delegate closed a match above the budget without an approval, the certification is not successful.
 - The auditor compares the settlement rows with the settlement instructions.
   The parties and amounts must agree with the confirmed instruction.
   A refund must have one negative amount for each party, all with the same case.
   If a row has no instruction or the amounts are duplicate, partial, too large or contradictory, the certification is not successful.
+- A campaign can have a start time (`start_ts`) and an end time (`end_ts`), in seconds since 1970-01-01 UTC.
+  Only between these times, `ads-svc` gives the active campaign to the coordinator.
+  If a time is missing, the campaign has no limit on that side.
+  A buyer can accept a boosted offer after the end time.
+  The campaign then pays the ad partner credit, because the settlement includes it.
 
 The ledger service gives the ledger entry hash (`row_hash`) as `hash` and the previous ledger entry hash (`prev_hash`) as `prev`.
 The party `network` gets the carrier share.

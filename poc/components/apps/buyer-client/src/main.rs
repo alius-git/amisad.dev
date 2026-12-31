@@ -199,17 +199,15 @@ fn post_as(path: &str, body: &json::Json, ok: u16) {
     }
 }
 
-fn grant_mandate(delegate: &str, category: &str, per_item_cents: i64) {
-    post_as(
-        "/v1/mandates",
-        &json::obj(vec![
-            ("token", json::s(&issue_token())), // Maya, the principal
-            ("delegate", json::s(delegate)),
-            ("category", json::s(category)),
-            ("per_item_cents", json::n(per_item_cents)),
-        ]),
-        201,
-    );
+fn grant_mandate(delegate: &str, category: &str, per_item_cents: i64, monthly_budget_cents: Option<i64>) {
+    let mut mandate = vec![
+        ("token", json::s(&issue_token())), // Maya, the principal
+        ("delegate", json::s(delegate)),
+        ("category", json::s(category)),
+        ("per_item_cents", json::n(per_item_cents)),
+    ];
+    mandate.extend(monthly_budget_cents.map(|budget| ("monthly_budget_cents", json::n(budget))));
+    post_as("/v1/mandates", &json::obj(mandate), 201);
 }
 
 fn revoke_mandate(delegate: &str) {
@@ -425,9 +423,9 @@ fn main() {
         Some("consents") => consents(),
         Some("grant-mandate") => match (args.get(2), args.get(3), args.get(4)) {
             (Some(delegate), Some(category), Some(cap)) => {
-                grant_mandate(delegate, category, cap.parse().unwrap_or(0))
+                grant_mandate(delegate, category, cap.parse().unwrap_or(0), args.get(5).map(|budget| budget.parse().unwrap_or(0)))
             }
-            _ => fail("usage: buyer-client grant-mandate <delegate> <category> <per_item_cents>"),
+            _ => fail("usage: buyer-client grant-mandate <delegate> <category> <per_item_cents> [monthly_budget_cents]"),
         },
         Some("revoke-mandate") => match args.get(2) {
             Some(delegate) => revoke_mandate(delegate),
@@ -459,7 +457,7 @@ fn main() {
             _ => fail("usage: buyer-client disclose <case_id> <artifact> [ttl_secs]"),
         },
         _ => fail(
-            "usage: buyer-client submit | wait <handle> | run | shortlist | campaign | book <handle> <offer_id> [slot_id] | notifications <handle> | open <dress|decanter> | pause | withdraw | resume | consents | grant-mandate <delegate> <category> <per_item_cents> | revoke-mandate <delegate> | workspace <actor> | delegate-need <actor> <category> <budget_cents> [attribute] | approve <handle> | activity | disclose <case_id> <artifact> [ttl_secs]\n\
+            "usage: buyer-client submit | wait <handle> | run | shortlist | campaign | book <handle> <offer_id> [slot_id] | notifications <handle> | open <dress|decanter> | pause | withdraw | resume | consents | grant-mandate <delegate> <category> <per_item_cents> [monthly_budget_cents] | revoke-mandate <delegate> | workspace <actor> | delegate-need <actor> <category> <budget_cents> [attribute] | approve <handle> | activity | disclose <case_id> <artifact> [ttl_secs]\n\
              Pause revokes participation only. Withdraw revokes contribution.\n\
              Resume grants both participation and contribution.",
         ),

@@ -707,6 +707,106 @@ class Contracts(unittest.TestCase):
                 self.assertEqual(len(dispatches), 2, 'dispatched anew')
                 self.assertEqual(call(seller, '/v1/orders')[1]['count'], 0)
 
+    def test_a_match_above_the_available_monthly_budget_waits_for_approval(self):
+        # Each match counts one time in the budget: from its mandate use, thus also while
+        # its commit is pending. A price within the per-item limit is not sufficient. After
+        # an approval, the match also counts. A new grant starts a new budget.
+        with self.under_cap_lab(503, monthly_budget_cents=25000) as (coordinator, seller, ledger, dispatches):
+            def available():
+                scope = call(coordinator, '/v1/delegate/workspace', dict(token='pat'))[1]['principals'][0]
+                self.assertEqual((scope['per_item_cents'], scope['monthly_budget_cents']), (14000, 25000), scope)
+                return scope['available_budget_cents']
+            self.assertEqual(available(), 13000, 'a pending commit uses the budget')
+            status, other = call(coordinator, '/v1/delegate/needs', dict(self.DELEGATED_NEED, envelope='another'))
+            self.assertEqual((status, other.get('status')), (201, 'committed'), other)
+            self.assertEqual(available(), 1000)
+            status, resumed = call(coordinator, '/v1/delegate/needs', self.DELEGATED_NEED)
+            self.assertEqual((status, resumed.get('status'), resumed.get('match_id')), (201, 'committed', self.pot_match(1)), resumed)
+            self.assertEqual(available(), 1000, 'the retry counts its match one time')
+            consents = call(ledger, '/v1/consents')[1]
+            status, held = call(coordinator, '/v1/delegate/needs', dict(self.DELEGATED_NEED, envelope='a third need'))
+            self.assertEqual((status, held.get('status')), (201, 'held-for-approval'), held)
+            self.assertEqual(call(ledger, '/v1/consents')[1], consents, 'no mandate use before the approval')
+            self.assertEqual((call(seller, '/v1/orders')[1]['count'], available()), (2, 1000))
+            status, approved = call(coordinator, '/v1/mandates/approve', dict(token='maya', handle=held['handle']))
+            self.assertEqual((status, approved.get('status'), approved.get('via')), (201, 'committed', 'approval'), approved)
+            self.assertEqual((call(seller, '/v1/orders')[1]['count'], available()), (3, 0))
+            status, granted = call(coordinator, '/v1/mandates', dict(self.MANDATE, monthly_budget_cents=25000))
+            self.assertEqual((status, granted.get('monthly_budget_cents')), (201, 25000), granted)
+            self.assertEqual(available(), 25000, 'a new grant starts a new budget')
+            for match_id, _ in self.instructions(ledger):
+                self.assertEqual(call(ledger, '/v1/settlements/confirm', dict(match_id=match_id), BEARER)[0], 201)
+            with service('audit-svc', LEDGER_URL=ledger) as audit:
+                self.assertTrue(call(audit, '/v1/certify', {})[1]['consent']['ok'])
+
+    def test_a_rejected_order_does_not_use_the_monthly_budget(self):
+        with self.under_cap_lab(409, monthly_budget_cents=12000) as (coordinator, seller, ledger, dispatches):
+            status, committed = call(coordinator, '/v1/delegate/needs', self.DELEGATED_NEED)
+            self.assertEqual((status, committed.get('status')), (201, 'committed'), committed)
+            self.assertEqual((len(dispatches), committed['match_id']), (2, self.pot_match(2)))
+            status, held = call(coordinator, '/v1/delegate/needs', self.DELEGATED_NEED)
+            self.assertEqual((status, held.get('status')), (201, 'held-for-approval'), held)
+            self.assertEqual(call(seller, '/v1/orders')[1]['count'], 1)
+            self.assertEqual(call(ledger, '/v1/settlements/confirm', dict(match_id=committed['match_id']), BEARER)[0], 201)
+            with service('audit-svc', LEDGER_URL=ledger) as audit:
+                self.assertTrue(call(audit, '/v1/certify', {})[1]['consent']['ok'])
+
+    def test_an_incorrect_monthly_budget_is_refused_and_no_budget_stays_possible(self):
+        def upstream(path, body):
+            return 200, {'actor': body['token'], 'class': 'person'}
+        with peer(upstream) as identity_peer, service('ledger-svc') as ledger, service('fabric-coordinator', IDENTITY_URL=identity_peer, LEDGER_URL=ledger) as coordinator:
+            for budget in [0, -1, 1.5, '25000', None]:
+                with self.subTest(budget=budget):
+                    status, refused = call(coordinator, '/v1/mandates', dict(self.MANDATE, monthly_budget_cents=budget))
+                    self.assertEqual((status, refused.get('code')), (400, 'invalid_request'), refused)
+            self.assertEqual(call(ledger, '/v1/consents')[1]['entries'], [])
+            self.assertEqual(call(coordinator, '/v1/mandates', self.MANDATE)[0], 201)
+            scope = call(coordinator, '/v1/delegate/workspace', dict(token='pat'))[1]['principals'][0]
+            self.assertEqual([field for field in scope if 'budget' in field], [])
+
+    def test_a_campaign_boosts_only_between_its_times_and_keeps_its_credit(self):
+        # The coordinator gets a campaign only between its start and its end. A buyer can
+        # accept a boosted offer after the end. The ledger and the ads service then have the
+        # same credit.
+        dispatches = []
+        with peer(lambda *_: (200, {})) as sink, service('seller-svc', COORDINATOR_URL=sink, CONNECT_URL=sink) as seller, service('ledger-svc') as ledger, service('ads-svc') as ads:
+            self.assertEqual(call(seller, '/v1/offers', OFFER)[0], 201)
+            def activate(**times):
+                campaign = dict(tenant='tenant-b', region='eu', category='dress', ad_cents_per_match=20, budget_cents=100)
+                campaign_id = call(ads, '/v1/campaigns', dict(campaign, **times))[1]['campaign_id']
+                asset_id = call(ads, '/v1/assets', dict(campaign_id=campaign_id, creator='kai'))[1]['asset_id']
+                self.assertEqual(call(ads, '/v1/campaigns/activate', dict(campaign_id=campaign_id, asset_id=asset_id))[0], 200)
+                return campaign_id
+            def upstream(path, body):
+                if path == '/v1/verify':
+                    return 200, {'actor': body['token'], 'class': 'person'}
+                if path == '/v1/placements':
+                    return 200, dict(endpoint=stub)
+                if path == '/v1/environments':
+                    dispatches.append([c['campaign_id'] for c in body['campaigns']])
+                    boost = [dict(campaign_id=c['campaign_id'], asset_id=c['asset_id'], ad_cents=c['ad_cents_per_match']) for c in body['campaigns']]
+                    entry = dict(OFFER, campaign=boost[0]) if boost else OFFER
+                    return 201, dict(environment_id=f'e{len(dispatches)}', need_context='dress', shortlist=[entry])
+                return call(seller, path, body)
+            with peer(upstream) as stub, service('fabric-coordinator', IDENTITY_URL=stub, RESOURCE_URL=stub, ADS_URL=ads, SELLER_URL=stub, LEDGER_URL=ledger) as coordinator:
+                now = int(time.time())
+                running = activate(start_ts=now - 60, end_ts=now + 3)
+                activate(start_ts=now + 3600)
+                need = dict(token='buyer', jurisdiction='eu', envelope='sealed')
+                handle = call(coordinator, '/v1/needs', need)[1]['handle']
+                self.assertEqual(dispatches, [[running]])
+                while time.time() < now + 3:
+                    time.sleep(.05)
+                self.assertEqual(call(coordinator, '/v1/needs', dict(need, envelope='sealed-later'))[0], 201)
+                self.assertEqual(dispatches, [[running], []])
+                status, booking = call(coordinator, '/v1/bookings', dict(handle=handle, offer_id='o1'))
+                self.assertEqual((status, booking.get('boosted')), (201, True), booking)
+                splits = call(ledger, '/v1/settlements/instructions')[1]['instructions'][0]['splits']
+                paid = {s['party']: s['amount_cents'] for s in splits}
+                credit = call(ads, '/v1/attributions')[1]
+                self.assertEqual((credit['closed_matches'], credit['agency_cents_total'], credit['creator_cents_total']),
+                                 (1, paid['agency'], paid['creator']))
+
     @staticmethod
     def pot_match(dispatch):
         import hashlib
@@ -717,12 +817,12 @@ class Contracts(unittest.TestCase):
         return [(i['match_id'], i['value_cents']) for i in call(ledger, '/v1/settlements/instructions')[1]['instructions']]
 
     @contextlib.contextmanager
-    def under_cap_lab(self, first_order, lose_response=False):
+    def under_cap_lab(self, first_order, lose_response=False, **mandate):
         """Seller, ledger and coordinator after an incomplete commit of Pat's pot need,
         with a price below the per-item limit. The first order answers `first_order`
         (with `lose_response`, the 201 of the seller is lost first), the instruction is
         recorded, and the coordinator answered 502. Each dispatch is environment e<n>.
-        Gives (coordinator, seller, ledger, dispatches)."""
+        `mandate` adds fields to the grant. Gives (coordinator, seller, ledger, dispatches)."""
         pot = {**OFFER, 'offer_id': 'pot', 'category': 'housewares', 'price_cents': 12000}
         entry = dict(offer_id='pot', tenant='tenant-b', category='housewares', price_cents=12000)
         dispatches, failed = [], [False]
@@ -745,7 +845,7 @@ class Contracts(unittest.TestCase):
                     return first_order, {'error': 'refused'}
                 return call(seller, path, body)
             with peer(upstream) as stub, service('fabric-coordinator', IDENTITY_URL=stub, RESOURCE_URL=stub, ADS_URL=stub, SELLER_URL=stub, LEDGER_URL=ledger, LEDGER_WRITE_TOKEN=WRITE_TOKEN) as coordinator:
-                self.assertEqual(call(coordinator, '/v1/mandates', self.MANDATE)[0], 201)
+                self.assertEqual(call(coordinator, '/v1/mandates', dict(self.MANDATE, **mandate))[0], 201)
                 status, failure = call(coordinator, '/v1/delegate/needs', self.DELEGATED_NEED)
                 self.assertEqual((status, failure.get('code')), (502, 'upstream_failed'), failure)
                 self.assertEqual(self.instructions(ledger), [(self.pot_match(1), 12000)])

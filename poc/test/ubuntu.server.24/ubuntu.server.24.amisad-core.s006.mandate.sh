@@ -39,11 +39,11 @@ amisad_curl -X POST "${SELLER}/v1/offers" \
 amisad_curl -X POST "${SELLER}/v1/offers" \
     -d '{"offer_id":"premium-vase-06","tenant":"elena-atelier","title":"Premium crystal vase","category":"housewares","region":"region-a","price_cents":18000,"deliver_by_days":10,"auto_close":false,"attributes":["premium"]}'
 
-echo "== Maya grants Pat a household-goods mandate (per-item limit 14000) =="
-target/release/buyer-client grant-mandate pat housewares 14000 | python3 -c "
+echo "== Maya grants Pat a household-goods mandate (per-item limit 14000, monthly budget 30000) =="
+target/release/buyer-client grant-mandate pat housewares 14000 30000 | python3 -c "
 import sys, json
 m = json.load(sys.stdin)
-assert m['per_item_cents'] == 14000 and m['principal'] != m['delegate'], m
+assert m['per_item_cents'] == 14000 and m['monthly_budget_cents'] == 30000 and m['principal'] != m['delegate'], m
 assert 'pat' not in json.dumps(m).lower() and 'maya' not in json.dumps(m).lower(), m
 print('ASSERT mandate recorded (pseudonymous) OK')
 "
@@ -53,7 +53,8 @@ target/release/buyer-client workspace pat | python3 -c "
 import sys, json
 p = json.load(sys.stdin)['principals']
 assert len(p) == 1 and p[0]['category'] == 'housewares' and p[0]['per_item_cents'] == 14000, p
-print('ASSERT delegate workspace shows the principal OK')
+assert p[0]['monthly_budget_cents'] == p[0]['available_budget_cents'] == 30000, p
+print('ASSERT delegate workspace shows the principal and the budget OK')
 "
 
 echo "== Pat closes an in-scope match within the per-item limit on his own authority =="
@@ -106,6 +107,27 @@ print('ASSERT match above the per-item limit closes via principal approval OK')
 resp=$(amisad_curl "${SELLER}/v1/orders")
 ORDERS_AFTER_APPROVE=$(echo "$resp" | python3 -c 'import sys,json;print(json.load(sys.stdin)["count"])')
 python3 -c "assert int('${ORDERS_AFTER_APPROVE}') == int('${ORDERS_AFTER_UNDER}') + 1; print('ASSERT approved closing added one order OK')"
+
+echo "== Target verification point: a match within the per-item limit but above the available budget is pending approval =="
+target/release/buyer-client workspace pat | python3 -c "
+import sys, json
+p = json.load(sys.stdin)['principals']
+# 30000 less the two closings (11000 and 18000)
+assert p[0]['available_budget_cents'] == 1000, p
+print('ASSERT the closings decrease the available budget OK')
+"
+target/release/buyer-client delegate-need pat housewares 12000 | python3 -c "
+import sys, json
+r = json.load(sys.stdin)
+assert r['status'] == 'held-for-approval' and 'handle' in r, r
+print('ASSERT match above the available budget pending approval OK')
+"
+resp=$(amisad_curl "${SELLER}/v1/orders")
+ORDERS_ABOVE_BUDGET=$(echo "$resp" | python3 -c 'import sys,json;print(json.load(sys.stdin)["count"])')
+if [ "$ORDERS_ABOVE_BUDGET" != "$ORDERS_AFTER_APPROVE" ]; then
+    echo "match above the available budget committed before approval (${ORDERS_AFTER_APPROVE} -> ${ORDERS_ABOVE_BUDGET})" >&2
+    exit 9
+fi
 
 echo "== Target verification point: an out-of-scope need is refused at submission (zero environments) =="
 ATTEST_BEFORE_OOS=$(PSQL "SELECT count(*) FROM ledger.attestation_ledger")

@@ -10,7 +10,7 @@
 // audit-svc does not write to a ledger or read personal data, as its access
 // log (all GETs) shows. In-memory (POC).
 
-use amisad_common::{json, request, serve_app, sha256, Request, Response, ServiceInfo};
+use amisad_common::{budget_month, json, request, serve_app, sha256, Request, Response, ServiceInfo};
 
 use std::collections::{HashMap, HashSet};
 
@@ -102,9 +102,9 @@ fn lifecycle_violations(entries: &[json::Json]) -> i64 {
 /// when it executes with a consent. The match of a buyer must have
 /// participation that was not revoked (as at execution, missing history is a
 /// grant). A delegated match must have an active, unexpired mandate with the
-/// same category. Its price must be in the per-item limit, unless the
-/// principal approved it. A disclosure must have an unexpired grant for that
-/// one case.
+/// same category. Its price must be in the per-item limit and in the monthly
+/// budget, unless the principal approved it. A disclosure must have an
+/// unexpired grant for that one case.
 ///
 /// Each settlement instruction (one for each match) must have one or more
 /// participation or mandate uses. A commit retry records a use for each
@@ -113,8 +113,13 @@ fn lifecycle_violations(entries: &[json::Json]) -> i64 {
 /// Returns the number of invalid uses and incorrect entries, plus the number
 /// of matches with no consent use.
 fn consent_violations(entries: &[json::Json], instructions: &[json::Json]) -> i64 {
+    let confirmed: HashSet<&str> = instructions.iter()
+        .filter(|instruction| instruction.bool_of("confirmed") == Some(true))
+        .filter_map(|instruction| instruction.str_of("match_id"))
+        .collect();
     let mut participation: HashMap<&str, &str> = HashMap::new();
     let mut mandates: HashMap<(&str, &str), Option<&json::Json>> = HashMap::new();
+    let mut spending: HashMap<(&str, &str), Spending> = HashMap::new();
     let mut disclosures: HashMap<(&str, &str), Option<&json::Json>> = HashMap::new();
     let mut used: HashSet<&str> = HashSet::new();
     let mut violations = 0;
@@ -130,6 +135,7 @@ fn consent_violations(entries: &[json::Json], instructions: &[json::Json]) -> i6
             ("mandate", "grant" | "revoke") => {
                 let key = (subject, payload.str_of("delegate").unwrap_or(""));
                 mandates.insert(key, (action == "grant").then_some(payload));
+                spending.remove(&key); // a new grant starts a new budget
             }
             ("disclosure", "grant" | "revoke") => {
                 let key = (subject, payload.str_of("scope").unwrap_or(""));
@@ -149,13 +155,18 @@ fn consent_violations(entries: &[json::Json], instructions: &[json::Json]) -> i6
                         && grant.str_of("category") == payload.str_of("category")
                         && match via {
                             "approval" => price.is_some(),
-                            "delegate" => price.zip(grant.i64_of("per_item_cents")).is_some_and(|(p, cap)| p <= cap),
+                            "delegate" => price.zip(grant.i64_of("per_item_cents")).is_some_and(|(p, cap)| p <= cap
+                                && is_within_budget(grant, spending.get(&key), &confirmed, match_id, ts, p)),
                             _ => false,
                         },
                     _ => false,
                 };
                 if match_id.is_empty() || !valid { violations += 1; }
-                else { used.insert(match_id); }
+                else {
+                    used.insert(match_id);
+                    // A retry replaces the use of the previous attempt.
+                    if let Some(p) = price { spending.entry(key).or_default().insert(match_id, (ts, p)); }
+                }
             }
             ("disclosure", "use") => {
                 let key = (subject, payload.str_of("scope").unwrap_or(""));
@@ -169,6 +180,23 @@ fn consent_violations(entries: &[json::Json], instructions: &[json::Json]) -> i6
     violations + instructions.iter()
         .filter(|instruction| !used.contains(instruction.str_of("match_id").unwrap_or("")))
         .count() as i64
+}
+
+/// The time and the price of each match with a valid use of one mandate.
+type Spending<'a> = HashMap<&'a str, (i64, i64)>;
+
+/// Compares the monthly budget of the grant with the price of the match and
+/// the spending in the same month. Only a confirmed settlement is spending,
+/// because the seller can reject an order after the mandate use. A grant
+/// without a budget has no limit for the month.
+fn is_within_budget(grant: &json::Json, spending: Option<&Spending>, confirmed: &HashSet<&str>, match_id: &str, ts: i64, price: i64) -> bool {
+    let Some(budget) = grant.get("monthly_budget_cents") else { return true; };
+    let Some(grant_ts) = grant.i64_of("ts") else { return false; };
+    let spent = spending.into_iter().flatten()
+        .filter(|(id, (used_ts, _))| **id != match_id && confirmed.contains(*id)
+            && budget_month(grant_ts, *used_ts) == budget_month(grant_ts, ts))
+        .fold(price, |sum, (_, (_, other))| sum.saturating_add(*other));
+    budget.as_i64().is_some_and(|budget| spent <= budget)
 }
 
 fn settlement_violations(entries: &[json::Json], instructions: &[json::Json]) -> i64 {
@@ -447,6 +475,23 @@ mod tests {
         ])
     }
 
+    const MONTH: i64 = 30 * 86400;
+
+    fn budget_grant(ts: i64, budget: json::Json) -> json::Json {
+        consent("maya", "mandate", "grant", ts, vec![
+            ("delegate", json::s("pat")),
+            ("category", json::s("housewares")),
+            ("per_item_cents", json::n(14000)),
+            ("monthly_budget_cents", budget),
+            ("expiry_ts", json::n(ts + 3 * MONTH)),
+        ])
+    }
+
+    fn settlements(confirmed: &[&str], pending: &[&str]) -> Vec<json::Json> {
+        let row = |id: &&str, state: bool| json::obj(vec![("match_id", json::s(id)), ("confirmed", json::b(state))]);
+        confirmed.iter().map(|id| row(id, true)).chain(pending.iter().map(|id| row(id, false))).collect()
+    }
+
     fn mandate_use(ts: i64, id: &str, category: &str, price: i64, via: &str) -> json::Json {
         consent("maya", "mandate", "use", ts, vec![
             ("delegate", json::s("pat")),
@@ -528,6 +573,34 @@ mod tests {
         ] {
             // The invalid use, and m1 without valid consent.
             assert_eq!(consent_violations(&chain(&bad), &instructions(&["m1"])), 2, "{why}");
+        }
+    }
+
+    #[test]
+    fn mandate_use_is_checked_against_the_monthly_budget() {
+        let buy = |ts: i64, id: &str, price: i64| mandate_use(ts, id, "housewares", price, "delegate");
+        let grant = |ts: i64| budget_grant(ts, json::n(25000));
+        for (entries, confirmed, pending, violations, why) in [
+            (vec![grant(1), buy(2, "m1", 12000), buy(3, "m2", 13000)], vec!["m1", "m2"], vec![], 0, "exactly the budget"),
+            // The invalid use, and m3 without valid consent.
+            (vec![grant(1), buy(2, "m1", 12000), buy(3, "m2", 12000), buy(4, "m3", 12000)],
+                vec!["m1", "m2", "m3"], vec![], 2, "above the budget"),
+            (vec![grant(1), buy(2, "m1", 12000), buy(3, "m2", 12000), mandate_use(4, "m3", "housewares", 12000, "approval")],
+                vec!["m1", "m2", "m3"], vec![], 0, "above the budget with an approval"),
+            (vec![grant(1), mandate_use(2, "m1", "housewares", 15000, "approval"), buy(3, "m2", 12000)],
+                vec!["m1", "m2"], vec![], 2, "an approved match uses the budget"),
+            (vec![grant(1), buy(2, "m1", 12000), buy(3, "m2", 12000), buy(1 + MONTH, "m3", 12000)],
+                vec!["m1", "m2", "m3"], vec![], 0, "the next month"),
+            (vec![grant(1), buy(2, "m1", 12000), buy(3, "m2", 12000), grant(4), buy(5, "m3", 12000)],
+                vec!["m1", "m2", "m3"], vec![], 0, "a new grant"),
+            (vec![grant(1), buy(2, "m1", 12000), buy(3, "m1", 12000), buy(4, "m2", 12000)],
+                vec!["m1", "m2"], vec![], 0, "a retry counts one time"),
+            // The seller can reject an order after the use and the instruction.
+            (vec![grant(1), buy(2, "m1", 12000), buy(3, "m2", 12000), buy(4, "m3", 12000)],
+                vec!["m1", "m3"], vec!["m2"], 0, "a match without a confirmed settlement"),
+            (vec![budget_grant(1, json::s("25000")), buy(2, "m1", 12000)], vec!["m1"], vec![], 2, "a budget that is not a number"),
+        ] {
+            assert_eq!(consent_violations(&chain(&entries), &settlements(&confirmed, &pending)), violations, "{why}");
         }
     }
 

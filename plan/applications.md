@@ -50,7 +50,7 @@ Beneath the applications sit four **shared platform foundations** -- the matchin
 - **Closing policies** -- per need, choose automatic closing for routine purchases or manual approval for considered ones.
 - **Fulfillment tracking** -- follow every commitment from acceptance through delivery, appointment, or completion.
 - **Consent and participation controls** -- see exactly what participation means. Pause or withdraw entirely at any time.
-- **Delegate mode (Pat)** -- a principal grants a mandate: need categories, per-item limit, closing authority, expiry. The delegate manages needs per principal in strictly separated workspaces. Closings beyond the delegated authority route to the principal for approval. The principal sees a complete activity trail and can revoke instantly.
+- **Delegate mode (Pat)** -- a principal grants a mandate: need categories, per-item limit, monthly budget, closing authority, expiry. The delegate manages needs per principal in strictly separated workspaces. Closings beyond the delegated authority route to the principal for approval. The principal sees a complete activity trail and can revoke instantly.
 
 **Architectural paradigms**
 
@@ -58,7 +58,7 @@ Beneath the applications sit four **shared platform foundations** -- the matchin
 - **Edge-local computation** -- matching executes on-device where possible, otherwise in an attested match environment at the network edge (see [Matching Fabric](#private-matching-fabric)). Offers travel in, results travel out, the need never leaves.
 - **Offline-first mobile experience** -- needs are captured and managed regardless of connectivity. Matching resumes when the edge is reachable.
 - **Policy engine for automatic closing** -- user-authored rules evaluated locally decide what closes without a tap.
-- **Capability-scoped delegated authorization** -- a mandate is a first-class Consent Ledger record, not a shared login. Each delegate action has dual attribution (actor + principal + mandate). At execution time, the fabric makes sure that the action agrees with the scope, the per-item limit, and the expiry. When the mandate ends, the delegate cannot do more actions. Delegates never gain access to the principal's vault beyond the mandated categories.
+- **Capability-scoped delegated authorization** -- a mandate is a first-class Consent Ledger record, not a shared login. Each delegate action has dual attribution (actor + principal + mandate). At execution time, the fabric makes sure that the action agrees with the scope, the per-item limit, the monthly budget, and the expiry. When the mandate ends, the delegate cannot do more actions. Delegates never gain access to the principal's vault beyond the mandated categories.
 - **Event-driven, silence-preserving notifications** -- the application initiates contact only on a fitting match, a fulfillment milestone, or an approval request from a delegate.
 
 ---

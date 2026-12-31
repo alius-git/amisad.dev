@@ -40,7 +40,7 @@ var amis_ad_script = (function () {
     sam:    { name: "Sam",    role: "The Support Agent",           app: "AmisAd/platform (support desk)",
               blurb: "Sam examines each dispute with only the metadata. Support and surveillance are always different functions." },
     pat:    { name: "Pat",    role: "Delegate",                    app: "AmisAd/buyer (delegate mode)",
-              blurb: "Pat acts for Maya under a mandate with a per-item limit and an expiration date. Maya's trail shows each action." }
+              blurb: "Pat acts for Maya under a mandate with a per-item limit, a monthly budget and an expiration date. Maya's trail shows each action." }
   };
   var PERSONA_ORDER = ["maya", "elena", "tom", "marcel", "kai", "priya", "ingrid", "dana", "alex", "sam", "pat"];
 
@@ -60,7 +60,7 @@ var amis_ad_script = (function () {
     { id: "s005", act: "II", name: "s005.attribution -- The campaign",
       tagline: "Advertising without surveillance: the boost occurs in the match environment, and credit is possible without tracking." },
     { id: "s006", act: "II", name: "s006.mandate -- The delegate",
-      tagline: "Pat acts for Maya under a mandate. Maya must approve purchases above the per-item limit." },
+      tagline: "Pat acts for Maya under a mandate. Maya must approve purchases above the per-item limit or the available budget." },
     { id: "s007", act: "II", name: "s007.inventory -- The stockroom",
       tagline: "The connector sends the stock from the ERP system. A lamp with no stock cannot be a match." },
     { id: "s009", act: "II", name: "s009.suppression -- The forecast",
@@ -321,12 +321,16 @@ var amis_ad_script = (function () {
 
       // --- REGION: s005.attribution
       { scenario: "s005", persona: "marcel", label: "Create the campaign",
-        explain: "Only aggregate targeting: a region and a need category. The campaign commits 2000 cents for each match in addition to the price.",
+        explain: "Only aggregate targeting: a region, a need category and a time period of 30 days. The campaign commits 2000 cents for each match in addition to the price.",
         touches: ["ads.campaign"],
         run: async function () {
+          // The clock of this computer can be ahead of the lab clock. Thus the
+          // campaign starts one hour before the present time.
+          var now = Math.floor(Date.now() / 1000);
           return [mk("create campaign", await post("core/30087/v1/campaigns",
             { tenant: "elena-atelier", region: "region-a", category: "tableware",
-              ad_cents_per_match: 2000, budget_cents: 10000 }))];
+              ad_cents_per_match: 2000, budget_cents: 10000,
+              start_ts: now - 3600, end_ts: now + 30 * 86400 }))];
         },
         capture: function (rs) { state.s005_campaign = deepFind(rs, "campaign_id"); } },
       { scenario: "s005", persona: "marcel", label: "Send the creative brief", needs: ["s005_campaign"],
@@ -416,14 +420,15 @@ var amis_ad_script = (function () {
           ];
         } },
       { scenario: "s006", persona: "maya", label: "Grant Pat a mandate",
-        explain: "Category: homegoods. Per-item limit: 140.00. Recorded on the consent ledger as a mandate grant -- the scope itself stays private.",
+        explain: "Category: homegoods. Per-item limit: 140.00. Monthly budget: 400.00. Recorded on the consent ledger as a mandate grant -- the scope itself stays private.",
         touches: ["ledger.consent.maya", "ledger.verify"],
         run: async function () {
           return [mk("grant mandate", await post("core/30080/v1/mandates",
-            { token: await token("maya"), delegate: "pat", category: "homegoods", per_item_cents: 14000 }))];
+            { token: await token("maya"), delegate: "pat", category: "homegoods", per_item_cents: 14000,
+              monthly_budget_cents: 40000 }))];
         } },
       { scenario: "s006", persona: "pat", label: "Open delegate mode",
-        explain: "One view per principal, strictly separated -- Pat sees Maya, the scope, and the per-item limit.",
+        explain: "One view per principal, strictly separated -- Pat sees Maya, the scope, the per-item limit and the available budget.",
         touches: [],
         run: async function () {
           return [mk("workspace", await post("core/30080/v1/delegate/workspace",
@@ -471,6 +476,16 @@ var amis_ad_script = (function () {
           return [mk("out-of-scope need", await post("core/30080/v1/delegate/needs", {
             token: await token("pat"), principal: "maya", category: "dresses", jurisdiction: "region-a",
             envelope: JSON.stringify({ category: "dresses", budget_cents: 20000, region: "region-a",
+              deadline_days: 30, auto_close: false, context: "Delegated household purchase" })
+          }))];
+        } },
+      { scenario: "s006", persona: "pat", label: "Buy above the available budget", optional: true,
+        explain: "The stock pot is within the per-item limit. But the two purchases of this mandate used 300.00 of the monthly budget. Thus the match stays pending approval.",
+        touches: ["ledger.verify", "resource.telemetry", "edge-a.egress"],
+        run: async function () {
+          return [mk("delegated need (budget)", await post("core/30080/v1/delegate/needs", {
+            token: await token("pat"), principal: "maya", category: "homegoods", jurisdiction: "region-a",
+            envelope: JSON.stringify({ category: "homegoods", budget_cents: 12000, region: "region-a",
               deadline_days: 30, auto_close: false, context: "Delegated household purchase" })
           }))];
         } },
