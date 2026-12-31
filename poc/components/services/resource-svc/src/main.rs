@@ -1,17 +1,18 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 42990467-4bd0-4417-8bd6-067247b5bd7b
-// AmisAd POC resource-svc: minimal carrier control plane. Registers edge
-// slice endpoints per region with capacity, answers placement requests -
-// placement defaults to the region with the most capacity. Tom's allocation
-// policy restricts a jurisdiction to compliant regions, excluding roomier
-// ones (s004.failover).
-// Slice lifecycle telemetry is recorded, and every "aborted" event raises an
-// incident in the operator queue. An edge may register with a lease that it
-// renews; a lapsed edge gets no placement. With DATABASE_URL set, policies
-// write through to PostgreSQL first and reload on start: a jurisdiction with
-// no policy is placed on any region, so a lost policy would fail open. Edges,
-// telemetry and incidents stay in memory.
+// AmisAd POC resource-svc: a minimal carrier control plane. It registers the
+// edge slice endpoints and capacity of each region and answers placement
+// requests. The default placement is the region with the most capacity. Tom's
+// allocation policy limits a jurisdiction to compliant regions, also if others
+// have more capacity (s004.failover).
+//
+// Slice lifecycle telemetry is recorded, and each "aborted" event makes an
+// incident in the operator queue. An edge can register with a lease that it
+// renews. After the expiry, it gets no placement. With DATABASE_URL set,
+// policies write through to PostgreSQL first and reload at startup. A
+// jurisdiction without a policy can use all regions, thus a lost policy removes
+// its limit. Edges, telemetry and incidents stay in memory.
 
 use amisad_common::{json, serve_app, Request, Response, ServiceInfo};
 use postgres::Client;
@@ -23,13 +24,13 @@ struct Edge {
     region: String,
     endpoint: String,
     capacity: i64,
-    // When a leased registration lapses unless renewed; None never lapses.
+    // The expiry time of a lease that is not renewed. None does not expire.
     expires_at: Option<Instant>,
 }
 
 struct State {
     edges: Vec<Edge>,
-    allocation_policies: Vec<(String, Vec<String>)>, // (jurisdiction, allowed regions)
+    allocation_policies: Vec<(String, Vec<String>)>, // (jurisdiction, permitted regions)
     telemetry: Vec<json::Json>,
     incidents: Vec<json::Json>,
     db: Option<Client>,
@@ -40,8 +41,8 @@ fn store_error(db: &Client, what: &str, e: postgres::Error) -> Response {
     database::store_error("resource-svc", db, what, e)
 }
 
-/// A policy whose regions cannot be read keeps no region, so its jurisdiction
-/// gets no placement until the policy is set again, rather than any region.
+/// A policy with unreadable regions has no region. Thus its jurisdiction gets
+/// no placement, and not all regions, until the policy is set again.
 fn load_allocation_policies(db: &mut Client) -> Vec<(String, Vec<String>)> {
     db.query("SELECT jurisdiction, regions FROM resource.allocation_policies ORDER BY jurisdiction", &[])
         .unwrap_or_else(|e| {
@@ -92,7 +93,8 @@ fn place<'a>(
         .max_by_key(|e| e.capacity)
 }
 
-/// Whole seconds left on a lease, rounded up, so 0 means lapsed.
+/// Full seconds that remain on a lease, rounded up. Thus 0 means
+/// that the lease expired.
 fn remaining_lease_seconds(expires_at: Instant, now: Instant) -> i64 {
     let left = expires_at.saturating_duration_since(now);
     (left.as_secs() + u64::from(left.subsec_nanos() > 0)) as i64
@@ -113,8 +115,9 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 return Response::problem_detail(400, "invalid_request", "capacity must be an integer");
             }
             let capacity = body.i64_of("capacity").unwrap_or(1);
-            // A lease lapses unless the edge registers again within it; a
-            // registration without one stays until it is replaced.
+            // An edge must register again during its lease, or the lease
+            // expires. A registration without a lease stays until it is
+            // replaced.
             let lease_secs = match body.get("lease_secs") {
                 None => None,
                 Some(value) => match value.as_i64() {
@@ -216,7 +219,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Ok(b) => b,
                 Err(_) => return Response::problem(400, "invalid_request"),
             };
-            // A terminated slice is an operator incident, not just a log line.
+            // A terminated slice is an operator incident and not only a log
+            // line.
             if body.str_of("event") == Some("aborted") {
                 state.incidents.push(body.clone());
             }

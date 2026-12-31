@@ -2,17 +2,16 @@
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2026-2027 by Alisson Sol et al.
 # GUID: 42fa8db5-7c9d-4a74-950a-f95b2fc39e9b
-"""The application database role's password: made for each build by the deploy step, set
-through psql standard input, published only as the Kubernetes Secret the
-ledger, seller and resource charts read, and written nowhere else. The ledger
-write token: made for each build by the same step, right after the password,
-and published only as the Kubernetes Secret the ledger and its writers read.
+"""For each build, the deploy step makes the password of the application database
+role and then the ledger write token. It sets the password through the standard
+input of psql. The ledger, seller and resource charts read the password from a
+Kubernetes Secret. The ledger and its writers read the token from a Kubernetes
+Secret. The step does not write these values to a different location.
 
-The deploy step's function runs with private openssl, sudo, pg_isready, psql
-and kubectl fixtures that log their arguments and standard input; base64 and tr
-are the real tools. The apiserver fixture can refuse its first dials and the
-PostgreSQL fixtures can refuse their first connections, the way a cluster and a
-database that are still starting do.
+The function of the deploy step runs with fixtures for openssl, sudo, pg_isready,
+psql and kubectl that log their arguments and standard input. base64 and tr are
+the real tools. The apiserver fixture and the PostgreSQL fixtures can reject their
+first connections, as a cluster and a database do during their start.
 """
 import base64
 import os
@@ -45,10 +44,10 @@ TOKEN_SECRET_HEAD = ['apiVersion: v1', 'kind: Secret', 'metadata:', '  name: ami
 TOKEN_DELETE = 'kubectl -n amisad delete secret amisad-ledger-write --ignore-not-found'
 READYZ = 'kubectl --request-timeout=2s get --raw=/readyz'
 PG_READY = ['sudo -u postgres pg_isready -q', 'pg_isready -q']
-# Each fixture logs its command line to argv, in call order, from the case's
-# working directory. APISERVER_DOWN_FOR=<n> refuses the first n kubectl calls of
-# any kind, and POSTGRES_DOWN_FOR=<n> the first n pg_isready or psql
-# connections; 'always' refuses every one.
+# Each fixture logs its command line to argv, in call order, from the working
+# directory of the case. APISERVER_DOWN_FOR=<n> rejects the first n kubectl
+# calls of all types, and POSTGRES_DOWN_FOR=<n> the first n pg_isready or psql
+# connections. 'always' rejects all of them.
 DOWN = '''down_for() { # <counter file> <switch value>
     echo x >> "$1"
     [ "${2:-0}" = always ] || [ "$(( $(wc -l < "$1") ))" -le "${2:-0}" ]
@@ -137,7 +136,7 @@ class DeployFunctionRun:
 class PublishDatabasePassword(DeployFunctionRun, unittest.TestCase):
 
     def sent_password(self, directory):
-        """The password the ALTER carried on psql's standard input, after the three SET lines."""
+        """The password from the ALTER on the standard input of psql, after the three SET lines."""
         lines = (Path(directory) / 'psql.stdin').read_text().splitlines()
         self.assertEqual(lines[:3], SET_LINES)
         self.assertEqual(len(lines), 4, lines)
@@ -230,7 +229,8 @@ class PublishDatabasePassword(DeployFunctionRun, unittest.TestCase):
             result, calls = self.run_function(directory, APISERVER_DOWN_FOR='2')
             self.assertEqual(result.returncode, 0, result.stderr)
             kubectl = [c for c in calls if c.startswith('kubectl ')]
-            # The two refused dials and the answered one are all readiness probes.
+            # The two rejected dials and the answered one are all readiness
+            # probes.
             self.assertEqual(kubectl[:3], [READYZ] * 3)
             self.assertEqual(kubectl[3:], ['kubectl get namespace amisad',
                                            'kubectl -n amisad delete secret amisad-database --ignore-not-found',
@@ -276,8 +276,8 @@ class PublishDatabasePassword(DeployFunctionRun, unittest.TestCase):
             with self.subTest(switch=switch), tempfile.TemporaryDirectory() as directory:
                 failed, _ = self.run_function(directory, **{switch: '1'})
                 self.assertNotEqual(failed.returncode, 0)
-                self.assertIn('the role password changed, but Secret amisad/amisad-database does not carry it', failed.stderr)
-                self.assertIn('the next run of this step sets a new password and creates the Secret again', failed.stderr)
+                self.assertIn('the role password changed, but Secret amisad/amisad-database does not contain it', failed.stderr)
+                self.assertIn('The next run of this step sets a new password and creates the Secret again', failed.stderr)
                 stale = self.sent_password(directory)
                 result, calls = self.run_function(directory)
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -298,7 +298,7 @@ class PublishLedgerWriteToken(DeployFunctionRun, unittest.TestCase):
     function = TOKEN_FUNCTION
 
     def sent_token(self, directory):
-        """The token the Secret manifest on kubectl's standard input carried, and its base64."""
+        """The token from the Secret manifest on the standard input of kubectl, and its base64."""
         manifest = (Path(directory) / 'secret.yaml').read_text().splitlines()
         self.assertEqual(manifest[:-1], TOKEN_SECRET_HEAD)
         key, _, encoded = manifest[-1].partition(': ')
@@ -360,9 +360,9 @@ class PublishLedgerWriteToken(DeployFunctionRun, unittest.TestCase):
 
 class DeployPath(unittest.TestCase):
     def test_no_tracked_file_carries_a_fixed_database_password(self):
-        # Every tracked file, documentation included: a password written in a
-        # runbook is as published as one in a chart. The SBOM is generated from
-        # the tree, and this file has to name what it looks for.
+        # All tracked files, also the documentation: a password in a runbook is
+        # public, as in a chart. Not the SBOM, which comes from the tree, and
+        # not this file, which must name its search text.
         repo = ROOT.parent
         listed = subprocess.run(['git', '-C', str(repo), 'ls-files', '-z'], capture_output=True, check=True).stdout
         this = Path(__file__).resolve().relative_to(repo).as_posix()
@@ -385,7 +385,7 @@ class DeployPath(unittest.TestCase):
         self.assertNotIn('PASSWORD', DB.read_text(encoding='utf-8'), 'the db step sets a password of its own')
 
     def test_each_database_chart_builds_database_url_from_node_ip_and_the_secret_in_that_order(self):
-        # The Secret's variable, as the chart renders it whenever a Secret is named.
+        # The Secret variable, as the chart renders it if there is a Secret name.
         entry = ('            {{- if .Values.database_password_secret }}\n'
                  '            - name: AMISAD_DB_PASSWORD\n'
                  '              valueFrom:\n'
@@ -416,8 +416,8 @@ class DeployPath(unittest.TestCase):
         self.assertLess(calls[0], text.index('helm upgrade --install'))
 
     def test_the_token_is_published_after_the_password_and_before_any_helm_install(self):
-        # The password's function waits for the apiserver and ensures the
-        # namespace; the token's function relies on both.
+        # The password function waits for the apiserver and makes sure that
+        # the namespace is there. The token function relies on this.
         text = DEPLOY.read_text(encoding='utf-8')
         calls = [match.start() for match in re.finditer(r'(?m)^' + TOKEN_FUNCTION + r'$', text)]
         self.assertEqual(len(calls), 1, f'expected one top-level call of {TOKEN_FUNCTION}')
@@ -427,8 +427,9 @@ class DeployPath(unittest.TestCase):
 
     def test_each_ledger_writer_chart_reads_the_token_from_the_secret(self):
         entry = ('            {{- if .Values.ledger_write_secret }}\n'
-                 '            # The bearer token ledger-svc requires on appends. Only this Secret\n'
-                 '            # carries it; the deploy step makes a new one for each build.\n'
+                 '            # The mandatory bearer token for ledger-svc appends. Only this\n'
+                 '            # Secret contains it. The deploy step makes a new one for each\n'
+                 '            # build.\n'
                  '            - name: LEDGER_WRITE_TOKEN\n'
                  '              valueFrom:\n'
                  '                secretKeyRef:\n'

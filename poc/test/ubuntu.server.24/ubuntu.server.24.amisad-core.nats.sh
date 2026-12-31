@@ -2,11 +2,11 @@
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2026-2027 by Alisson Sol et al.
 # GUID: 42297199-700a-4b3e-999e-018dc4b7df51
-# AmisAd POC - install NATS JetStream as a host systemd service. Deliberately
-# NOT in-cluster: docker.io pulls fail in this lab (invalid_token via the
-# caching path); the GitHub release binary avoids Docker Hub.
-# Services reach NATS at <node-ip>:4222; the in-cluster Service indirection
-# returns when the event-driven scenarios actually wire JetStream in.
+# AmisAd POC - installs NATS JetStream as a host systemd service, NOT
+# in-cluster. docker.io pulls are not successful in this lab (invalid_token
+# through the caching path), and the GitHub release binary does not use Docker
+# Hub. Services connect to NATS at <node-ip>:4222. The in-cluster Service
+# indirection returns when the event-driven scenarios use JetStream.
 # --- REGION: Initialize environment
 set -euo pipefail
 
@@ -35,10 +35,10 @@ amisad_verify_pinned() { # <file> <sha256 pinned in this script> <label>
 }
 # End pinned download verification
 
-# Pinned (not 'latest'): resolving latest needs the unauthenticated GitHub
-# releases API, which 403s behind the shared NAT egress. Bump by editing these
-# lines: the version and both digests together. The digests are the release's own
-# SHA256SUMS entries for the two linux tarballs.
+# Pinned (not 'latest'): latest uses the unauthenticated GitHub releases API,
+# which gives a 403 behind the shared NAT egress. To upgrade, change the version
+# and the two digests together. The digests are the SHA256SUMS entries of the
+# release for the two linux tarballs.
 NATS_VERSION=v2.15.4
 NATS_SHA256_AMD64=f18e89a0646174fef4eae3ba9f6e8bec96f277657f089f1c2e6b51d3f37b9d85
 NATS_SHA256_ARM64=8ce448e40add804c5ed7be3fffe6d0e821d62afe4206c3241dad5c1266434d93
@@ -52,13 +52,14 @@ esac
 changed=0
 installed_version=$(/usr/local/bin/nats-server --version 2>/dev/null || true)
 if [ "$installed_version" != "nats-server: $NATS_VERSION" ]; then
-    # Same exposure as the bazelisk download: one transient empty reply through
-    # the lab proxy ends the script under `set -e`. fetch-and-execute exports the
-    # framework's retry wrappers into this environment; without them, a bounded
-    # single attempt with wget's own retries is the most that can be asked for.
+    # As for the bazelisk download, one transient empty reply through the lab
+    # proxy ends the script with `set -e`. fetch-and-execute exports the retry
+    # wrappers of the framework into this environment. Without them, the maximum
+    # is one bounded attempt with the retries of wget.
     NATS_URL="https://github.com/nats-io/nats-server/releases/download/${NATS_VERSION}/nats-server-${NATS_VERSION}-linux-${NARCH}.tar.gz"
-    # A private directory (mode 0700), not loose files in /tmp: another local user
-    # could otherwise swap the tarball between its check and its extraction.
+    # A private directory (mode 0700), not files directly in /tmp, where a
+    # different local user can replace the tarball between its check and its
+    # extraction.
     NATS_WORK=$(mktemp -d "${TMPDIR:-/tmp}/amisad-nats.XXXXXX")
     if declare -F wget_try >/dev/null 2>&1; then
         wget_try -qO "$NATS_WORK/nats-server.tar.gz" "$NATS_URL"
@@ -110,8 +111,8 @@ fi
 for _ in $(seq 1 30); do
     if curl --max-time 2 -sf http://localhost:8222/healthz >/dev/null 2>&1 &&
         curl --max-time 2 -sf http://localhost:8222/varz | python3 -c 'import json,sys; sys.exit(json.load(sys.stdin).get("version") != sys.argv[1])' "${NATS_VERSION#v}"; then
-        # A snapshot without writeback would lose the just-written NATS
-        # binary/unit -- see poc/test.md "Snapshot page-cache flush".
+        # A snapshot without writeback does not include the new NATS
+        # binary/unit: see poc/test.md "Snapshot page-cache flush".
         sync
         echo "NATS JetStream deployed"
         exit 0

@@ -39,16 +39,18 @@ extern "C" {
 }
 
 extern "C" fn request_shutdown(_: c_int) {
-    // The handler cannot allocate, lock, or perform I/O. The atomic flag is
-    // process-wide and never reset, so repeated signals cannot reopen intake.
+    // The handler cannot allocate, lock, or do I/O. The atomic flag applies
+    // to the full process and has no reset. Thus repeated signals cannot open
+    // the intake again.
     REQUESTED.store(true, Ordering::Relaxed);
 }
 
 pub fn install() -> io::Result<()> {
     let result = INSTALLED.get_or_init(|| {
-        // POSIX SIGTERM is 15 on the supported Linux/BSD service targets.
-        // Keeping the handler installed for the process lifetime avoids races
-        // between an arriving signal and cleanup of per-server state.
+        // POSIX SIGTERM is 15 on the supported Linux/BSD service targets. The
+        // handler stays installed for the life of the process. Thus there is
+        // no race between an arriving signal and the cleanup of the state of
+        // one server.
         if unsafe { signal(SIGTERM, request_shutdown as *const () as usize) } == usize::MAX {
             Err(io::Error::last_os_error().raw_os_error().unwrap_or(22))
         } else {
@@ -67,9 +69,9 @@ pub fn transient_accept_error(error: &io::Error) -> bool {
                 | ErrorKind::HostUnreachable | ErrorKind::NetworkUnreachable) {
         return true;
     }
-    // Linux forwards pending connection errors through accept, rather than
-    // through the accepted socket. These errno values are the AMD64/ARM64
-    // ABI; other Linux architectures can assign different numbers.
+    // Linux gives pending connection errors through accept and not through
+    // the accepted socket. These errno values are from the x86-64/ARM64 ABI.
+    // Other Linux architectures can have different numbers.
     #[cfg(all(any(target_os = "linux", target_os = "android"),
               any(target_arch = "x86_64", target_arch = "aarch64")))]
     if matches!(error.raw_os_error(), Some(100 | 71 | 92 | 112 | 64 | 113 | 95 | 101)) {
@@ -80,14 +82,15 @@ pub fn transient_accept_error(error: &io::Error) -> bool {
 
 pub fn wait_for_connection(listener: &TcpListener) -> io::Result<()> {
     let mut descriptor = PollDescriptor { fd: listener.as_raw_fd(), events: POLLIN, revents: 0 };
-    // A readiness wait returns immediately for new work; sleeping after a
-    // nonblocking accept would add its whole cadence to ordinary requests.
-    // The timeout also bounds shutdown if a signal reaches another thread.
+    // A readiness wait returns immediately for new work, but a sleep after a
+    // nonblocking accept adds its full interval to usual requests. The
+    // timeout also limits the shutdown if a different thread gets the signal.
     if unsafe { poll(&mut descriptor, 1, 500) } < 0 {
         let error = io::Error::last_os_error();
         if error.kind() != ErrorKind::Interrupted { return Err(error); }
     } else if descriptor.revents & (POLLERR | POLLHUP | POLLNVAL) != 0 {
-        // Invalid, hung-up, or failed listeners must not become a busy loop.
+        // An invalid or hung-up listener, or a listener with an error, must
+        // not become a busy loop.
         return Err(io::Error::new(ErrorKind::Other, "HTTP listener readiness failed"));
     }
     Ok(())

@@ -16,17 +16,17 @@ if [ -z "${YURUNA_HOST_SERVICE_IP:-}" ] || [ -z "${YURUNA_HOST_SERVICE_PORT:-}" 
 fi
 
 echo "== boot-time IP reporter =="
-# Posts this VM's IP to the host service's log-upload sink at every boot (and
-# now), so the cluster VM resolves the edge without DNS: GET /log/handoff/<hostname>.ip.txt
+# Sends the IP of this VM to the log-upload sink of the host service at each boot (and
+# now). Thus the cluster VM finds the edge without DNS: GET /log/handoff/<hostname>.ip.txt
 sudo tee /usr/local/lib/amisad-ip-report.sh >/dev/null <<'EOS'
 #!/bin/bash
 set -eu
 for _ in $(seq 1 30); do
-    # Both ends of this report can move while it is being made. host.env is
-    # re-read per attempt because yuruna-host-locate refreshes it when the HOST
-    # renumbers, and the address is re-read because it is THIS VM's, which the
-    # same DHCP server can move just as easily. Reading either one once, outside
-    # the loop, is what makes a retry send a stale value to a stale place.
+    # The two ends of this report can change during it. Each attempt reads
+    # host.env again, because yuruna-host-locate updates it when the HOST gets a
+    # new address. It also reads the address of THIS VM again, which the same
+    # DHCP server can change. If they are read only before the loop, a retry
+    # sends a previous value to a previous address.
     if [ -r /etc/yuruna/host.env ]; then
         . /etc/yuruna/host.env
     fi
@@ -78,8 +78,8 @@ sudo systemctl enable amisad-ip-report.service amisad-ip-report.timer
 sudo systemctl start amisad-ip-report.service
 sudo systemctl start amisad-ip-report.timer
 
-# A snapshot without writeback would strip the just-written IP-reporter units --
-# see poc/test.md "Snapshot page-cache flush".
+# A snapshot without writeback does not include the new IP-reporter units: see
+# poc/test.md "Snapshot page-cache flush".
 sync
 
 echo "amisad edge setup complete"

@@ -4,9 +4,9 @@
 /* AmisAd demo console styling. Brand tokens copied from
    ../../../components/art/palette.css (canonical - do not fork the values).
 
-   Baseline is Safari 13.1 / iPadOS 13, same as the data-view demo: no flexbox
-   `gap` (grid falls back to `grid-gap`, flex rows space with margins), no
-   `inset` shorthand, no :is()/:where()/:has(), no container queries. */
+   The baseline is Safari 13.1 / iPadOS 13, as for the data-view demo. Do not
+   use flexbox `gap` (grid uses `grid-gap`, flex rows use margins), the
+   `inset` shorthand, :is()/:where()/:has() or container queries. */
 :root {
   --amisad-navy: #2b3a67;
   --amisad-terracotta: #e2725b;
@@ -30,12 +30,13 @@ body {
 header {
   display: flex;
   align-items: center;
-  /* The chrome is wider than a phone: without wrapping it forces a horizontal
-     scrollbar on the whole page rather than overflowing itself. */
+  /* The chrome is wider than a phone: without wrapping, it does not overflow
+     alone, but forces a horizontal scrollbar on the full page. */
   flex-wrap: wrap;
   padding: 0.55rem 1rem;
-  /* index.html declares viewport-fit=cover, so in landscape the page extends
-     under the notch; the inset has to be added on top of the base padding. */
+  /* index.html declares viewport-fit=cover, thus in landscape the page
+     extends behind the notch. Use the larger of the base padding and the
+     inset. */
   padding-left: max(1rem, env(safe-area-inset-left));
   padding-right: max(1rem, env(safe-area-inset-right));
   background: var(--amisad-navy);
@@ -44,8 +45,8 @@ header {
   top: 0;
   z-index: 5;
 }
-/* Wrapped onto several rows, a pinned header would hold a third of a phone
-   screen in either orientation, so there it scrolls away with the page. */
+/* A pinned header that wraps onto several rows uses a third of a phone screen
+   in each orientation. Thus it scrolls with the page there. */
 @media (max-width: 700px), (max-height: 500px) {
   header { position: static; }
 }
@@ -85,8 +86,8 @@ main {
   padding-right: max(1rem, env(safe-area-inset-right));
   align-items: start;
 }
-/* minmax(0, 1fr), not 1fr: a 1fr track never shrinks below its widest
-   unbreakable content, so one long token would widen the page past a phone. */
+/* minmax(0, 1fr), not 1fr: a 1fr track is not narrower than its widest
+   unbreakable content. Thus one long token makes the page wider than a phone. */
 @media (max-width: 1100px) { main { grid-template-columns: minmax(0, 1fr); } }
 
 .panel, .card {

@@ -4,7 +4,7 @@
 openapi: 3.0.3
 info:
   title: slice-runtime
-  description: "Sealed match environment on the edge: one full attested lifecycle per request (region identity attested), with a complete egress log and harness fault injection (s001.fulfillment + s002.fitting + s004.failover surface). Started with ADVERTISE_URL, REGION and RESOURCE_URL, the runtime registers itself with resource-svc (POST /v1/edges with CAPACITY or 1) under a 30-second lease renewed every 10 seconds. Its attestation and settlement-instruction appends to ledger-svc carry LEDGER_WRITE_TOKEN as a bearer when it is set; telemetry carries none. The HTTP server can also give 400, 408, 413 or 503 for each operation, but not 503 for GET /version (see poc/contracts/service-behavior.md)."
+  description: "Sealed match environment on the edge: one full attested lifecycle per request (region identity attested), with a complete egress log and harness fault injection (s001.fulfillment + s002.fitting + s004.failover surface). Started with ADVERTISE_URL, REGION and RESOURCE_URL, the runtime registers itself with resource-svc (POST /v1/edges with CAPACITY or 1) under a 30-second lease renewed every 10 seconds. If LEDGER_WRITE_TOKEN is set, its attestation and settlement-instruction appends to ledger-svc carry the token as a bearer. The telemetry carries no token. The HTTP server can also give 400, 408, 413 or 503 for each operation, but not 503 for GET /version (see poc/contracts/service-behavior.md)."
   version: 0.2.0
 paths:
   /health:
@@ -20,7 +20,7 @@ paths:
         "200": { description: "Service name and version" }
   /v1/environments:
     post:
-      summary: "Run one environment lifecycle: created->attested->executed->destroyed (body: jurisdiction, envelope, offers, campaigns?, policy?). Opens the envelope and matches against every stated constraint (category/price/region/deadline, required attributes, exclusions, fitting availability). Auto-close needs: emits the settlement instruction and returns the committed match record. Manual-policy needs: returns the shortlist of every fully-fitting offer and commits nothing. policy 'manual' takes the shortlist path whatever the envelope's closing policy says; it can only narrow it."
+      summary: "Run one environment lifecycle: created->attested->executed->destroyed (body: jurisdiction, envelope, offers, campaigns?, policy?). Opens the envelope and matches against every stated constraint (category/price/region/deadline, required attributes, exclusions, fitting availability). Auto-close needs: emits the settlement instruction and returns the committed match record. Manual-policy needs: returns the shortlist of every fully-fitting offer and commits nothing. With policy 'manual', the runtime returns the shortlist and ignores the closing policy of the envelope. The field can only make that policy more restrictive."
       requestBody:
         required: true
         content:
@@ -30,7 +30,7 @@ paths:
         "201": { description: "Match record (match_id, environment_id, offer, need_context) or shortlist (environment_id, shortlist, need_context) for manual policy" }
         "400": { description: "The body is not JSON or policy has a value other than 'manual' (invalid_request), or the envelope is missing. For these errors, the runtime does not make an environment and does not attest. The other cause is an envelope that is not JSON (aborted + destroyed attested)." }
         "404": { description: "No fitting offer for a need with automatic closing (executed + destroyed attested)" }
-        "503": { description: "Armed isolation fault: aborted BEFORE the envelope is opened (aborted + destroyed attested with fault reason); body: status, environment_id, fault" }
+        "503": { description: "Armed isolation fault: aborted BEFORE the runtime opens the envelope (aborted + destroyed attested with fault reason). The body has status, environment_id and fault." }
   /v1/faults:
     post:
       summary: "Harness-only: arm the next N environments to abort with an isolation fault (body: mode='isolation', count 0..=16)"

@@ -88,17 +88,17 @@ function fakeThrow { throw 'not executable' }
 # --- REGION: fakeGood
 function fakeGood { $global:LASTEXITCODE=0;$script:version_text }
 foreach ($probe in @(
-    @{Name='bazel';Candidates=@('fakeBad','fakeThrow','fakeGood');Version='tool 9.3.0';Fails=0},
-    @{Name='bazel';Candidates=@('fakeBad');Version='tool 9.3.0';Fails=1},
-    @{Name='bazel';Candidates=@('fakeGood');Version='tool 8.8.1';Fails=1},
-    @{Name='rust';Candidates=@('fakeGood');Version='cargo 1.98.1';Fails=1},
-    @{Name='rust';Candidates=@('fakeGood');Version='cargo 1.99.0';Fails=0},
-    @{Name='node';Candidates=@('fakeGood');Version='v22.11.0';Fails=1},
-    @{Name='node';Candidates=@('fakeGood');Version='v22.12.0';Fails=0},
-    @{Name='node';Candidates=@('fakeGood');Version='v20.19.0';Fails=0}
+    @{name='bazel';candidates=@('fakeBad','fakeThrow','fakeGood');version='tool 9.3.0';fails=0},
+    @{name='bazel';candidates=@('fakeBad');version='tool 9.3.0';fails=1},
+    @{name='bazel';candidates=@('fakeGood');version='tool 8.8.1';fails=1},
+    @{name='rust';candidates=@('fakeGood');version='cargo 1.98.1';fails=1},
+    @{name='rust';candidates=@('fakeGood');version='cargo 1.99.0';fails=0},
+    @{name='node';candidates=@('fakeGood');version='v22.11.0';fails=1},
+    @{name='node';candidates=@('fakeGood');version='v22.12.0';fails=0},
+    @{name='node';candidates=@('fakeGood');version='v20.19.0';fails=0}
 )) {
-    $script:failures=@();$script:version_text=$probe.Version
-    Test-Tool -Name $probe.Name -Candidates $probe.Candidates -version_args '--version' -Required $true -Hint 'fixture'
-    Assert-Contract ($script:failures.Count -eq $probe.Fails) 'Test-AmisAdToolchain accepted an unusable tool'
+    $script:failures=@();$script:version_text=$probe.version
+    Test-Tool -Name $probe.name -Candidates $probe.candidates -version_args '--version' -Required $true -Hint 'fixture'
+    Assert-Contract ($script:failures.Count -eq $probe.fails) 'Test-AmisAdToolchain accepted an unusable tool'
 }
-"Host contracts: $count assertions passed; all platform commands are fixtures."
+"Host contracts: $count assertions passed. All platform commands are fixtures."

@@ -50,8 +50,8 @@ CASE=$(amisad_curl -X POST "${PLATFORM}/v1/support/cases" \
     -d "{\"token\":\"${SAM_TOKEN}\",\"match_id\":\"${MATCH_ID}\",\"metadata\":{\"order_state\":\"settled\",\"carrier_confirmation\":\"delivered\",\"value_cents\":11000}}")
 CASE_ID=$(echo "$CASE" | python3 -c 'import sys,json;print(json.load(sys.stdin)["case_id"])')
 echo "support case: ${CASE_ID}"
-RESP=$(amisad_curl "${PLATFORM}/v1/support/cases/${CASE_ID}")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${PLATFORM}/v1/support/cases/${CASE_ID}")
+echo "$resp" | python3 -c "
 import sys, json
 c = json.load(sys.stdin)
 text = json.dumps(c).lower()
@@ -62,8 +62,8 @@ print('ASSERT case carries metadata only, no buyer identity OK')
 
 echo "== Sam requests, Maya grants a scoped time-boxed disclosure =="
 amisad_curl -X POST "${PLATFORM}/v1/support/cases/disclosure/request" -d "{\"token\":\"${SAM_TOKEN}\",\"case_id\":\"${CASE_ID}\"}"
-# TTL 10s: a generous window for the immediate read below, but well under the
-# post-refund sleep that proves expiry - even on a heavily loaded box.
+# TTL 10s: sufficient for the immediate read below, also on a host with a high
+# load. The post-refund sleep, which shows the expiry, is much longer.
 target/release/buyer-client disclose "${CASE_ID}" "delivery-photo-ref-77" 10 | python3 -c "
 import sys, json
 r = json.load(sys.stdin)
@@ -72,8 +72,8 @@ print('ASSERT disclosure granted, scoped to the case OK')
 "
 
 echo "== Sam receives exactly the granted artifact, read-only =="
-RESP=$(amisad_curl "${PLATFORM}/v1/support/cases/${CASE_ID}/disclosure")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${PLATFORM}/v1/support/cases/${CASE_ID}/disclosure")
+echo "$resp" | python3 -c "
 import sys, json
 a = json.load(sys.stdin)
 assert a['artifact'] == 'delivery-photo-ref-77', a
@@ -93,13 +93,13 @@ assert p['action'] == 'grant', p
 print('ASSERT disclosure grant scoped + time-boxed on the consent ledger OK')
 "
 
-echo "== refund posts as compensating entries; original history untouched =="
-# Sam refunds through the support desk: platform-svc takes the match from the
-# case and holds the token the ledger requires on appends.
+echo "== refund posts as compensating entries, the original history does not change =="
+# Sam refunds through the support desk: platform-svc gets the match from the
+# case and has the necessary token for ledger appends.
 amisad_curl -X POST "${PLATFORM}/v1/support/cases/refund" -d "{\"token\":\"${SAM_TOKEN}\",\"case_id\":\"${CASE_ID}\"}" \
     | python3 -c 'import sys,json;assert json.load(sys.stdin)["adjustment_entries"]==4;print("ASSERT compensating entries posted OK")'
-RESP=$(amisad_curl "${LEDGER}/v1/settlements/match/${MATCH_ID}")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${LEDGER}/v1/settlements/match/${MATCH_ID}")
+echo "$resp" | python3 -c "
 import sys, json
 s = json.load(sys.stdin)
 entries = s['entries']
@@ -107,13 +107,14 @@ originals = [e for e in entries if e.get('entry_type') != 'adjustment']
 adjustments = [e for e in entries if e.get('entry_type') == 'adjustment']
 assert len(originals) == 4 and len(adjustments) == 4, (len(originals), len(adjustments))
 assert all(e['case_id'] == '${CASE_ID}' for e in adjustments), adjustments
-# Original splits untouched (still positive, summing to value); the net is 0.
+# The original splits stay the same (positive, their sum is the value). The
+# net is 0.
 assert sum(e['amount_cents'] for e in originals) == 11000, originals
 assert s['total_cents'] == 0 and s['value_cents'] == 11000, s
 print('ASSERT refund as compensating entries, original untouched OK')
 "
 
-echo "== Sam resolves; recurring-pattern escalates to Priya =="
+echo "== Sam resolves, recurring-pattern escalates to Priya =="
 amisad_curl -X POST "${PLATFORM}/v1/support/cases/resolve" -d "{\"token\":\"${SAM_TOKEN}\",\"case_id\":\"${CASE_ID}\"}" >/dev/null
 amisad_curl -X POST "${PLATFORM}/v1/incidents" \
     -d "{\"summary\":\"recurring non-delivery pattern\",\"from\":\"support-desk\",\"environment_ids\":[\"${ENV_ID}\"]}" \
@@ -129,8 +130,8 @@ fi
 echo "ASSERT post-expiry access fails OK"
 
 echo "== Target verification point: all three chains verify (nothing edited) =="
-RESP=$(amisad_curl "${LEDGER}/v1/verify")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${LEDGER}/v1/verify")
+echo "$resp" | python3 -c "
 import sys, json
 v = json.load(sys.stdin)
 assert v['attestation_ok'] and v['settlement_ok'] and v['consent_ok'], v

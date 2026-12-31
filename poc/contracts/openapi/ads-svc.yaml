@@ -49,7 +49,7 @@ paths:
         "400": { description: "invalid fields" }
   /v1/campaigns/activate:
     post:
-      summary: "Place an approved asset; the campaign goes active (body: campaign_id, asset_id)"
+      summary: "Place an approved asset and activate the campaign (body: campaign_id, asset_id)"
       requestBody:
         required: true
         content:
@@ -70,7 +70,7 @@ paths:
     get:
       parameters:
         - { name: campaign_id, in: path, required: true, schema: { type: string } }
-      summary: "Campaign attribution report (aggregate spend; no buyer data)"
+      summary: "Campaign attribution report (aggregate spend, no buyer data)"
       responses:
         "200": { description: "campaign with spent_cents" }
         "404": { description: "unknown campaign" }
@@ -100,7 +100,7 @@ paths:
         "404": { description: "unknown campaign" }
   /v1/attributions:
     post:
-      summary: "Record attribution for a closed boosted match; decrement the budget (body: campaign_id, asset_id, match_id)"
+      summary: "Record the attribution of a closed boosted match and decrease the budget (body: campaign_id, asset_id, match_id)"
       requestBody:
         required: true
         content:
@@ -111,7 +111,8 @@ paths:
         "400": { description: "The body is not JSON (invalid_request)" }
         "404": { description: "no active campaign" }
         "409": { description: "The remaining budget is less than ad_cents_per_match" }
-  # GET /v1/briefs -> open briefs (Kai queue); GET /v1/attributions -> aggregate agency/creator totals
+  # GET /v1/briefs -> open briefs (Kai queue). GET /v1/attributions -> aggregate agency/creator
+  # totals.
   /v1/demand-view/{version}:
     get:
       summary: "s009: Marcel's aggregate demand view (a read of the published insights outlook)"

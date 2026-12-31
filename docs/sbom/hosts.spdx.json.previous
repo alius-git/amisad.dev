@@ -3,14 +3,14 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "amisad.dev-hosts",
-  "documentNamespace": "https://github.com/alius-git/amisad.dev/sbom/hosts/eb1dbf3eaa962afe99059e80e0f1b95ec74da070556bea9315340e749875e43c",
+  "documentNamespace": "https://github.com/alius-git/amisad.dev/sbom/hosts/c92a0a8d84fe378186796c2c213df8ca0ccff051b7531df4787321f1b549b861",
   "creationInfo": {
     "created": "2026-10-03T16:48:41Z",
     "creators": [
       "Tool: Sync-Sbom.py-1",
       "Organization: Alisson Sol et al."
     ],
-    "comment": "Created date is the initial inventory creation date. Source digest identifies each regenerated inventory. Unrecorded licenses and transitive dependencies remain unasserted."
+    "comment": "Created date is the initial inventory creation date. Source digest identifies each regenerated inventory. Unrecorded licenses and transitive dependencies stay unasserted."
   },
   "documentDescribes": [
     "SPDXRef-Repository"
@@ -25,7 +25,7 @@
       "licenseDeclared": "LicenseRef-Yuruna",
       "copyrightText": "NOASSERTION",
       "supplier": "Organization: Alisson Sol et al.",
-      "comment": "Declared hosts inventory; source-inputs SHA256 eb1dbf3eaa962afe99059e80e0f1b95ec74da070556bea9315340e749875e43c. Not an installed-system scan.",
+      "comment": "Declared hosts inventory, source-inputs SHA256 c92a0a8d84fe378186796c2c213df8ca0ccff051b7531df4787321f1b549b861. Not an installed-system scan.",
       "versionInfo": "2027.01.01"
     }
   ],

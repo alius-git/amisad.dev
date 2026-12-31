@@ -3,8 +3,8 @@
 # GUID: 42eeb1e6-d528-405e-9de2-7f4a82029ff5
 """AmisAd POC Bazel module.
 
-Rust builds through rules_rust with a pinned toolchain. Third-party crates
-resolve through crate_universe from the committed Cargo.lock (poc/README.md).
+rules_rust builds the Rust code with a pinned toolchain. crate_universe gets the
+crates of other suppliers from Cargo.lock. See poc/read.more.md.
 """
 
 module(
@@ -18,9 +18,11 @@ bazel_dep(name = "rules_shell", version = "0.8.0")
 rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
 rust.toolchain(
     edition = "2021",
-    # Lockstep with the Dockerfiles, Cargo MSRV, and the build-VM rustup pin in
-    # poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh. Capped at
-    # the newest Rust rules_rust ships a checksum for (0.75.0 tops out at 1.99.1).
+    # Keep this version equal to the Dockerfiles, the Cargo MSRV and the rustup
+    # pin of the build VM in
+    # poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh. The
+    # maximum is the newest Rust version with a checksum in rules_rust (1.99.1 in
+    # 0.75.0).
     versions = ["1.99.1"],
 )
 use_repo(rust, "rust_toolchains")

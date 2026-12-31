@@ -2,7 +2,7 @@
 
 # s006.mandate sequence — The delegate
 
-> One sentence: a mandate grants Pat bounded authority that the fabric enforces at match time -- in-scope closes with dual attribution, Maya approves amounts above the per-item limit, out-of-scope never reaches matching, and revocation is instant.
+> A mandate grants Pat bounded authority that the fabric enforces at match time. An in-scope need closes with dual attribution, Maya approves amounts above the per-item limit, an out-of-scope need never reaches matching, and revocation is instant.
 
 See [../design.md](../design.md#9-diagrams) - [s006.mandate](../scenarios.md#s006mandate-delegated-procurement-under-a-scoped-mandate). Elena's standing offers are folded into the coordinator's offer fetch, and the seller order into each commit.
 

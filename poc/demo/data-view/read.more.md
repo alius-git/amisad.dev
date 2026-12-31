@@ -10,25 +10,21 @@
 
 ## Presenting from another machine
 
-See the [server options](../read.more.md#server-options) for network and firewall settings.
-Without `-bind_address`, the server uses all interfaces.
-If you specify one interface, the server also accepts local requests.
+See the [server options](../read.more.md#server-options).
 
 **CAUTION**
 
 Do not use `-share_persona_passwords` on an untrusted network.
-Each client with access to the port can then read the vault passwords in plain text.
-By default, [remote clients cannot read them](../read.more.md#access-to-passwords).
+With this option, each client with access to the port can read the [vault passwords](../read.more.md#access-to-passwords).
 
-From the repository root, select one command.
+From the repository root, select the command for all network interfaces or for one address.
 
 ```powershell
 pwsh poc/demo/data-view/Start-AmisAdDataViewDemo.ps1
 pwsh poc/demo/data-view/Start-AmisAdDataViewDemo.ps1 -bind_address 10.0.0.5
 ```
 
-The server shows the URLs for the selected interfaces.
-If the firewall already permits access or changes are prohibited, use `-skip_firewall`.
+If the firewall permits access or changes are prohibited, use `-skip_firewall`.
 If Windows cannot reserve the URL automatically, run this command as an administrator.
 
 ```powershell
@@ -38,15 +34,8 @@ netsh http add urlacl url=http://+:8092/ user=<domain>\<user>
 ## How it works
 
 `Start-AmisAdDataViewDemo.ps1` supplies the windows and slides.
-It reads the vault through `/api/personas` and supplies VM addresses at `/api/topology`.
-The [Yuruna checkout](../read.more.md#requirements) supplies the host driver and the vault.
-The server uses the IP address files from the host service if the driver gives no address.
-
-The services do not send CORS headers.
-The browser sends all requests to the same origin through the proxy.
-The proxy accepts `/api/core/<nodeport>/...` for ports 30080 to 30089.
-A different port gives HTTP 404.
-For the edges, the paths start with `/api/edge-a/` or `/api/edge-b/`.
+It is also the [proxy](../read.more.md#requirements) for the requests to the lab.
+It supplies the vault passwords only to [permitted clients](../read.more.md#access-to-passwords).
 
 The proxy sends the status and body of each response to the browser without a change.
 HTTP 403 and 410 can be the expected results of a scenario.
@@ -145,7 +134,7 @@ The boxes identify data that the services do not supply.
 - Shortlists and matches that need approval above a price limit
 - Mandate conditions, except for the grant event on the consent chain
 - Partners, credentials, stock quantities and identity tokens
-- Totals below the anonymity limit.
+- Totals below the anonymity threshold.
 
 The column for `amisad-edge-b` stays empty.
 All requests specify `region-a` and `s004` restricts placement to that region.

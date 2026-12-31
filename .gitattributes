@@ -1,6 +1,6 @@
-# The Yuruna test runner checks this repo out on a Windows host and serves it to
-# Linux guests (checkout AND git-archive tarball). Everything a guest consumes
-# must stay LF regardless of core.autocrlf.
+# The Yuruna test runner checks out this repository on a Windows host. The host
+# supplies it to Linux guests as a checkout and as a git-archive tarball. All
+# files that a guest uses must stay LF for each value of core.autocrlf.
 *.sh    text eol=lf
 *.py    text eol=lf
 *.yml   text eol=lf
@@ -24,10 +24,10 @@ Dockerfile    text eol=lf
 .dockerignore text eol=lf
 .gitignore    text eol=lf
 
-# PowerShell driving the build and the Yuruna resource steps. pwsh handles
-# either EOL, but these are edited on Windows and macOS workstations and run
-# from a Windows checkout, so pin LF to stop the round-trip CRLF<->LF churn
-# from showing up as whole-file diffs.
+# PowerShell scripts for the build and the Yuruna resource steps. pwsh accepts
+# each EOL type. Persons edit these files on Windows and macOS workstations
+# and run them from a Windows checkout. LF prevents full-file diffs from
+# CRLF<->LF changes.
 *.ps1   text eol=lf
 *.psm1  text eol=lf
 *.psd1  text eol=lf
@@ -41,8 +41,8 @@ LICENSE text eol=lf
 VERSION text eol=lf
 .gitattributes text eol=lf
 
-# Binaries -- never normalize, so git cannot misclassify them as text and
-# rewrite bytes inside them.
+# Binary files: no normalization. Thus Git cannot misclassify them as
+# text and change bytes in them.
 *.png   binary
 *.jpg   binary
 *.jpeg  binary

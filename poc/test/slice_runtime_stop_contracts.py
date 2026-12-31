@@ -2,10 +2,11 @@
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2026-2027 by Alisson Sol et al.
 # GUID: 421a78ee-587e-449a-bae7-27c0919bc99a
-"""The scenarios' slice-runtime start: the shared helper stops the previous
-instance and waits for its exit before delivering the binary, starts the new one
-on the edge (or, only when allowed, on this VM) with the ledger write token on
-standard input, and fails the scenario when the runtime never answers."""
+"""The start of slice-runtime in the scenarios. The shared helper stops the
+previous instance and waits for its exit before it delivers the binary. It then
+starts the new one on the edge with the ledger write token on standard input.
+Only with permission, it starts it on this VM. If the runtime does not answer,
+the helper stops the scenario with an error."""
 import base64
 import errno
 import os
@@ -70,7 +71,7 @@ def alive(pid):
 class StopSliceRuntime(unittest.TestCase):
     def setUp(self):
         if named_instances():
-            self.skipTest('a slice-runtime process already runs on this machine; the helper would stop it')
+            self.skipTest('a slice-runtime process runs on this machine, and the helper can stop it')
         self.directory = tempfile.TemporaryDirectory(prefix='amisad slice-runtime stop ')
         self.root = Path(self.directory.name)
         (self.root / 'bin').mkdir()
@@ -97,8 +98,8 @@ class StopSliceRuntime(unittest.TestCase):
 
     def start(self, path, *arguments):
         # The lab starts the instance with `nohup ... &` from an SSH session that
-        # then exits, so the process is reparented and reaped by init. A direct
-        # child of this test would linger as a zombie that pgrep still lists.
+        # then exits. Thus init becomes the parent of the process and reaps it. A
+        # direct child of this test stays as a zombie that pgrep lists.
         launched = subprocess.run([BASH, '-c', 'nohup "$0" "$@" >/dev/null 2>&1 & echo $!', path.as_posix(), *arguments],
                                   cwd=self.root, capture_output=True, text=True, timeout=10, check=True)
         pid = int(launched.stdout.strip())
@@ -108,8 +109,8 @@ class StopSliceRuntime(unittest.TestCase):
         return pid
 
     def start_shell_instance(self, setup=''):
-        # Darwin reports a script's interpreter as the process name. Run an
-        # executable named slice-runtime so the real exact-name lookup works.
+        # Darwin reports the interpreter of a script as the process name. Run
+        # an executable named slice-runtime for the real exact-name search.
         binary = self.root / 'bin' / 'slice-runtime'
         shutil.copy2(BASH, binary)
         ready = self.root / 'ready'
@@ -133,7 +134,7 @@ class StopSliceRuntime(unittest.TestCase):
         except OSError as error:
             self.assertEqual(error.errno, errno.ETXTBSY)
         else:
-            self.skipTest('this kernel allows writing to an executing binary; ETXTBSY cannot be shown here')
+            self.skipTest('this kernel lets a program write to a binary in execution, thus the test cannot show ETXTBSY')
         result = self.stop(self.helpers())
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(f'stopped slice-runtime (pid {pid})', result.stdout)
@@ -194,8 +195,8 @@ class StopSliceRuntime(unittest.TestCase):
         starting = 0
         for scenario in scenarios:
             text = scenario.read_text()
-            # The stop, the copy, the start, the edge login and the single-VM
-            # gate exist once, in the helper, so no scenario can deliver
+            # Only the helper contains the stop, the copy, the start, the edge
+            # login and the single-VM gate. Thus no scenario can deliver
             # without the stop.
             for plumbing in ('pkill', 'scp', 'nohup', 'AMISAD_ALLOW_SINGLE_VM', 'amisad-demo-key'):
                 self.assertIsNone(re.search(r'\b' + re.escape(plumbing) + r'\b', text),
@@ -207,20 +208,22 @@ class StopSliceRuntime(unittest.TestCase):
         copies = [index for index, line in enumerate(lines) if re.match(r'\s*scp\b', line)]
         self.assertTrue(copies, 'the helper must deliver the binary')
         for index in copies:
-            # The stop's own error line may sit between the two.
+            # The error line of the stop can be between the two.
             self.assertIn('amisad_stop_slice_runtime', ' '.join(lines[max(0, index - 2):index]),
                           'scp of slice-runtime without a completed stop before it')
         self.assertIn("amisad_stop_slice_runtime ''", function_text(HELPERS, 'amisad_start_slice_runtime'),
                       'the single-VM fallback must also wait for the previous instance')
 
 
-# Every stub appends one record (its name and arguments, NUL-separated) in a
-# single write, so a runtime started in the background cannot interleave with it.
+# Each stub appends one record (its name and arguments, NUL-separated) in one
+# write. Thus a runtime in the background cannot interleave with it.
 RECORD = 'printf \'%s\\0\' "${0##*/}" "$@" $\'\\036\' >> "$AMISAD_FIXTURE_DIR/calls"'
-# The ledger write token the kubectl stub serves from Secret amisad-ledger-write.
+# The ledger write token that the kubectl stub serves from Secret
+# amisad-ledger-write.
 TOKEN = '5e' * 32
 STUBS = {
-    # Each ssh session's standard input lands in ssh.stdin, one record per call.
+    # ssh.stdin gets the standard input of each ssh session, one record for each
+    # call.
     'ssh': RECORD + '\nprintf \'%s\\036\' "$(cat)" >> "$AMISAD_FIXTURE_DIR/ssh.stdin"\n'
                     'case "${!#}" in *"hostname -I"*) echo "${FIXTURE_SELF_IP:-198.51.100.7}" ;; esac\n'
                     'exit "${FIXTURE_SSH_RC:-0}"',
@@ -233,7 +236,7 @@ STUBS = {
     'hostname': RECORD + '\necho "203.0.113.5 10.0.0.9"',
     'getent': RECORD + '\n[ -n "${FIXTURE_GETENT:-}" ] || exit 2\necho "$FIXTURE_GETENT"',
     'wget': RECORD + '\nexit 8',
-    # One previous local instance that is gone once pkill has signaled it.
+    # One previous local instance that stops after the signal from pkill.
     'pgrep': RECORD + '\nseen="$AMISAD_FIXTURE_DIR/pgrep.seen"\n'
                       'if [ -n "${FIXTURE_LOCAL_INSTANCE:-}" ] && [ ! -e "$seen" ]; then : > "$seen"; echo 4242; exit 0; fi\n'
                       'exit 1',
@@ -251,9 +254,9 @@ STOP_MARK = 'pgrep -x slice-runtime'
 
 @unittest.skipUnless(BASH, 'A Bash interpreter on the native file system is required for guest shell contracts')
 class StartSliceRuntime(unittest.TestCase):
-    """The helper the scenarios start slice-runtime with, against PATH stubs in a
-    private directory; nothing here reaches a network, an edge or a process
-    of this machine."""
+    """The helper that starts slice-runtime for the scenarios, with PATH stubs in a
+    private directory. These tests do not use a network, an edge or a process of
+    this machine."""
 
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory(prefix='amisad slice-runtime start ')
@@ -280,7 +283,8 @@ class StartSliceRuntime(unittest.TestCase):
                               ('/usr/local/lib/yuruna/yuruna-host-locate.sh', './no-locator.sh')]:
             self.assertIn(real, text)
             text = text.replace(real, fixture)
-        # The local start's log; the single-VM case proves it landed here.
+        # The log of the local start. The single-VM case shows that it is
+        # here.
         text = text.replace('nohup target/release/slice-runtime >/tmp/slice-runtime.log',
                             'nohup target/release/slice-runtime >runtime.log')
         (self.root / 'amisad-scenario.sh').write_text(text)
@@ -313,7 +317,7 @@ class StartSliceRuntime(unittest.TestCase):
                                        'PORT=8080 REGION=region-a LEDGER_URL=http://L RESOURCE_URL=http://R '
                                        'nohup /tmp/slice-runtime >/tmp/slice-runtime.log 2>&1 & sleep 1; echo edge-started'])
         self.assertEqual(delivery[3], ['ssh', *self.login, target, "hostname -I | awk '{print $1}'"])
-        # The endpoint is the address the edge reports for itself.
+        # The endpoint is the address that the edge reports.
         self.assertEqual(self.calls('curl'), [['curl', '--max-time', '2', '-sf', 'http://198.51.100.7:8080/health']] * 2)
         self.assertIn('slice-runtime at http://198.51.100.7:8080\nSLICE_EP=http://198.51.100.7:8080\n', result.stdout)
         self.assertEqual(self.calls('pgrep', 'pkill', 'slice-runtime'), [], 'nothing runs on this VM')
@@ -397,7 +401,8 @@ class StartSliceRuntime(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.calls('kubectl'), [['kubectl', '-n', 'amisad', 'get', 'secret', 'amisad-ledger-write',
                                                   '-o', 'jsonpath={.data.token}']])
-        # Stop, start and address sessions, in order; only the start reads the token.
+        # The stop, start and address sessions, in sequence. Only the start reads the
+        # token.
         self.assertEqual(self.ssh_stdin(), ['', TOKEN, ''])
         for record in self.calls():
             self.assertNotIn(TOKEN, ' '.join(record), 'the token is in an argument list')
@@ -408,7 +413,7 @@ class StartSliceRuntime(unittest.TestCase):
         self.assertEqual(leftovers, [], 'the token is in a file')
         # The edge side of the start: its shell reads the line into the runtime's environment.
         start = self.calls('ssh')[1][-1].replace('/tmp/slice-runtime >/tmp/slice-runtime.log', 'target/release/slice-runtime >edge.log')
-        # Preserve the guest pipe's LF framing instead of Windows text-mode CRLF.
+        # Keep the LF framing of the guest pipe, not the Windows text-mode CRLF.
         edge = subprocess.run([BASH, '-c', start], cwd=self.root, input=(TOKEN + '\n').encode('ascii'), capture_output=True,
                               env={**os.environ, 'AMISAD_FIXTURE_DIR': self.root.as_posix()}, timeout=30)
         self.assertEqual(edge.returncode, 0, edge.stderr)
@@ -420,7 +425,7 @@ class StartSliceRuntime(unittest.TestCase):
         result = self.run_case('amisad_start_slice_runtime http://L http://R',
                                EDGE_HOST='amisad-edge-a-admin@192.0.2.10', FIXTURE_NO_SECRET='1')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('no ledger write token from Secret amisad/amisad-ledger-write; slice-runtime starts without one',
+        self.assertIn('no ledger write token from Secret amisad/amisad-ledger-write. Thus slice-runtime starts without a token',
                       result.stderr)
         self.assertEqual(self.ssh_stdin(), ['', '', ''])
         self.assertIn('slice-runtime at http://198.51.100.7:8080', result.stdout)
@@ -437,7 +442,7 @@ class StartSliceRuntime(unittest.TestCase):
             self.assertNotIn(TOKEN, ' '.join(record))
 
     def test_failover_delivery_fails_loudly_inside_command_substitution(self):
-        # s004 starts both edges inside $( ), where errexit does not reach.
+        # s004 starts the two edges in $( ), where errexit does not apply.
         script = ('LEDGER=http://L\nRESOURCE=http://R\n' + function_text(FAILOVER, 'start_slice') +
                   '\nEDGE_B_IP=$(start_slice amisad-edge-b region-b | tail -n 1)\necho "after ${EDGE_B_IP}"')
         result = self.run_case(script, FIXTURE_GETENT='192.168.122.51 amisad-edge-b', FIXTURE_SCP_RC='1')

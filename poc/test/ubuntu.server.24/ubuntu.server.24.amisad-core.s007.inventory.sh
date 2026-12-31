@@ -35,8 +35,8 @@ echo "== Alex registers + certifies a connector (sandbox only) =="
 PARTNER=$(amisad_curl -X POST "${CONNECT}/v1/partners" -d '{"name":"alex-erp-connector"}')
 PARTNER_ID=$(echo "$PARTNER" | python3 -c 'import sys,json;print(json.load(sys.stdin)["partner_id"])')
 echo "$PARTNER" | python3 -c 'import sys,json;assert json.load(sys.stdin)["access"]=="sandbox";print("ASSERT sandbox access only OK")'
-RESP=$(amisad_curl -X POST "${CONNECT}/v1/partners/certify" -d "{\"partner_id\":\"${PARTNER_ID}\"}")
-echo "$RESP" | python3 -c 'import sys,json;assert json.load(sys.stdin)["certified"] is True;print("ASSERT connector certified OK")'
+resp=$(amisad_curl -X POST "${CONNECT}/v1/partners/certify" -d "{\"partner_id\":\"${PARTNER_ID}\"}")
+echo "$resp" | python3 -c 'import sys,json;assert json.load(sys.stdin)["certified"] is True;print("ASSERT connector certified OK")'
 
 echo "== Elena grants scoped access (catalog, inventory, orders) =="
 GRANT=$(amisad_curl -X POST "${CONNECT}/v1/grants" \
@@ -45,14 +45,14 @@ CRED=$(echo "$GRANT" | python3 -c 'import sys,json;print(json.load(sys.stdin)["c
 echo "ASSERT scoped credential issued OK"
 
 echo "== connector syncs the ERP catalog (scope catalog) =="
-# erp-lamp-01 is cheaper (would win on price) and is the unit that goes to
-# zero; erp-clock-02 is the in-stock alternative.
+# erp-lamp-01 has the lower price (which wins) and is the unit that goes to
+# zero. erp-clock-02 is the in-stock alternative.
 amisad_curl -X POST "${CONNECT}/v1/sync/catalog" -d "{\"credential\":\"${CRED}\",\"offers\":[
   {\"offer_id\":\"erp-lamp-01\",\"tenant\":\"elena-atelier\",\"title\":\"ERP table lamp\",\"category\":\"housewares\",\"region\":\"region-a\",\"price_cents\":8000,\"deliver_by_days\":5,\"auto_close\":true},
   {\"offer_id\":\"erp-clock-02\",\"tenant\":\"elena-atelier\",\"title\":\"ERP wall clock\",\"category\":\"housewares\",\"region\":\"region-a\",\"price_cents\":9000,\"deliver_by_days\":5,\"auto_close\":true}
 ]}" | python3 -c 'import sys,json;assert json.load(sys.stdin)["synced"]==2;print("ASSERT catalog synced OK")'
-RESP=$(amisad_curl "${SELLER}/v1/offers/region/region-a")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${SELLER}/v1/offers/region/region-a")
+echo "$resp" | python3 -c "
 import sys, json
 ids = {o['offer_id'] for o in json.load(sys.stdin)['offers']}
 assert {'erp-lamp-01','erp-clock-02'} <= ids, ids
@@ -64,8 +64,8 @@ DELTA_TS=$(date +%s)
 amisad_curl -X POST "${CONNECT}/v1/sync/inventory" \
     -d "{\"credential\":\"${CRED}\",\"offer_id\":\"erp-lamp-01\",\"stock\":0,\"delta_ts\":${DELTA_TS}}" \
     | python3 -c 'import sys,json;assert json.load(sys.stdin)["stock"]==0;print("ASSERT inventory delta applied OK")'
-RESP=$(amisad_curl "${SELLER}/v1/offers/region/region-a")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${SELLER}/v1/offers/region/region-a")
+echo "$resp" | python3 -c "
 import sys, json
 ids = {o['offer_id'] for o in json.load(sys.stdin)['offers']}
 assert 'erp-lamp-01' not in ids, ids  # zeroed -> not matchable
@@ -82,10 +82,10 @@ r = json.load(sys.stdin)
 assert r['offer']['offer_id'] == 'erp-clock-02', r  # NOT the cheaper zeroed lamp
 print('ASSERT match went to the in-stock alternative OK')
 "
-# The delta zeroed erp-lamp-01 before the match; assert the delta is recorded
-# with its timestamp and the match did not reference the zeroed item.
-RESP=$(amisad_curl "${CONNECT}/v1/deltas")
-echo "$RESP" | python3 -c "
+# The delta set erp-lamp-01 to zero before the match. Assert that the delta is
+# recorded with its timestamp and that the match did not use this item.
+resp=$(amisad_curl "${CONNECT}/v1/deltas")
+echo "$resp" | python3 -c "
 import sys, json
 d = json.load(sys.stdin)['deltas']
 zeroed = [x for x in d if x['offer_id'] == 'erp-lamp-01' and x['stock'] == 0]
@@ -93,20 +93,20 @@ assert len(zeroed) == 1 and zeroed[0]['delta_ts'] <= ${DELTA_TS} + 5, d
 print('ASSERT inventory delta timestamped OK')
 "
 
-echo "== the in-stock match closes; order states mirror to the ERP =="
+echo "== the in-stock match closes, and the order states mirror to the ERP =="
 amisad_curl -X POST "${SELLER}/v1/orders/advance" -d "{\"match_id\":\"${MATCH_ID}\",\"state\":\"provisioning\"}"
 amisad_curl -X POST "${SELLER}/v1/orders/advance" -d "{\"match_id\":\"${MATCH_ID}\",\"state\":\"fulfilled\"}"
-# The order-event webhooks are async (detached thread); wait for the ERP
-# mirror to converge to the seller state.
+# The order-event webhooks are async (detached thread). Wait until the ERP
+# mirror agrees with the seller state.
 for _ in $(seq 1 15); do
-    ERP=$(curl --max-time 2 -sf "${CONNECT}/v1/erp/orders/${MATCH_ID}" 2>/dev/null | python3 -c 'import sys,json;print(json.load(sys.stdin).get("state",""))' 2>/dev/null || true)
-    if [ "$ERP" = "settled" ]; then break; fi
+    erp=$(curl --max-time 2 -sf "${CONNECT}/v1/erp/orders/${MATCH_ID}" 2>/dev/null | python3 -c 'import sys,json;print(json.load(sys.stdin).get("state",""))' 2>/dev/null || true)
+    if [ "$erp" = "settled" ]; then break; fi
     sleep 2
 done
-RESP=$(amisad_curl "${SELLER}/v1/orders/match/${MATCH_ID}")
-SELLER_STATE=$(echo "$RESP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["state"])')
-if [ "$ERP" != "settled" ] || [ "$SELLER_STATE" != "settled" ]; then
-    echo "ERP order replica ($ERP) and seller ($SELLER_STATE) not both settled" >&2
+resp=$(amisad_curl "${SELLER}/v1/orders/match/${MATCH_ID}")
+SELLER_STATE=$(echo "$resp" | python3 -c 'import sys,json;print(json.load(sys.stdin)["state"])')
+if [ "$erp" != "settled" ] || [ "$SELLER_STATE" != "settled" ]; then
+    echo "ERP order replica ($erp) and seller ($SELLER_STATE) not both settled" >&2
     exit 9
 fi
 echo "ASSERT ERP order replica equals seller state at settlement OK"
@@ -122,8 +122,8 @@ if grep -q '"ok"' /tmp/oos.out; then
     echo "out-of-scope call returned data" >&2
     exit 9
 fi
-RESP=$(amisad_curl "${CONNECT}/v1/audit")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${CONNECT}/v1/audit")
+echo "$resp" | python3 -c "
 import sys, json
 a = json.load(sys.stdin)['audit']
 assert any(e['scope'] == 'settlement' and e['event'] == 'out-of-scope' for e in a), a
@@ -143,9 +143,9 @@ if [ "$REVOKED_CODE" != "401" ]; then
     echo "sync after revoke did not fail auth (got ${REVOKED_CODE})" >&2
     exit 9
 fi
-# The catalog remains intact and hand-editable (the clock is still there).
-RESP=$(amisad_curl "${SELLER}/v1/offers/region/region-a")
-echo "$RESP" | python3 -c "
+# The catalog stays complete and hand-editable (the clock is there).
+resp=$(amisad_curl "${SELLER}/v1/offers/region/region-a")
+echo "$resp" | python3 -c "
 import sys, json
 ids = {o['offer_id'] for o in json.load(sys.stdin)['offers']}
 assert 'erp-clock-02' in ids, ids
@@ -154,8 +154,8 @@ print('ASSERT credentials die on revoke; catalog intact OK')
 
 echo "== Target verification point: no buyer identity or need content on the integration surface =="
 for ep in audit deltas; do
-    RESP=$(amisad_curl "${CONNECT}/v1/${ep}")
-    echo "$RESP" | python3 -c "
+    resp=$(amisad_curl "${CONNECT}/v1/${ep}")
+    echo "$resp" | python3 -c "
 import sys, json
 text = json.dumps(json.load(sys.stdin)).lower()
 for marker in ['maya', 'wedding gift', 'budget_cents', 'deadline_days', 'envelope']:

@@ -9,8 +9,7 @@ The default URLs use HTTP. Use test data only.
 
 The source files are in `pubspec.yaml`, `lib/`, and `assets/`.
 The icon in `assets/` is a copy from `components/art/`.
-On the first build, `build.sh` runs `flutter create --platforms=android --project-name amisad_buyer .`.
-This command creates the `android/` directory. Git ignores this directory.
+On the first build, `build.sh` creates the `android/` directory. Git ignores this directory.
 
 1. From `poc/`, run `bazel run //components/apps/buyer-flutter:build`.
    Or, from the application directory, run `./build.sh`.

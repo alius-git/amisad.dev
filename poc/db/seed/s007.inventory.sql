@@ -3,11 +3,11 @@
 -- GUID: 42361ec0-1f9a-40c2-94ab-86940b7925da
 -- AmisAd POC - s007.inventory seed: Enterprise Integration Onboarding and
 -- Inventory-Truth Matching.
--- NOTE: the live sequence seeds via the connector APIs. Partners, scoped
--- credentials, inventory deltas, ERP order replica, and the audit log live in
--- connect-svc (in-memory); the catalog is synced into seller-svc through the
--- gateway. This is the equivalent relational catalog (erp-lamp-01 is the
--- unit the external sale zeroes; erp-clock-02 is the in-stock alternative):
+-- NOTE: the live sequence seeds through the connector APIs. connect-svc keeps
+-- partners, scoped credentials, inventory deltas, the ERP order replica and
+-- the audit log in memory. The gateway synchronizes the catalog to
+-- seller-svc. This is the equivalent relational catalog. The external sale
+-- sets erp-lamp-01 to zero, and erp-clock-02 is the in-stock alternative:
 
 INSERT INTO seller.offers
     (offer_id, tenant, title, category, region, price_cents, deliver_by_days, auto_close)

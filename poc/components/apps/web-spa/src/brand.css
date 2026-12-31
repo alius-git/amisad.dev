@@ -19,8 +19,9 @@ body {
   max-width: 40rem;
   margin: 4rem auto;
   padding: 0 1rem;
-  /* index.html declares viewport-fit=cover, so in landscape the page extends
-     under the notch; the inset has to be added on top of the base padding. */
+  /* index.html declares viewport-fit=cover, thus in landscape the page
+     extends behind the notch. Use the larger of the base padding and the
+     inset. */
   padding-left: max(1rem, env(safe-area-inset-left));
   padding-right: max(1rem, env(safe-area-inset-right));
 }
@@ -33,7 +34,8 @@ body {
 
 /* Margins, not flex gap: gap in flex is unsupported on iPhone X-era Safari
    (<14.5) and old Android WebView. inline-flex + min-height because a bare
-   text link is a ~19px touch target, well under the 44px a finger needs. */
+   text link is a ~19px touch target, well under the 44px that are necessary
+   for a finger. */
 .amisad-home nav a {
   display: inline-flex;
   align-items: center;
@@ -41,8 +43,8 @@ body {
   margin: 0 0.75rem 0.5rem 0;
 }
 
-/* The module header's link back home, and the not-found page's, are the same
-   kind of bare text link, so they get the same 44px minimum touch target. */
+/* The home links of the module header and of the not-found page are the same
+   type of bare text link. Thus they get the same 44px minimum touch target. */
 .amisad-module header a,
 .amisad-module > a {
   display: inline-flex;
@@ -50,9 +52,10 @@ body {
   min-height: 44px;
 }
 
-/* On a touch screen the 44px floor holds across as well: a short link label
-   is narrower than a finger. any-pointer also reaches a touch screen beside a
-   mouse, and a fine pointer keeps the links at their text width. */
+/* On a touch screen, the 44px floor is also the minimum width: a short link
+   label is narrower than a finger. any-pointer also includes a touch screen
+   adjacent to a mouse, and a fine pointer keeps the links at their text
+   width. */
 @media (any-pointer: coarse) {
   .amisad-home nav a,
   .amisad-module header a,

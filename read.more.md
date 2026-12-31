@@ -47,9 +47,16 @@ Before a commit, `tools/githooks/pre-commit` does a check of the source
 metadata in the Git index.
 If `pwsh` or `Test-SourceMetadata.ps1` is missing, the hook gives a warning and continues without this check.
 The hook also updates the inventories.
+For this step, Python 3.11 or later is necessary.
+Without it, the hook prevents the commit.
+
 The `tools/githooks/commit-msg` hook refuses a commit message that contains a credit for a tool.
 The hooks run only in a clone with `git config core.hooksPath tools/githooks`.
 The host installation scripts enable the hook only in the framework repository.
+
+After a change to `poc/test.md` or `poc/usernames.md`, update the translation in `docs/pt-BR/poc/`.
+Then run `python3 tools/Test-DocTranslation.py --source poc/test.md --record-machine` with the path of the changed document.
+To find old translations, run the tool without options.
 
 ---
 

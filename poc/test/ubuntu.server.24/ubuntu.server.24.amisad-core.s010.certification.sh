@@ -43,18 +43,19 @@ ENV_ID=$(echo "$RESULT" | python3 -c 'import sys,json;print(json.load(sys.stdin)
 amisad_curl -X POST "${SELLER}/v1/orders/advance" -d "{\"match_id\":\"${MATCH_ID}\",\"state\":\"provisioning\"}"
 amisad_curl -X POST "${SELLER}/v1/orders/advance" -d "{\"match_id\":\"${MATCH_ID}\",\"state\":\"fulfilled\"}"
 
-# (2) an injected abort: the fabric retries to a clean completion, so the
-# attestation log carries an aborted lifecycle too (like s004.failover).
+# (2) an injected abort: the fabric retries to a clean completion. Thus the
+# attestation log also has an aborted lifecycle (as in s004.failover).
 amisad_curl -X POST "${SLICE_EP}/v1/faults" -d '{"mode":"isolation","count":1}' >/dev/null
 target/release/buyer-client submit >/dev/null
 
-# (3) consent grant + revoke, and (4) a mandate -> all three consent grant types.
+# (3) Grant and revoke a consent, and (4) grant a mandate. Step (5) adds the
+# disclosure grant. The ledger then has the four grant types.
 target/release/buyer-client resume >/dev/null       # participation + contribution grants
 target/release/buyer-client pause >/dev/null         # participation revoke
 target/release/buyer-client grant-mandate pat housewares 14000 >/dev/null
 
-# (5) a disclosure grant + a settlement adjustment referencing a support case.
-# Sam's identity-mock token carries the support case writes.
+# (5) a disclosure grant + a settlement adjustment for a support case. The
+# support case writes use the identity-mock token of Sam.
 SAM_TOKEN=$(amisad_curl -X POST "${IDENTITY_URL}/v1/tokens" -d '{"actor":"sam","class":"person"}' \
     | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
 CASE_ID=$(amisad_curl -X POST "${PLATFORM}/v1/support/cases" \
@@ -66,8 +67,8 @@ amisad_curl -X POST "${PLATFORM}/v1/support/cases/refund" -d "{\"token\":\"${SAM
 echo "corpus seeded"
 
 echo "== Ingrid runs the certification: all four dimensions, zero violations =="
-RESP=$(amisad_curl -X POST "${AUDIT}/v1/certify")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl -X POST "${AUDIT}/v1/certify")
+echo "$resp" | python3 -c "
 import sys, json
 c = json.load(sys.stdin)
 for dim in ['attestation','residency','consent','settlement']:
@@ -77,8 +78,8 @@ print('ASSERT four-dimension certification clean OK')
 "
 
 echo "== Target verification point: the consent dimension certified real evidence, not an empty chain =="
-RESP=$(amisad_curl "${LEDGER}/v1/consents")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${LEDGER}/v1/consents")
+echo "$resp" | python3 -c "
 import sys, json
 uses = [e['payload'] for e in json.load(sys.stdin)['entries'] if e['payload']['action'] == 'use']
 assert any(u['grant_type'] == 'participation' and u.get('match_id') == '${MATCH_ID}' for u in uses), uses
@@ -87,8 +88,8 @@ print('ASSERT every seeded match and the disclosure carry a consent use OK')
 "
 
 echo "== Target verification point: a deliberate tamper is detected and localized to the exact record =="
-RESP=$(amisad_curl "${LEDGER}/v1/attestations")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${LEDGER}/v1/attestations")
+echo "$resp" | python3 -c "
 import sys, json
 entries = json.load(sys.stdin)['entries']
 # Modify one record's payload after the fact (index 5 of the corpus).
@@ -98,8 +99,8 @@ print(json.dumps({'entries': entries, 'expected': idx}))
 " > /tmp/tamper.json
 EXPECTED=$(python3 -c "import json;print(json.load(open('/tmp/tamper.json'))['expected'])")
 python3 -c "import json;d=json.load(open('/tmp/tamper.json'));json.dump({'entries':d['entries']},open('/tmp/tamper-body.json','w'))"
-RESP=$(amisad_curl -X POST "${AUDIT}/v1/certify/tamper" --data-binary @/tmp/tamper-body.json)
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl -X POST "${AUDIT}/v1/certify/tamper" --data-binary @/tmp/tamper-body.json)
+echo "$resp" | python3 -c "
 import sys, json
 r = json.load(sys.stdin)
 assert r['detected'] is True, r
@@ -113,8 +114,8 @@ amisad_curl -X POST "${PLATFORM}/v1/incidents" \
     | python3 -c 'import sys,json;assert json.load(sys.stdin)["case_id"];print("ASSERT findings delivered to the platform OK")'
 
 echo "== Target verification point: the auditor only ever READ - no writes, no personal data =="
-RESP=$(amisad_curl "${AUDIT}/v1/access-log")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${AUDIT}/v1/access-log")
+echo "$resp" | python3 -c "
 import sys, json
 a = json.load(sys.stdin)['access']
 assert len(a) >= 3, a

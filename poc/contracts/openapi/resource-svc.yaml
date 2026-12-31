@@ -20,7 +20,7 @@ paths:
         "200": { description: "Service name and version" }
   /v1/edges:
     post:
-      summary: "Register or replace an edge slice endpoint (body: region, endpoint, capacity?, lease_secs?). With lease_secs (an integer from 1 to 3600) the registration lapses unless the edge registers again within it, and a lapsed edge gets no placement; without it the registration stays until replaced."
+      summary: "Register or replace an edge slice endpoint (body: region, endpoint, capacity?, lease_secs?). With lease_secs (an integer from 1 to 3600), the registration lapses if the edge does not register again in that time. A lapsed edge gets no placement. Without lease_secs, the registration stays until a new one replaces it."
       requestBody:
         required: true
         content:
@@ -32,7 +32,7 @@ paths:
     get:
       summary: "List edges"
       responses:
-        "200": { description: "edges: [{region, endpoint, capacity, lease_remaining_secs}]; lease_remaining_secs only for leased edges, 0 once lapsed" }
+        "200": { description: "edges: [{region, endpoint, capacity, lease_remaining_secs}]. Only a leased edge has lease_remaining_secs. The value is 0 after the lease lapses." }
   /v1/policies:
     post:
       summary: "Set an allocation policy: allocation for this jurisdiction is restricted to the listed regions (body: jurisdiction, regions[]). With DATABASE_URL the policy is written to PostgreSQL before it applies and reloads on start."
@@ -44,10 +44,10 @@ paths:
       responses:
         "201": { description: "Policy stored" }
         "400": { description: "Missing jurisdiction or an empty regions array (invalid_request)" }
-        "503": { description: "The policy store refused the write (store_unavailable); nothing changed" }
+        "503": { description: "The policy store did not accept the write (store_unavailable). The policy did not change." }
   /v1/placements:
     post:
-      summary: "Request a placement (body: jurisdiction). Default is capacity-greedy across ALL regions; an allocation policy restricts to its compliant regions at allocation time."
+      summary: "Request a placement (body: jurisdiction). The default is capacity-greedy in ALL regions. An allocation policy limits the allocation to its compliant regions."
       requestBody:
         required: true
         content:

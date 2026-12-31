@@ -41,9 +41,9 @@ workload:
     timeout_seconds: 360
     description: "Wait for the node to be Ready"
 
-  # The schema runs as the postgres superuser, so its SHA-256 rides in the launch
-  # command (hashed by the host at step time from the file the host service
-  # serves) and the script verifies the download before psql reads it. See
+  # The schema runs as the postgres superuser. Thus the launch command contains
+  # its SHA-256 (calculated by the host at step time from the file that the host
+  # service serves). The script examines the download before psql reads it. See
   # poc/test.md "Verified nested downloads".
   - action: ssh_fetch_and_execute
     command: "AMISAD_SCHEMA_SHA256='${ext:digest.GetFileSha256(data/work/project/poc/db/schema.sql)}' /usr/local/lib/yuruna/fetch-and-execute.sh data/work/project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.db.sh"

@@ -1,5 +1,6 @@
 # Service image builds copy the Rust workspace (including
-# components/apps/buyer-client); exclude only non-Rust build products.
+# components/apps/buyer-client). Exclude only build products and other
+# generated files.
 target/
 bazel-*
 **/node_modules

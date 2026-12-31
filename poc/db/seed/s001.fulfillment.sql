@@ -17,5 +17,5 @@ VALUES
 ON CONFLICT (offer_id) DO NOTHING;
 
 -- Maya's participation consent is a hash-chained ledger append (grant_type
--- 'participation'); chained rows cannot be seeded with plain INSERTs without
--- computing row hashes, so consent seeding stays with ledger-svc.
+-- 'participation'). Plain INSERTs cannot calculate the row hashes of the
+-- chain, thus ledger-svc seeds the consent.

@@ -1,27 +1,31 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 4238dc2e-792d-4d01-969d-282498b9bd5e
-// AmisAd POC ledger-svc: append-only hash-chained attestation log,
-// settlement and consent ledgers with read APIs and chain verification. The key
-// of a consent entry is a buyer pseudonym. For each grant type in GRANT_TYPES,
-// the newest grant or revoke entry gives the state of the subject. A use entry
-// is only evidence and does not change this state. The chain is the immutable
-// history that s003.silence asserts. With
-// DATABASE_URL set, every
-// append persists to PostgreSQL FIRST (write-through) and the chains reload on
-// start, so the ledgers survive pod restarts; without it the store is
-// in-memory (tests, skeleton mode). Payloads persist as canonical TEXT - jsonb
-// normalization would silently break the hash chain on reload.
+// AmisAd POC ledger-svc: an append-only hash-chained attestation log, and
+// settlement and consent ledgers, with read APIs and chain verification. The
+// key of a consent entry is a buyer pseudonym. For each grant type in
+// GRANT_TYPES, the newest grant or revoke entry gives the state of the subject.
+// A use entry is only evidence and does not change this state. The chain is
+// the immutable history that s003.silence asserts.
+//
+// With DATABASE_URL set, each append goes to PostgreSQL first (write-through),
+// and the chains reload at startup. Thus the ledgers stay available after pod
+// restarts. Without it, the store is in memory (tests, skeleton mode).
+// Payloads are canonical TEXT, because jsonb normalization breaks the hash
+// chain on reload without a message.
+//
 // Chain rule: row_hash = sha256(prev_hash_hex + canonical_payload_json),
-// genesis prev = 64 zeros. History is never edited; balances are derived.
-// The chain stays plain, unkeyed SHA-256, so audit-svc recomputes it with
-// read access alone and holds no ledger secret. A chain that verifies shows
-// that no row changed after it was written, not who wrote it. Authorship comes
-// from two credentials the deploy step makes for each build: the ledger write token
-// every POST must carry as `Authorization: Bearer <LEDGER_WRITE_TOKEN>`, and
-// the password of the application database role that stores the rows. Reads
-// stay open. Without a token (unit tests, hand runs) appends are open to any caller, and
-// the service says so on stderr at start.
+// genesis prev = 64 zeros. History is not edited, and balances are derived. The
+// chain is plain, unkeyed SHA-256, thus audit-svc calculates it again with only
+// read access and no ledger secret. A correct chain shows that no row changed
+// after the write, but not who wrote it.
+//
+// Two credentials of each build show the author: the ledger write token and the
+// password of the application database role that stores the rows. The deploy step
+// makes them. Each POST must have the token as
+// `Authorization: Bearer <LEDGER_WRITE_TOKEN>`. Reads stay open. Without a token
+// (unit tests, manual runs), appends are open to all callers, and the service
+// tells this on stderr at startup.
 
 use amisad_common::{bearer_matches, json, serve_app, sha256, Request, Response, ServiceInfo};
 use postgres::Client;
@@ -49,8 +53,9 @@ impl Chain {
             .unwrap_or_else(|| GENESIS.to_string())
     }
 
-    /// The (prev, hash) the NEXT append will use - computed without mutating,
-    /// so the durable write can happen before the in-memory apply.
+    /// The (prev, hash) of the NEXT append, calculated without a change to
+    /// the chain. Thus the durable write can occur before the change in
+    /// memory.
     fn next_for(&self, payload: &json::Json) -> (String, String) {
         let prev = self.head();
         let hash = sha256::hex_digest(format!("{prev}{}", payload.dump()).as_bytes());
@@ -111,18 +116,18 @@ struct State {
     consent: Chain,
     instructions: Vec<SettlementInstruction>,
     db: Option<Client>,
-    /// LEDGER_WRITE_TOKEN; None leaves appends open.
+    /// LEDGER_WRITE_TOKEN. None keeps appends open.
     ledger_write_token: Option<String>,
 }
 
-// The grant types that share the consent chain and fold the same grant/revoke
-// way; a "use" entry never changes the folded state.
+// The grant types that use the consent chain and fold grant/revoke in the same
+// way. A "use" entry does not change the folded state.
 // See poc/contracts/service-behavior.md, "Consent chain".
 const GRANT_TYPES: [&str; 4] = ["participation", "contribution", "mandate", "disclosure"];
 
-/// Newest-wins fold of one subject's consent entries for one grant type:
-/// "granted", "revoked", or "none" (no entry - the coordinator decides the
-/// default policy; the ledger only reports facts).
+/// The newest consent entry of one subject for one grant type gives
+/// "granted", "revoked", or "none" (no grant or revoke entry). The
+/// coordinator selects the default policy, and the ledger only reports facts.
 fn consent_state(chain: &Chain, subject: &str, grant_type: &str) -> &'static str {
     let mut state = "none";
     for entry in &chain.entries {
@@ -163,7 +168,8 @@ fn load_chain(db: &mut Client, table: &str) -> Chain {
             hash: row.get(2),
         });
     }
-    // A non-verifying chain still serves: /v1/verify is how tampering surfaces.
+    // A chain that does not verify continues to serve. /v1/verify shows the
+    // tampering.
     if !chain.verify() {
         eprintln!("ledger-svc: WARNING {table} does not verify (see /v1/verify)");
     }
@@ -221,9 +227,9 @@ fn splits_dump(splits: &[(String, i64)]) -> String {
 }
 
 const PARTIES: [&str; 4] = ["seller_cents", "network_cents", "platform_cents", "ads_cents"];
-// s005.attribution: a campaign-boosted match replaces the single "ads" slice
-// with ad partner credit. The party set is chosen by which keys the
-// instruction carries; every present slice must sum to value_cents.
+// s005.attribution: for a campaign-boosted match, ad partner credit replaces
+// the one "ads" slice. The keys in the instruction select the party set. The
+// sum of all slices must be value_cents.
 const AD_PARTNER_CREDIT_PARTIES: [&str; 5] =
     ["seller_cents", "network_cents", "platform_cents", "agency_cents", "creator_cents"];
 
@@ -304,9 +310,9 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 ("head", json::s(&state.attestation.head())),
             ]),
         ),
-        // Raw chain dumps ({payload, prev, hash} per entry) so an INDEPENDENT
-        // auditor (s010.certification) can recompute the hash chains itself,
-        // rather than trusting the ledger's own /v1/verify.
+        // Raw chain dumps ({payload, prev, hash} for each entry). Thus an
+        // INDEPENDENT auditor (s010.certification) can calculate the hash
+        // chains again and does not have to trust /v1/verify of the ledger.
         ("GET", "/v1/settlements") => Response::json(
             200,
             &json::obj(vec![
@@ -384,9 +390,10 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     ("head", json::s(&state.settlement.head())),
                 ]));
             }
-            // Precompute the whole chain extension, persist it as ONE
-            // transaction (confirmed flag + all splits), and only then apply
-            // to memory - a mid-confirm failure leaves nothing half-settled.
+            // Calculate the full chain extension first and persist it as ONE
+            // transaction (confirmed flag + all splits). Then apply it to
+            // memory. Thus an error during the confirmation does not cause a
+            // partial settlement.
             let splits = state.instructions[index].splits.clone();
             let mut prepared = Vec::new();
             let mut prev = state.settlement.head();
@@ -432,9 +439,9 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 ]),
             )
         }
-        // s008.mediation: post compensating entries that reverse a confirmed
-        // settlement, referencing the support case. History is NEVER edited -
-        // these are new appended entries; the derived net reflects the refund.
+        // s008.mediation: posts compensating entries that reverse a confirmed
+        // settlement and refer to the support case. History is not edited:
+        // these are new entries. The derived net includes the refund.
         ("POST", "/v1/settlements/adjust") => {
             let body = match json::parse(&req.body) {
                 Ok(b) => b,
@@ -471,7 +478,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     ("adjustment_entries", json::n(previous.len() as i64)),
                 ]));
             }
-            // Reverse every split as a negative compensating entry.
+            // Reverse each split as a negative compensating entry.
             let reversals: Vec<(String, i64)> = instruction
                 .splits
                 .iter()
@@ -535,8 +542,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     "subject, grant_type (participation|contribution|mandate|disclosure), action (grant|revoke|use), ts required",
                 );
             }
-            // A use is evidence only when it names what the consent was used
-            // for: the match it allowed, or the case a disclosure reached.
+            // A use is evidence only when it names the purpose of the
+            // consent: the match, or the case of a disclosure.
             if action == "use"
                 && body.str_of("match_id").filter(|m| !m.is_empty()).is_none()
                 && body.str_of("scope").filter(|s| !s.is_empty()).is_none()
@@ -738,8 +745,8 @@ mod tests {
         assert_eq!(consent_state(&chain, "s2", "participation"), "granted");
         chain.append(entry("s1", "participation", "grant"));
         assert_eq!(consent_state(&chain, "s1", "participation"), "granted");
-        // A use records that a consent was relied on; it is evidence for the
-        // auditor and never moves the folded state either way.
+        // A use entry records that a consent was used. It is evidence for the
+        // auditor and does not change the folded state.
         chain.append(entry("s1", "participation", "use"));
         assert_eq!(consent_state(&chain, "s1", "participation"), "granted");
         chain.append(entry("s2", "participation", "revoke"));
@@ -838,8 +845,9 @@ mod tests {
     #[test]
     fn appends_need_the_write_token_when_one_is_configured() {
         let mut state = empty_state(Some("contract-token"));
-        // A prefix or an extension of the token must fail as surely as a wrong
-        // character: the byte comparison alone stops at the shorter side.
+        // The comparison must reject a prefix or an extension of the token
+        // like an incorrect character. The byte comparison alone stops at the
+        // end of the shorter value.
         for authorization in [
             None,
             Some("Bearer a-different-token"),
@@ -853,7 +861,8 @@ mod tests {
             assert_eq!(refused.status, 401, "{authorization:?}");
             assert_eq!(json::parse(&refused.body).unwrap().str_of("code"), Some("write_token_required"));
         }
-        // Every POST is an append, including one to a path the ledger does not serve.
+        // Each POST is an append, also a POST to a path that the ledger does not
+        // serve.
         let mut unknown = attestation(None);
         unknown.path = "/v1/unknown".to_string();
         assert_eq!(handle(&mut state, &unknown).status, 401);

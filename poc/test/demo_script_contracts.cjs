@@ -1,10 +1,10 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 42d63209-6571-443b-9644-51c65091a57c
-// Both demo consoles run one scenario script, poc/demo/common/scenario-script.js:
-// every page loads it first, neither console keeps a copy, each step runs
-// through the transport and notebook a console hands it, and the file holds
-// the Safari 13.1 baseline of the data-view pages that load it.
+// The two demo consoles run one scenario script, poc/demo/common/scenario-script.js.
+// Each page loads it first, and no console keeps a copy. Each step uses the
+// transport and the notebook that a console supplies. The file agrees with the
+// Safari 13.1 baseline of the data-view pages that load it.
 // The tests also run the scripts of the console pages and examine the results that a page shows.
 'use strict';
 const test = require('node:test');
@@ -24,7 +24,7 @@ function load() {
   return context.amis_ad_script;
 }
 
-// Every notebook id a step can consume, so each step's run() is reachable.
+// Each notebook ID that a step can use. Thus the test can call run() of each step.
 const NOTEBOOK_SEED = {
   s001_handle: 'h1', s001_match: 'm1', s002_handle: 'h2', s002_match: 'm2', s003_handle: 'h3',
   s005_campaign: 'c5', s005_asset: 'a5', s005_handle: 'h5', s005_match: 'm5', s006_held: 'h6',
@@ -32,12 +32,12 @@ const NOTEBOOK_SEED = {
   s004_envs: ['e1', 'e2'], s004_case: 'c4', s008_case: 'c8', s008_expiry: 1
 };
 
-// A console's side of a run: its own notebook, topology and recording transport.
+// The console data for a run: a notebook, a topology and a transport that records.
 function consoleApi() {
   const calls = [];
   const answer = (method, url, body) => {
     calls.push({ method, url, body });
-    // The tamper step flips a lifecycle field in the dump it fetches.
+    // The tamper step changes a lifecycle field in the dump that it gets.
     const data = url === 'core/30081/v1/attestations'
       ? { entries: [{ lifecycle: 'created' }] }
       : { handle: 'handle-' + calls.length, match_id: 'match-' + calls.length, environment_id: 'env-' + calls.length };
@@ -88,7 +88,7 @@ test('every step runs through the console transport under a stable per-scenario 
     for (const need of step.needs || []) assert.ok(need in script.NOTEBOOK, step.id + ' needs ' + need);
     assert.ok(Array.isArray(step.touches), step.id);
   }
-  // The topology arrives after the steps are built; a step reads it when it runs.
+  // The topology comes after the code makes the steps. A step reads it when it runs.
   Object.assign(api.topo, { core: '192.0.2.1', edge_a: '192.0.2.2', edge_b: '192.0.2.3' });
   Object.assign(api.state, NOTEBOOK_SEED);
   for (const step of steps) {
@@ -101,7 +101,7 @@ test('every step runs through the console transport under a stable per-scenario 
   }
   const edges = calls.filter((call) => call.url === 'core/30082/v1/edges').map((call) => call.body.endpoint);
   assert.deepEqual(edges, ['http://192.0.2.2:8080', 'http://192.0.2.3:8080']);
-  // Captures land in the notebook the console handed over.
+  // Captures go into the notebook that the console supplied.
   assert.match(String(api.state.s001_match), /^match-\d+$/);
 });
 

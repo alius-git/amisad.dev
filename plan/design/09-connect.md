@@ -1,8 +1,8 @@
 # AmisAd/connect — POC design
 
-> One sentence: connect-svc is the integration gateway -- versioned contracts, sandbox tenants, least-privilege workload credentials, and replayable event sync -- with no buyer-related surface in any contract, by construction.
+> connect-svc is the integration gateway -- versioned contracts, sandbox tenants, least-privilege workload credentials, and replayable event sync -- with no buyer-related surface in its contract, by construction.
 
-See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadconnect). Dashed = designed, not built. The registration and credentials box, the gateway and the order mirror are part of connect-svc (amisad-core). The first box contains the partner registration (sandbox until certified) and its workload credentials (for each tenant and capability).
+See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadconnect). Dashed = designed, not built. The registration and credentials box, the gateway and the ERP order replica are part of connect-svc (amisad-core). The first box contains the partner registration (sandbox until certified) and its workload credentials (for each tenant and capability).
 
 ```mermaid
 flowchart TD
@@ -42,10 +42,10 @@ flowchart TD
   The plan for a subsequent version includes a workload JWT from `identity-mock`.
   The grant from the seller will limit access.
 - **Sandbox-first is a promotion gate:** a partner registers with sandbox access only and certifies its connector against the same contracts before anything else is possible. Promotion to production-eligible belongs to the platform participant registry, which the POC does not have -- so sandbox and certification are tracked here.
-- **Delivery is unordered and retried, and idempotent at the consumer:** each order transition mirrors to the ERP under a `(match_id, state)` key, and the ERP order replica advances monotonically, so a replayed or late-arriving delivery converges to the same order state with no duplicate effects and never regresses one (s007.inventory step 8). JetStream replaces the transport without changing that contract.
-- **Revocation kills credentials, not data:** revoking the grant invalidates the credential at the integration gateway immediately; the catalog remains intact and hand-editable (s007.inventory step 9).
-- **No buyer surface exists to leak:** contract files contain no buyer identity, need content, or match detail fields -- the privacy constraint is checked at the contract level (a CI rule over `poc/contracts/` on the growth path). The contracts today are the OpenAPI files under `poc/contracts/openapi/`; the event schemas under `poc/contracts/events/` are an empty skeleton until a scenario publishes on a subject.
-- **The connector is played by the scenario,** driving these APIs as Elena's ERP would; a reference connector binary is optional, and real ERP adapters are Alex's product, not ours.
+- **Delivery is unordered and retried, and idempotent at the consumer:** each order transition mirrors to the ERP under a `(match_id, state)` key. The ERP order replica advances monotonically. Thus, a replayed or late-arriving delivery converges to the same order state with no duplicate effects and never regresses one (s007.inventory step 8). JetStream replaces the transport without changing that contract.
+- **Revocation kills credentials, not data:** revoking the grant invalidates the credential at the integration gateway immediately. The catalog remains intact and hand-editable (s007.inventory step 9).
+- **No buyer surface exists to leak:** the contract of this service contains no buyer identity, need content, or match detail fields. The privacy constraint is checked at the contract level (a CI rule over `poc/contracts/` on the growth path). The contracts today are the OpenAPI files under `poc/contracts/openapi/`. The event schemas under `poc/contracts/events/` are an empty skeleton until a scenario publishes on a subject.
+- **The connector is played by the scenario,** driving these APIs as Elena's ERP would. A reference connector binary is optional, and real ERP adapters are Alex's product, not ours.
 
 **Scenario coverage:** s007.inventory.
 

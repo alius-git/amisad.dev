@@ -206,7 +206,7 @@ def _go(c: _Collector) -> None:
                 local = posixpath.normpath(posixpath.join(posixpath.dirname(path), target[0], 'go.mod'))
                 notes.append(f'Local replacement: {target[0]} (declared requirement {name}@{version}).')
                 if local not in c.files:
-                    notes.append('Local replacement is not present at the declared repository path; deployment may stage it.')
+                    notes.append('Local replacement is not present at the declared repository path. The deployment can stage it.')
                 dependency = c.add(name, 'go', path, kind='application', completeness='unresolved',
                                    needle=name + ' ' + version, notes=notes, detail='Locally replaced Go module')
             else:
@@ -303,7 +303,7 @@ def _cargo(c: _Collector) -> None:
                 local_package = tomllib.loads(c.text[local_path]).get('package', {}) if local_path in c.text else {}
                 requested = str(options.get('version', ''))
                 notes = [f'Declared Cargo constraint: {requested or "unspecified"}.',
-                         'No lockfile-selected dependency was identified; transitive dependencies are unresolved.']
+                         'No lockfile-selected dependency was identified. Transitive dependencies are unresolved.']
                 if local:
                     notes.append(f'Local Cargo path: {local}.')
                 dependency = c.add(local_package.get('name', name), 'cargo', path,
@@ -374,7 +374,7 @@ def _npm(c: _Collector) -> None:
                         c.edge(record, dependency)
                     else:
                         record['notes'].append(f'Unresolved npm {section}: {name} ({constraint}).')
-        # Lockfile v1 stores a nested dependency tree, rather than install locations.
+        # Lockfile v1 contains a nested dependency tree and not install locations.
         def legacy_tree(tree, owner):
             for name, metadata in sorted(tree.items()):
                 dependency = c.add(name, 'npm', lock_path, version=metadata.get('version'),
@@ -400,7 +400,7 @@ def _npm(c: _Collector) -> None:
                                        scope=scope, needle=name, completeness='unresolved',
                                        version_constraint=str(constraint) if not _exact(str(constraint)) else None,
                                        notes=[f'Declared npm constraint: {constraint}.',
-                                              'No matching lockfile package; transitive dependencies are unresolved.'])
+                                              'There is no matching lockfile package. Transitive dependencies are unresolved.'])
                     c.edge(parent, dependency)
 
 
@@ -459,7 +459,7 @@ def _dotnet(c: _Collector) -> None:
             c.add(name, entry.get('provider', manifest.get('defaultProvider', 'libman')), path,
                   version=_exact(version), version_constraint=version if not _exact(version) else None,
                   needle=entry['library'], detail='LibMan browser library',
-                  notes=['Provider declaration only; restored browser files are not inventoried.'])
+                  notes=['Provider declaration only. Restored browser files are not inventoried.'])
 
 
 # --- REGION: Flutter and Bazel declarations
@@ -473,7 +473,7 @@ def _flutter(c: _Collector) -> None:
             continue
         parent = c.add(name[1], 'pub', path, version=version[1] if version else None,
                        kind='application', detail='Flutter/Dart package manifest',
-                       notes=['Pub/Gradle transitive packages are unresolved; platform scaffolding is generated.'])
+                       notes=['Pub/Gradle transitive packages are unresolved. Platform scaffolding is generated.'])
         section, dependency_name = '', ''
         lines = text.splitlines()
         for number, line in enumerate(lines):
@@ -617,7 +617,7 @@ def _terraform(c: _Collector) -> None:
                            kind='platform' if ecosystem == 'toolchain' else 'library', scope='build',
                            line=text.count('\n', 0, position) + 1, detail=detail,
                            completeness='declared' if exact else 'unresolved',
-                           notes=['Declared source only; no provider/module restore, lock selection, or transitive graph was resolved.', *notes])
+                           notes=['Declared source only. No provider/module restore, lock selection, or transitive graph was resolved.', *notes])
             c.edge(parent, record)
 
         for name, labels, body, _, position in _hcl_members(_hcl_tokens(text)):
@@ -630,7 +630,7 @@ def _terraform(c: _Collector) -> None:
                             fields = {k: v for k, _, _, v, _ in _hcl_members(provider or [])}
                             source = fields.get('source')
                             dependency(source or alias, 'terraform-provider', fields.get('version') or legacy,
-                                       provider_site, f'Required provider {alias}; declared source={source or "implicit or unresolved"}',
+                                       provider_site, f'Required provider {alias}, declared source={source or "implicit or unresolved"}',
                                        () if source else ['The provider registry address was not explicitly established.'])
             elif name == 'module' and labels and body is not None:
                 fields = {k: v for k, _, _, v, _ in _hcl_members(body)}
@@ -642,8 +642,8 @@ def _terraform(c: _Collector) -> None:
                 local = source.startswith(('./', '../', '/'))
                 identity = posixpath.normpath(posixpath.join(posixpath.dirname(path), source)) if local else source
                 dependency(identity, 'terraform-module', fields.get('version'), position,
-                           f'Module {labels[0]}; declared source={source}',
-                           ['Local configuration module; no external package version is established.'] if local else (),
+                           f'Module {labels[0]}, declared source={source}',
+                           ['Local configuration module. No external package version is established.'] if local else (),
                            exact_allowed=not local)
 
 
@@ -669,8 +669,8 @@ def _helm_actions(text: str):
                 body.append(raw.strip())
                 levels.append(len(raw) - len(raw.lstrip(' ')))
                 index += 1
-            # Skipping every block scalar prevents printed shell/help examples
-            # from being mistaken for nested YAML helm actions.
+            # Skip all block scalars. Thus printed shell/help examples do not
+            # look like nested YAML helm actions.
             if key == 'helm':
                 base = next((level for line, level in zip(body, levels) if line), 0)
                 command = ''
@@ -769,7 +769,7 @@ def _helm(c: _Collector) -> None:
         for number, command in _helm_actions(text):
             parsed = _helm_arguments(command) if command is not None else None
             if not parsed:
-                omitted(number, 'scalar or arguments require runtime interpretation')
+                omitted(number, 'runtime interpretation is necessary for the scalar or the arguments')
                 continue
             args, options = parsed
             if args[:2] == ['repo', 'add'] and len(args) == 4:
@@ -810,7 +810,7 @@ def _helm(c: _Collector) -> None:
                 alias, chart = chart.split('/', 1)
                 source = repositories.get(alias)
             if not source:
-                omitted(number, 'repository URL is unknown, dynamic, or ambiguous; local charts are not inventoried as external packages')
+                omitted(number, 'repository URL is unknown, dynamic, or ambiguous. Local charts are not inventoried as external packages')
                 continue
             url, source_line = source
             identity = chart if chart.startswith(('oci://', 'http://', 'https://')) else f'{url}#{chart}'
@@ -820,9 +820,9 @@ def _helm(c: _Collector) -> None:
                      f'Helm repository/source URL: {url}.',
                      'Chart archives, transitive chart dependencies, and rendered container images were not resolved.']
             if requested and not literal.fullmatch(requested):
-                notes.append('Version range or expression is retained as declared; no runtime value was inferred.')
+                notes.append('The version range or expression stays as declared, and no runtime value was inferred.')
             if not requested:
-                notes.append('No chart version was declared; repository state selects the version at deployment time.')
+                notes.append('No chart version was declared. The repository state selects the version at deployment time.')
             dependency = c.add(identity, 'helm', path, version=exact,
                                version_constraint=requested if not exact else None,
                                line=number, detail='External Helm chart declaration', notes=notes,
@@ -854,9 +854,9 @@ def _docker(c: _Collector) -> None:
                 continue
             if stage:
                 stages.add(stage.lower())
-            notes = ['Container OS/package contents were not scanned; tag-only images are mutable.']
+            notes = ['Container OS/package contents were not scanned. Tag-only images are mutable.']
             if expression != image:
-                notes.append(f'FROM expression {expression} uses declared ARG defaults; builds can override them.')
+                notes.append(f'FROM expression {expression} uses declared ARG defaults. Builds can override them.')
             if '$' in image:
                 notes.append('Container image expression could not be resolved from declared ARG defaults.')
             name, version, hashes = image, None, []

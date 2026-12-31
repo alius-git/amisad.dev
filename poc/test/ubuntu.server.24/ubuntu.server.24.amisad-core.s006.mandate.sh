@@ -32,7 +32,8 @@ export COORDINATOR_URL="http://${NODE_IP}:30080" IDENTITY_URL="http://${NODE_IP}
 echo "== register edge + seed Elena's household offers =="
 amisad_curl -X POST "${RESOURCE}/v1/edges" \
     -d "{\"region\":\"region-a\",\"endpoint\":\"${SLICE_EP}\"}"
-# A staple within the per-item limit, and a premium item that only a 'premium' need selects.
+# A usual item below the per-item limit, and a premium item that only a 'premium' need
+# selects.
 amisad_curl -X POST "${SELLER}/v1/offers" \
     -d '{"offer_id":"serving-set-01","tenant":"elena-atelier","title":"Ceramic serving set","category":"housewares","region":"region-a","price_cents":11000,"deliver_by_days":10,"auto_close":false}'
 amisad_curl -X POST "${SELLER}/v1/offers" \
@@ -62,8 +63,8 @@ r = json.load(sys.stdin)
 assert r['status'] == 'committed' and r['via'] == 'delegate', r
 print('ASSERT in-scope match within the per-item limit closes on delegate authority OK')
 "
-RESP=$(amisad_curl "${SELLER}/v1/orders")
-ORDERS_AFTER_UNDER=$(echo "$RESP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["count"])')
+resp=$(amisad_curl "${SELLER}/v1/orders")
+ORDERS_AFTER_UNDER=$(echo "$resp" | python3 -c 'import sys,json;print(json.load(sys.stdin)["count"])')
 
 echo "== Target verification point: Maya's activity trail carries dual attribution =="
 target/release/buyer-client activity | python3 -c "
@@ -85,9 +86,10 @@ assert r['status'] == 'held-for-approval' and 'handle' in r, r
 print('ASSERT match above the per-item limit pending approval OK')
 "
 HANDLE=$(echo "$HELD" | python3 -c 'import sys,json;print(json.load(sys.stdin)["handle"])')
-# Target verification point: closing above the per-item limit does NOT exist before the principal's approval.
-RESP=$(amisad_curl "${SELLER}/v1/orders")
-ORDERS_BEFORE_APPROVE=$(echo "$RESP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["count"])')
+# Target verification point: a closing above the per-item limit is NOT there before the principal approves
+# it.
+resp=$(amisad_curl "${SELLER}/v1/orders")
+ORDERS_BEFORE_APPROVE=$(echo "$resp" | python3 -c 'import sys,json;print(json.load(sys.stdin)["count"])')
 if [ "$ORDERS_BEFORE_APPROVE" != "$ORDERS_AFTER_UNDER" ]; then
     echo "match above the per-item limit committed before approval (${ORDERS_AFTER_UNDER} -> ${ORDERS_BEFORE_APPROVE})" >&2
     exit 9
@@ -101,8 +103,8 @@ r = json.load(sys.stdin)
 assert r['status'] == 'committed' and r['via'] == 'approval', r
 print('ASSERT match above the per-item limit closes via principal approval OK')
 "
-RESP=$(amisad_curl "${SELLER}/v1/orders")
-ORDERS_AFTER_APPROVE=$(echo "$RESP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["count"])')
+resp=$(amisad_curl "${SELLER}/v1/orders")
+ORDERS_AFTER_APPROVE=$(echo "$resp" | python3 -c 'import sys,json;print(json.load(sys.stdin)["count"])')
 python3 -c "assert int('${ORDERS_AFTER_APPROVE}') == int('${ORDERS_AFTER_UNDER}') + 1; print('ASSERT approved closing added one order OK')"
 
 echo "== Target verification point: an out-of-scope need is refused at submission (zero environments) =="
@@ -133,21 +135,21 @@ if ! echo "$POST" | grep -q "no valid mandate"; then
 fi
 echo "ASSERT no delegated action after revocation OK"
 
-echo "== Target verification point: consent ledger holds the mandate grant + revoke; chains verify =="
+echo "== Target verification point: consent ledger contains the mandate grant + revoke, and the chains verify =="
 MANDATE_ROWS=$(PSQL "SELECT count(*) FROM ledger.consent_ledger WHERE grant_type='mandate' AND payload::jsonb->>'action' IN ('grant','revoke')")
 if [ "$MANDATE_ROWS" != "2" ]; then
     echo "expected 2 mandate consent rows (grant+revoke), got ${MANDATE_ROWS}" >&2
     exit 9
 fi
-# Each delegated commit records the mandate use it executed under; the
-# refused attempts (out of scope, after revocation) record none.
+# Each delegated commit records its mandate use. The rejected attempts (out of
+# scope, after revocation) record none.
 MANDATE_USES=$(PSQL "SELECT payload::jsonb->>'via' FROM ledger.consent_ledger WHERE grant_type='mandate' AND payload::jsonb->>'action' = 'use' ORDER BY id" | paste -sd, -)
 if [ "$MANDATE_USES" != "delegate,approval" ]; then
     echo "expected mandate uses delegate,approval, got '${MANDATE_USES}'" >&2
     exit 9
 fi
-RESP=$(amisad_curl "${LEDGER}/v1/verify")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${LEDGER}/v1/verify")
+echo "$resp" | python3 -c "
 import sys, json
 v = json.load(sys.stdin)
 assert v['attestation_ok'] and v['settlement_ok'] and v['consent_ok'], v

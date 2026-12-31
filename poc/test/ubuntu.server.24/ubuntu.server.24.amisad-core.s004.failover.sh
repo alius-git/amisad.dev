@@ -37,8 +37,8 @@ fi
 # --- REGION: start_slice
 # See https://yuruna.link/4220a755-0019
 start_slice() { # <edge-hostname> <region>
-    # Runs inside $( ) - errexit does NOT reach in here, so every step fails
-    # loudly by hand; the exit code escapes through pipefail to the caller.
+    # Runs in $( ), where errexit does NOT apply. Thus each step reports its
+    # error and exits. The exit code goes to the caller through pipefail.
     local edge="$1" region="$2" ip
     ip=$(amisad_edge_addr "$edge")
     if [ -z "$ip" ]; then
@@ -68,16 +68,16 @@ amisad_curl -X POST "${RESOURCE}/v1/edges" \
 amisad_curl -X POST "${RESOURCE}/v1/policies" \
     -d '{"jurisdiction":"region-a","regions":["region-a"]}'
 
-echo "== Target verification point pre-assert: default placement is capacity-greedy; only the policy pins region-a =="
-RESP=$(amisad_curl -X POST "${RESOURCE}/v1/placements" -d '{"jurisdiction":"region-unrestricted"}')
-echo "$RESP" | python3 -c "
+echo "== Target verification point pre-assert: default placement is capacity-greedy, and only the policy pins region-a =="
+resp=$(amisad_curl -X POST "${RESOURCE}/v1/placements" -d '{"jurisdiction":"region-unrestricted"}')
+echo "$resp" | python3 -c "
 import sys, json
 p = json.load(sys.stdin)
 assert p['region'] == 'region-b', p  # roomier region wins without a policy
 print('ASSERT capacity-greedy default picks region-b OK')
 "
-RESP=$(amisad_curl -X POST "${RESOURCE}/v1/placements" -d '{"jurisdiction":"region-a"}')
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl -X POST "${RESOURCE}/v1/placements" -d '{"jurisdiction":"region-a"}')
+echo "$resp" | python3 -c "
 import sys, json
 p = json.load(sys.stdin)
 assert p['region'] == 'region-a', p  # sovereignty excludes the roomier region
@@ -89,8 +89,8 @@ amisad_curl -X POST "${SELLER}/v1/offers" \
     -d '{"offer_id":"serving-set-01","tenant":"elena-atelier","title":"Ceramic serving set","category":"housewares","region":"region-a","price_cents":11000,"deliver_by_days":10,"auto_close":true}'
 
 echo "== harness: arm TWO consecutive isolation faults on the compliant slice =="
-RESP=$(amisad_curl -X POST "${SLICE_A}/v1/faults" -d '{"mode":"isolation","count":2}')
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl -X POST "${SLICE_A}/v1/faults" -d '{"mode":"isolation","count":2}')
+echo "$resp" | python3 -c "
 import sys, json
 assert json.load(sys.stdin)['armed'] == 2
 print('ASSERT faults armed OK')
@@ -118,8 +118,8 @@ print('ASSERT two isolation incidents queued OK')
 
 echo "== Target verification point: aborted lifecycles read created-attested-aborted-destroyed, no egress =="
 for env in "$ENV_ABORT_1" "$ENV_ABORT_2"; do
-    RESP=$(amisad_curl "${LEDGER}/v1/attestations/env/${env}")
-    echo "$RESP" | python3 -c "
+    resp=$(amisad_curl "${LEDGER}/v1/attestations/env/${env}")
+    echo "$resp" | python3 -c "
 import sys, json
 entries = json.load(sys.stdin)['entries']
 states = [e['lifecycle'] for e in entries]
@@ -132,8 +132,8 @@ for marker in ['maya', 'budget_cents', 'deadline_days', 'context', 'envelope', '
 print('ASSERT aborted lifecycle + zero egress OK')
 "
 done
-RESP=$(amisad_curl "${LEDGER}/v1/attestations/env/${ENV_OK}")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${LEDGER}/v1/attestations/env/${ENV_OK}")
+echo "$resp" | python3 -c "
 import sys, json
 states = [e['lifecycle'] for e in json.load(sys.stdin)['entries']]
 assert states == ['created', 'attested', 'executed', 'destroyed'], states
@@ -141,8 +141,8 @@ print('ASSERT completed lifecycle OK')
 "
 
 echo "== Target verification point: zero out-of-region attestation entries =="
-RESP=$(amisad_curl "${LEDGER}/v1/attestations")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${LEDGER}/v1/attestations")
+echo "$resp" | python3 -c "
 import sys, json
 entries = json.load(sys.stdin)['entries']
 assert len(entries) == 12, len(entries)  # 3 environments x 4 lifecycle events
@@ -151,24 +151,24 @@ for e in entries:
 print('ASSERT every allocation stayed in the compliant region OK')
 "
 
-echo "== the completed match settles; hosting revenue for it ONLY =="
+echo "== the completed match settles, hosting revenue for it ONLY =="
 amisad_curl -X POST "${SELLER}/v1/orders/advance" -d "{\"match_id\":\"${MATCH_ID}\",\"state\":\"provisioning\"}"
 amisad_curl -X POST "${SELLER}/v1/orders/advance" -d "{\"match_id\":\"${MATCH_ID}\",\"state\":\"fulfilled\"}"
-RESP=$(amisad_curl "${LEDGER}/v1/verify")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${LEDGER}/v1/verify")
+echo "$resp" | python3 -c "
 import sys, json
 v = json.load(sys.stdin)
 assert v['attestation_ok'] and v['settlement_ok'], v
 assert v['settlement_len'] == 4, v  # exactly one settled match (4 splits)
 print('ASSERT exactly one settlement OK')
 "
-RESP=$(amisad_curl "${LEDGER}/v1/settlements/match/${MATCH_ID}")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${LEDGER}/v1/settlements/match/${MATCH_ID}")
+echo "$resp" | python3 -c "
 import sys, json
 s = json.load(sys.stdin)
 assert s['confirmed'] is True and s['total_cents'] == s['value_cents'] == 11000, s
 network = [e for e in s['entries'] if e['party'] == 'network']
-assert len(network) == 1, s  # hosting revenue once - nothing for the aborts
+assert len(network) == 1, s  # one hosting revenue entry - none for the aborts
 print('ASSERT hosting revenue for the completed match only OK')
 "
 
@@ -176,8 +176,8 @@ echo "== Tom escalates to Priya: operations case links both aborted lifecycles =
 CASE_ID=$(amisad_curl -X POST "${PLATFORM}/v1/incidents" \
     -d "{\"summary\":\"systemic isolation faults in region-a\",\"from\":\"resource-ops\",\"environment_ids\":[\"${ENV_ABORT_1}\",\"${ENV_ABORT_2}\"]}" \
     | python3 -c 'import sys,json;print(json.load(sys.stdin)["case_id"])')
-RESP=$(amisad_curl "${PLATFORM}/v1/incidents/${CASE_ID}")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${PLATFORM}/v1/incidents/${CASE_ID}")
+echo "$resp" | python3 -c "
 import sys, json
 case = json.load(sys.stdin)
 ids = case['environment_ids']

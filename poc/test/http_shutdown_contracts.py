@@ -2,11 +2,11 @@
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2026-2027 by Alisson Sol et al.
 # GUID: 42636291-b9b9-4565-b0a4-39ee384ffc56
-"""Shared HTTP lifecycle contracts; only rustc and Python's standard library are required.
+"""Shared HTTP lifecycle contracts. They use only rustc and the standard library of Python.
 
-Normal HTTP contracts run on Windows as well. SIGTERM contracts require Unix;
-the Linux PID 1 cases additionally require working unprivileged PID namespaces.
-Set RUSTC or AMISAD_LIFECYCLE_BINARY to use a particular compiler or built fixture.
+Normal HTTP contracts also run on Windows. SIGTERM contracts must have Unix.
+The Linux PID 1 cases must also have unprivileged PID namespaces.
+Set RUSTC or AMISAD_LIFECYCLE_BINARY to use a specified compiler or built fixture.
 """
 import contextlib
 import http.client
@@ -25,7 +25,7 @@ import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-# Seconds; amisad-common's STALL_LIMIT, which no setting overrides.
+# The STALL_LIMIT of amisad-common, in seconds. No setting overrides it.
 STALL_LIMIT = 120
 
 
@@ -39,10 +39,10 @@ def wait_for(predicate, timeout=5):
 
 
 def read_reply(connection):
-    """Everything the server writes before it closes the connection.
+    """All data that the server writes before it closes the connection.
 
-    A server that refuses a request before reading all of it closes with input
-    unread, which resets the connection after the answer was already sent.
+    A server can reject a request before it reads all of it. It then closes
+    with unread input and resets the connection after its answer.
     """
     reply = b''
     try:
@@ -114,8 +114,9 @@ class RunningService:
         os.kill(self.signal_pid, signal.SIGTERM)
 
     def close(self):
-        # Only the process created above is killed; unshare's --kill-child also
-        # tears down its private PID namespace when a baseline test times out.
+        # This kills only the process made above. The --kill-child of unshare
+        # also removes its private PID namespace when a baseline test times
+        # out.
         if self.process.poll() is None:
             self.process.kill()
         self.process.wait(timeout=5)
@@ -133,7 +134,7 @@ class LifecycleFixture(unittest.TestCase):
         else:
             compiler = os.environ.get('RUSTC') or shutil.which('rustc')
             if not compiler:
-                raise unittest.SkipTest('rustc is required; set RUSTC or AMISAD_LIFECYCLE_BINARY')
+                raise unittest.SkipTest('rustc is necessary. Set RUSTC or AMISAD_LIFECYCLE_BINARY')
             output = Path(cls.build.name)
             library = output / 'libamisad_common.rlib'
             cls.binary = output / ('http-lifecycle.exe' if os.name == 'nt' else 'http-lifecycle')
@@ -212,9 +213,9 @@ class HttpLifecycle(LifecycleFixture):
             self.assertEqual(result, [(201, {'committed': True})])
 
     def test_health_reports_a_handler_wedged_past_the_stall_limit(self):
-        # Waits the limit out in real time. The handler makes no outbound call,
-        # so it counts from its start, which is after `started`: an answer
-        # sooner than the limit is one the stall rule should not have given.
+        # Waits for the full limit in real time. The handler makes no outbound
+        # call, thus the time counts from its start, which is after `started`.
+        # The stall rule must not give an answer before the limit.
         with self.service() as service:
             result = []
             started = time.monotonic()
@@ -268,7 +269,7 @@ class HttpLifecycle(LifecycleFixture):
                     self.assertEqual(body.get('correlation_id'), headers['X-Request-Id'])
                     minted.add(headers['X-Request-Id'])
             self.assertEqual(len(minted), 4, 'every minted id is new')
-            # A request refused before it is parsed still gets an id.
+            # A request rejected before the parse also gets an id.
             with socket.create_connection(('127.0.0.1', service.port), timeout=5) as connection:
                 connection.sendall(b'POST /append HTTP/1.1\r\nContent-Length: 1\r\nContent-Length: 1\r\n\r\nx')
                 head, _, payload = read_reply(connection).partition(b'\r\n\r\n')
@@ -344,9 +345,9 @@ class HttpLifecycle(LifecycleFixture):
                 wait_for(service.directory.joinpath('started').exists)
                 with socket.create_connection(('127.0.0.1', service.port), timeout=5) as queued:
                     queued.sendall(b'POST /append HTTP/1.1\r\nContent-Length: 6\r\n\r\nqueued')
-                    # Connections are accepted in arrival order, so an answered
-                    # /health shows the server took the queued request in
-                    # before the signal arrived.
+                    # The server accepts connections in arrival order. Thus an
+                    # answered /health shows that it accepted the queued
+                    # request before the signal.
                     self.assertEqual(service.call('/health')[0], 200)
                     for _ in range(3):
                         service.terminate()

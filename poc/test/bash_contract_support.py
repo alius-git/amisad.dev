@@ -82,8 +82,9 @@ printf 'amisad-bash-fixture\\n' > verified
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     break
-                # The proof file is authoritative; descendants cannot hold an
-                # output pipe open after the immediate launcher's deadline.
+                # The proof file is the authority. Descendants cannot keep an
+                # output pipe open after the deadline of the immediate
+                # launcher.
                 result = run_probe([candidate, '--noprofile', '--norc', '-c', command],
                                    cwd=root, env={**os.environ, 'AMISAD_BASH_PROBE_FILE': source.as_posix()},
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=remaining)

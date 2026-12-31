@@ -5,20 +5,20 @@
 repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 1
 framework=${YURUNA_FRAMEWORK_ROOT:-$repo_root/../yuruna}
 # --- REGION: run_metadata_gate
-# The framework's source-metadata gate holds the staged files to the header
-# contract. The contract is the license pointer, the copyright line and a unique
-# 42-prefixed GUID. The framework file .github/CONTRIBUTING.md gives the rules in
-# "Source metadata". It runs from the
-# framework checkout beside this repository, or where YURUNA_FRAMEWORK_ROOT
-# points; without that checkout or pwsh the check is skipped with a warning.
+# The source-metadata gate of the framework examines the header of each staged
+# file: the license pointer, the copyright line and a unique 42-prefixed GUID.
+# See "Source metadata" in the framework file .github/CONTRIBUTING.md. The gate
+# runs from the framework checkout next to this repository, or from the path in
+# YURUNA_FRAMEWORK_ROOT. Without that checkout or pwsh, the hook shows a
+# warning and does not run it.
 run_metadata_gate() {
     metadata_gate="$framework/framework/tools/Test-SourceMetadata.ps1"
     if [ ! -f "$metadata_gate" ] || ! command -v pwsh >/dev/null 2>&1; then
-        echo 'pre-commit: WARNING: the source-metadata check did not run; it needs pwsh and the framework checkout beside this repository (or YURUNA_FRAMEWORK_ROOT).' >&2
+        echo 'pre-commit: WARNING: the source-metadata check did not run. It must have pwsh and the framework checkout beside this repository (or YURUNA_FRAMEWORK_ROOT).' >&2
         return 0
     fi
     if ! NO_COLOR=1 pwsh -NoProfile -ExecutionPolicy Bypass -File "$metadata_gate" -Staged -Quiet -Root "$repo_root" >&2; then
-        echo 'pre-commit: the source-metadata gate failed (see above); the commit is blocked.' >&2
+        echo 'pre-commit: the source-metadata gate failed (see above). The commit is blocked.' >&2
         echo "  Add the lines it shows, or declare a generated or vendored path in the framework's" >&2
         echo '  framework/tools/source-metadata.exemptions.json. git commit --no-verify skips the check (discouraged).' >&2
         return 1
@@ -32,9 +32,10 @@ run_sbom() {
         echo 'pre-commit: SBOM generator is missing: tools/Sync-Sbom.py.' >&2
         return 1
     fi
-    # The first python3 on PATH can be older than one further along: macOS
-    # keeps 3.9 in /usr/bin ahead of a package manager's interpreter. Every
-    # PATH entry is asked, not only the first match by name.
+    # The first python3 on PATH can be older than a subsequent one. macOS
+    # keeps 3.9 in /usr/bin before the interpreter of a package manager.
+    # Thus the hook examines each PATH entry and not only the first match
+    # by name.
     sbom_python=''
     sbom_ifs=$IFS
     for sbom_name in python3 python; do
@@ -51,11 +52,11 @@ run_sbom() {
     done
     IFS=$sbom_ifs
     if [ -z "$sbom_python" ]; then
-        echo 'pre-commit: Python 3.11 or newer is required to refresh and stage SBOMs.' >&2
+        echo 'pre-commit: Python 3.11 or newer is necessary to refresh and stage SBOMs.' >&2
         return 1
     fi
     if ! "$sbom_python" "$sbom_generator" --staged --stage; then
-        echo 'pre-commit: SBOM refresh failed; the commit is blocked.' >&2
+        echo 'pre-commit: SBOM refresh failed. The commit is blocked.' >&2
         return 1
     fi
 }

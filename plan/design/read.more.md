@@ -7,7 +7,7 @@ The notes for the proof of concept describe the [code](../../poc/README.md).
 ## Components and topology
 
 The overview shows 7 groups of components.
-The diagram for the lab shows the development host, build VM, core VM, 2 edge regions, stash service and device.
+The diagram for the lab shows the development host, build VM, cluster VM, 2 edge regions, stash service and device.
 
 | Component | Function |
 | --- | --- |
@@ -15,7 +15,7 @@ The diagram for the lab shows the development host, build VM, core VM, 2 edge re
 | Seller | `seller-svc` keeps the catalog, stock, orders and demand outlook. |
 | Resource | `resource-svc` selects an edge for each match and uses telemetry to identify incidents. |
 | Advertising | `ads-svc` manages campaigns, assets, credits and demand data. |
-| Insights | `insights-svc` calculates totals and applies the anonymity limit. |
+| Insights | `insights-svc` calculates totals and applies the anonymity threshold. |
 | Platform | `platform-svc` manages incidents, support cases and refunds. |
 | Audit | `audit-svc` reads the ledgers and does 4 checks for certification. |
 | Connect | `connect-svc` limits access to data and keeps a copy of the orders. |
@@ -36,7 +36,7 @@ Each service has an application page or a box on a related page.
 | `s006.mandate` | The principal must approve a price above the limit for the delegate. |
 | `s007.inventory` | A connector updates the inventory within the limits of its grant. |
 | `s008.mediation` | Support uses metadata and one disclosure with consent to give a refund. |
-| `s009.suppression` | The outlook for sellers and campaigns excludes regions below the limit. |
+| `s009.suppression` | The outlook for sellers and campaigns excludes regions below the threshold. |
 | `s010.certification` | The auditor calculates the chains again and identifies a change to one record. |
 
 ## Symbols and limits

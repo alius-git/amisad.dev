@@ -25,9 +25,10 @@ INSIGHTS="http://${NODE_IP}:30085"
 ADS="http://${NODE_IP}:30087"
 
 echo "== seed demand: region-a housewares ABOVE threshold, region-b BELOW =="
-# Anonymity threshold is 5. region-a housewares gets 6 needs (published);
+# The anonymity threshold is 5. region-a housewares gets 6 needs (published).
 # region-b housewares gets 2 needs (suppressed). region-a also gets 2 offers
-# so needs outnumber offers -> an unmet-demand gap in the high-volume region.
+# thus more needs than offers -> an unmet-demand gap in the
+# high-volume region.
 for _ in $(seq 1 6); do
     amisad_curl -X POST "${INSIGHTS}/v1/insights/record" -d '{"category":"housewares","region":"region-a","kind":"need"}' >/dev/null
 done
@@ -37,8 +38,8 @@ for _ in $(seq 1 2); do
 done
 
 echo "== Dana's workbench: high-volume region visible, below-threshold SUPPRESSED =="
-RESP=$(amisad_curl "${INSIGHTS}/v1/workbench")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${INSIGHTS}/v1/workbench")
+echo "$resp" | python3 -c "
 import sys, json
 w = json.load(sys.stdin)
 assert w['threshold'] == 5, w
@@ -49,8 +50,8 @@ print('ASSERT below-threshold region suppressed from the workbench OK')
 "
 
 echo "== Dana publishes a demand outlook =="
-RESP=$(amisad_curl -X POST "${INSIGHTS}/v1/outlooks" -d '{"version":"2026-Q3"}')
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl -X POST "${INSIGHTS}/v1/outlooks" -d '{"version":"2026-Q3"}')
+echo "$resp" | python3 -c "
 import sys, json
 o = json.load(sys.stdin)
 regions = {a['region'] for a in o['aggregates']}
@@ -73,13 +74,13 @@ print('ASSERT seller view == ads view == published outlook OK')
 "
 
 echo "== unmet-demand flags the seeded gap, category+region only =="
-RESP=$(amisad_curl "${INSIGHTS}/v1/unmet-demand")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${INSIGHTS}/v1/unmet-demand")
+echo "$resp" | python3 -c "
 import sys, json
 u = json.load(sys.stdin)['unmet']
 flags = {(f['category'], f['region']) for f in u}
 assert ('housewares','region-a') in flags, u   # needs 6 > offers 2, above threshold
-assert ('housewares','region-b') not in flags, u  # below threshold: never surfaces
+assert ('housewares','region-b') not in flags, u  # below threshold: not shown
 for f in u:
     assert set(f.keys()) == {'category','region'}, f  # no figures
 print('ASSERT unmet-demand flag (category+region only) OK')

@@ -45,7 +45,7 @@ amisad_host_fetch() {
             return 0
         fi
         if [ "$attempt" -eq 1 ]; then
-            echo "host fetch of '${path}' failed; refreshing the host coordinates and retrying." >&2
+            echo "host fetch of '${path}' failed. The script finds the host coordinates again and retries." >&2
         fi
     done
     return 1
@@ -61,8 +61,9 @@ amisad_sha256() { # <file> -> its SHA-256 on stdout, lowercase hex
 
 # --- REGION: amisad_verify_download
 # amisad_verify_download <file> <expected sha256> <label> <variable name>
-# Returns 0 when the bytes match (or when the digest is absent and the override
-# is set), 1 otherwise; a refused download is deleted, never left to be reused.
+#
+# Returns 0 if the bytes match (or if the digest is missing and the override is
+# set). If not, it returns 1 and deletes the download to prevent its reuse.
 amisad_verify_download() {
     local file="$1" expected="${2:-}" label="$3" variable="$4" actual
     if [ -z "$expected" ]; then
@@ -71,9 +72,9 @@ amisad_verify_download() {
                 echo ""
                 echo "!! UNVERIFIED DOWNLOAD (AMISAD_ALLOW_UNVERIFIED=1)"
                 echo "!!   input:  ${label}"
-                echo "!!   cause:  ${variable} is empty, so nothing proves these bytes are the ones the host meant"
-                echo "!!   effect: the download is used as it arrived. This override exists for hand runs;"
-                echo "!!           a sequence never sets it."
+                echo "!!   cause:  ${variable} is empty. Thus there is no proof that this is the file from the host"
+                echo "!!   effect: the script uses the download without a check. This override is for manual runs."
+                echo "!!           A sequence does not set it."
                 echo ""
             } >&2
             return 0
@@ -82,11 +83,11 @@ amisad_verify_download() {
         {
             echo ""
             echo "!! DOWNLOAD NOT VERIFIED -- refusing to use ${label}"
-            echo "!!   cause:  ${variable} is empty. The sequence puts the expected SHA-256 in this script's"
-            echo "!!           launch command; an empty value means the host could not compute it (see the"
-            echo "!!           host log for a digest warning) or this script was started by hand."
+            echo "!!   cause:  ${variable} is empty. The sequence puts the expected SHA-256 in the launch"
+            echo "!!           command of this script. If it is empty, the host did not calculate it (see the"
+            echo "!!           digest warning in the host log), or a person started this script."
             echo "!!   by hand: set ${variable}=<sha256>, or AMISAD_ALLOW_UNVERIFIED=1 to use the download"
-            echo "!!           unverified (a warning banner is printed)."
+            echo "!!           without verification (the script shows a warning banner)."
             echo ""
         } >&2
         return 1
@@ -117,11 +118,11 @@ amisad_verify_download() {
 }
 # End download verification
 
-# Fetched and verified first, before the install: a digest the host could not
-# supply or a download that does not match is decided in seconds, and costs
-# nothing to find out before PostgreSQL is installed. A private directory (mode
-# 0700), not a loose file in /tmp: another local user could otherwise swap the
-# schema between its digest check and psql reading it.
+# The schema is downloaded and examined before the PostgreSQL installation.
+# Thus a missing digest from the host or a download that does not match is
+# found in seconds, without an installation. The directory is private (mode
+# 0700). In /tmp, a different local user can replace the schema between its
+# digest check and its use by psql.
 AMISAD_WORK=$(mktemp -d "${TMPDIR:-/tmp}/amisad-fetch.XXXXXX")
 trap 'rm -rf -- "$AMISAD_WORK"' EXIT
 SCHEMA="$AMISAD_WORK/amisad-schema.sql"
@@ -150,10 +151,9 @@ sudo -u postgres psql -tc "SELECT 1 FROM pg_database WHERE datname='amisad'" | g
 sudo -u postgres psql -v ON_ERROR_STOP=1 -d amisad -f - < "$SCHEMA"
 rm -f "$SCHEMA"
 
-# Application database role 'amisad' (name also hardcoded in the grants and pg_hba below). It
-# gets no password here: the deploy step gives it a new one for each build and
-# publishes it only as the Kubernetes Secret the ledger, seller and resource
-# pods read.
+# Application database role 'amisad' (the name is also hardcoded in the grants and pg_hba
+# below). It gets no password here. The deploy step gives it a new one for each build,
+# published only as the Kubernetes Secret that the ledger, seller and resource pods read.
 sudo -u postgres psql -tc "SELECT 1 FROM pg_roles WHERE rolname='amisad'" | grep -q 1 || \
     sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE amisad LOGIN"
 sudo -u postgres psql -v ON_ERROR_STOP=1 -d amisad <<'SQL'
@@ -167,7 +167,8 @@ GRANT SELECT, INSERT, UPDATE ON seller.offers, seller.orders, seller.inventory T
 GRANT SELECT, INSERT, UPDATE ON resource.allocation_policies TO amisad;
 SQL
 
-# Reachable from pods: listen on every interface, allow the pod/node networks.
+# Access from pods: listen on all interfaces, and permit the pod/node
+# networks.
 sudo -u postgres psql -c "ALTER SYSTEM SET listen_addresses = '*'"
 HBA=$(sudo -u postgres psql -tAc "SHOW hba_file")
 if ! sudo grep -q amisad-pods "$HBA"; then

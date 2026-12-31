@@ -3,10 +3,10 @@
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2026-2027 by Alisson Sol et al.
 #
-# AmisAd POC - build VM baseline: a fresh Ubuntu Server (hostname
-# amisad-build, admin amisad-build-admin) plus the build toolchains only
-# (rustup + pinned stable Rust, bazelisk, git, python3), snapshotted as
-# "amisad-build". This VM compiles binaries and nothing else.
+# AmisAd POC - build VM baseline: a new Ubuntu Server (hostname amisad-build,
+# admin amisad-build-admin) with only the build toolchains (rustup + pinned
+# stable Rust, bazelisk, git, python3). Its snapshot is "amisad-build". This
+# VM only compiles binaries.
 
 sequence_guid: 4211aa01-5c0e-4b7d-9f3a-2e8d47c60a11
 sequence_revision: 3

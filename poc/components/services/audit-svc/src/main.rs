@@ -2,12 +2,13 @@
 // Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 42aefdce-0ba0-40f1-b843-0d09e86de0c3
 // AmisAd POC audit-svc: independent certification of the full evidence trail
-// (s010.certification). Ingrid runs a certification that walks the ledger's
-// raw chain dumps and re-verifies FOUR dimensions itself - attestation
-// continuity, residency, consent, and settlement evidence - trusting no
-// self-report from the ledger. It also localizes a deliberate tamper to the
-// exact modified record. audit-svc NEVER writes to any ledger and reads no
-// personal data; its own access log (all GETs) is the proof. In-memory (POC).
+// (s010.certification). Ingrid runs a certification that reads the raw chain
+// dumps of the ledger and does not trust its self-reports. It examines four
+// dimensions again: attestation continuity, residency, consent and settlement
+// evidence. It also finds the record that a tamper changed.
+//
+// audit-svc does not write to a ledger or read personal data, as its access
+// log (all GETs) shows. In-memory (POC).
 
 use amisad_common::{json, request, serve_app, sha256, Request, Response, ServiceInfo};
 
@@ -57,9 +58,9 @@ fn chain_entries(dump: &json::Json) -> Option<Vec<json::Json>> {
     Some(entries.clone())
 }
 
-/// Independently recompute a hash chain: genesis linkage, per-row
-/// row_hash = sha256(prev_hash || canonical_payload), and prev/hash linkage.
-/// Returns the count of rows that fail verification.
+/// Calculate a hash chain independently: the genesis link, row_hash =
+/// sha256(prev_hash || canonical_payload) for each row, and the prev/hash
+/// links. Returns the number of rows with an incorrect hash.
 fn chain_violations(entries: &[json::Json]) -> i64 {
     let mut prev = GENESIS.to_string();
     let mut violations = 0;
@@ -79,7 +80,7 @@ fn chain_violations(entries: &[json::Json]) -> i64 {
     violations
 }
 
-/// Attestation continuity: every environment shows a complete lifecycle
+/// Attestation continuity: each environment has a complete life cycle
 /// created -> attested -> executed|aborted -> destroyed.
 fn lifecycle_violations(entries: &[json::Json]) -> i64 {
     let mut environments: HashMap<&str, Vec<&str>> = HashMap::new();
@@ -89,24 +90,28 @@ fn lifecycle_violations(entries: &[json::Json]) -> i64 {
         let event = payload.and_then(|p| p.str_of("lifecycle")).unwrap_or("");
         environments.entry(environment).or_default().push(event);
     }
-    // Certification is of completed environments; in-progress traces fail.
+    // Certification is for completed environments. In-progress traces do not
+    // pass.
     environments.iter().filter(|(id, events)| id.is_empty()
         || !matches!(events.as_slice(), ["created", "attested", "executed" | "aborted", "destroyed"]))
         .count() as i64
 }
 
-/// Consent: replay the consent chain in order and check every "use" (the
-/// coordinator's execution-time record that a consent was relied on) against
-/// the grants and revokes before it. A buyer's own match needs participation
-/// that was not revoked (absent history reads as granted, as at execution); a
-/// delegated match needs an active, unexpired mandate whose category matches
-/// and whose per-item limit holds unless the principal approved the match; a
-/// disclosure needs an unexpired grant for that one case. Every settlement
-/// instruction (one per match) must be backed by at least one participation or
-/// mandate use: a retried commit records a use per attempt, each checked at
-/// its own point in the chain, and an attempt that never committed leaves a
-/// valid use with no instruction, which proves nothing wrong. Returns the
-/// number of invalid uses plus the number of matches with no consent use.
+/// Consent: replays the consent chain in sequence and examines each "use"
+/// against the grants and revokes before it. The coordinator records a "use"
+/// when it executes with a consent. The match of a buyer must have
+/// participation that was not revoked (as at execution, missing history is a
+/// grant). A delegated match must have an active, unexpired mandate with the
+/// same category. Its price must be in the per-item limit, unless the
+/// principal approved it. A disclosure must have an unexpired grant for that
+/// one case.
+///
+/// Each settlement instruction (one for each match) must have one or more
+/// participation or mandate uses. A commit retry records a use for each
+/// attempt, and each is examined at its point in the chain. An attempt without
+/// a commit gives a valid use without an instruction, which is not an error.
+/// Returns the number of invalid uses and incorrect entries, plus the number
+/// of matches with no consent use.
 fn consent_violations(entries: &[json::Json], instructions: &[json::Json]) -> i64 {
     let mut participation: HashMap<&str, &str> = HashMap::new();
     let mut mandates: HashMap<(&str, &str), Option<&json::Json>> = HashMap::new();
@@ -266,8 +271,9 @@ fn handle(state: &mut State, req: &Request) -> Response {
             };
 
             let attestation_v = chain_violations(&attest) + lifecycle_violations(&attest);
-            // Residency: every environment attests a region satisfying its
-            // jurisdiction (POC: region present and equal to jurisdiction).
+            // Residency: each environment attests a region that agrees with
+            // its jurisdiction (POC: the region is there and is equal to
+            // the jurisdiction).
             let residency_v = attest
                 .iter()
                 .filter(|e| {
@@ -281,8 +287,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Ok(instructions) => instructions,
                 Err(response) => return response,
             };
-            // Consent: the chain is intact AND every match executed under a
-            // consent that held at that point in the chain.
+            // Consent: the chain is intact, AND each match ran under a
+            // consent that was valid at that point in the chain.
             let consent_v = chain_violations(&consent) + consent_violations(&consent, &instructions);
             let settlement_v = chain_violations(&settle) + settlement_violations(&settle, &instructions);
 
@@ -300,7 +306,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             )
         }
         // Tamper check: the harness supplies a copy of the attestation entries
-        // with one record modified; the auditor localizes it to the exact row.
+        // with one modified record. The auditor finds its row.
         ("POST", "/v1/certify/tamper") => {
             let body = match json::parse(&req.body) {
                 Ok(b) => b,
@@ -329,8 +335,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 ]),
             )
         }
-        // The auditor's own access log: proof it only ever read (no writes,
-        // no personal-data scope).
+        // The access log of the auditor. It proves that the auditor only
+        // read data (no writes, no personal-data scope).
         ("GET", "/v1/access-log") => Response::json(
             200,
             &json::obj(vec![("access", json::arr(state.access_log.clone()))]),
@@ -471,7 +477,7 @@ mod tests {
             // Another subject's revoke does not affect Maya, and vice versa.
             consent("elena", "participation", "use", 3, matched("m2")),
         ]);
-        // The use inside the window is invalid, and m1 is left without valid consent.
+        // The use in the window is invalid, and m1 has no valid consent.
         assert_eq!(consent_violations(&c, &instructions(&["m1", "m2"])), 2);
     }
 
@@ -480,7 +486,7 @@ mod tests {
         let one = chain(&[consent("maya", "participation", "use", 1, matched("m1"))]);
         // m2 has an instruction but no consent evidence.
         assert_eq!(consent_violations(&one, &instructions(&["m1", "m2"])), 1);
-        // An attempt that never committed leaves a valid use and no instruction.
+        // An attempt without a commit gives a valid use and no instruction.
         assert_eq!(consent_violations(&one, &instructions(&[])), 0);
         // A retried commit records one use per attempt.
         let retried = chain(&[
@@ -488,14 +494,14 @@ mod tests {
             consent("maya", "participation", "use", 2, matched("m1")),
         ]);
         assert_eq!(consent_violations(&retried, &instructions(&["m1"])), 0);
-        // An invalid use does not back its match: one violation for the use
-        // and one for the match left without valid consent.
+        // An invalid use does not support its match. There is one violation
+        // for the use and one for the match without valid consent.
         let after_revoke = chain(&[
             consent("maya", "participation", "revoke", 1, vec![]),
             consent("maya", "participation", "use", 2, matched("m1")),
         ]);
         assert_eq!(consent_violations(&after_revoke, &instructions(&["m1"])), 2);
-        // A use that names no match proves nothing.
+        // A use that names no match is not a proof.
         let unnamed = chain(&[consent("maya", "participation", "use", 1, vec![])]);
         assert_eq!(consent_violations(&unnamed, &instructions(&[])), 1);
     }
@@ -520,7 +526,7 @@ mod tests {
                 mandate_use(3, "m1", "housewares", 12000, "delegate"),
             ], "revoked"),
         ] {
-            // The invalid use, and m1 left without valid consent.
+            // The invalid use, and m1 without valid consent.
             assert_eq!(consent_violations(&chain(&bad), &instructions(&["m1"])), 2, "{why}");
         }
     }

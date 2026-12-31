@@ -1,11 +1,12 @@
 -- LICENSEURI https://yuruna.link/license
 -- Copyright (c) 2026-2027 by Alisson Sol et al.
 -- GUID: 429b8fe4-becd-4fb8-ad24-612236f78980
--- AmisAd POC database schema (skeleton): one PostgreSQL instance, one schema
--- per stateful service (plan/design.md section 1; fabric-coordinator is a
--- stateless router and has none). Ledgers are append-only, hash-chained
--- tables (no blockchain): every row carries the sha256 of the previous row's
--- hash + its own payload; balances and views are derived, never edited.
+-- AmisAd POC database schema (skeleton): one PostgreSQL instance with one
+-- schema for each stateful service (plan/design.md section 1).
+-- fabric-coordinator is a stateless router and has none. Ledgers are
+-- append-only, hash-chained tables (no blockchain). Each row has the sha256
+-- of the previous row hash + its payload. Balances and views are derived and
+-- not edited.
 
 CREATE SCHEMA IF NOT EXISTS seller;
 CREATE SCHEMA IF NOT EXISTS resource;
@@ -17,18 +18,19 @@ CREATE SCHEMA IF NOT EXISTS connect;
 CREATE SCHEMA IF NOT EXISTS identity;
 CREATE SCHEMA IF NOT EXISTS ledger;
 
--- Hash-chained ledger families (consent, settlement, attestation).
+-- Hash-chained ledger families (consent, settlement, attestation). The
 -- payload is the CANONICAL service JSON as text, and hashes are sha256 hex
--- text: row_hash = sha256(prev_hash || payload). jsonb would normalize key
--- order and silently break chain verification on reload. IDs are text because
--- POC match/environment IDs are sha256 hex digests, not uuids.
--- UNIQUE (prev_hash): each head is consumed exactly once, so a would-be
--- fork (two writers, or a retry after an ambiguous connection error) is a
--- hard insert failure instead of a silently non-verifying chain.
+-- text: row_hash = sha256(prev_hash || payload). jsonb normalizes the key
+-- order and thus breaks the chain verification on reload without a message.
+-- IDs are text, because the match and environment IDs of the POC are sha256
+-- hex digests and not uuids.
+-- UNIQUE (prev_hash): only one row can use each head. Thus a fork (two
+-- writers, or a retry after an ambiguous connection error) causes an insert
+-- error and not an unverifiable chain without a message.
 CREATE TABLE IF NOT EXISTS ledger.consent_ledger (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     grant_type  text        NOT NULL, -- participation | contribution | mandate | disclosure
-    payload     text        NOT NULL, -- {subject, grant_type, action (grant|revoke|use), ts}; subject is a pseudonymous hash; a use also names its match_id or scope
+    payload     text        NOT NULL, -- {subject, grant_type, action (grant|revoke|use), ts}. The subject is a pseudonymous hash. A use also has its match_id or scope
     prev_hash   text        NOT NULL UNIQUE,
     row_hash    text        NOT NULL,
     created_at  timestamptz NOT NULL DEFAULT now()
@@ -54,8 +56,8 @@ CREATE TABLE IF NOT EXISTS ledger.attestation_ledger (
     created_at     timestamptz NOT NULL DEFAULT now()
 );
 
--- Pending/confirmed settlement instructions (ledger-svc working state; the
--- immutable record of confirmed splits is settlement_ledger above).
+-- Pending/confirmed settlement instructions (working state of ledger-svc).
+-- settlement_ledger above is the immutable record of confirmed splits.
 CREATE TABLE IF NOT EXISTS ledger.settlement_instructions (
     match_id    text PRIMARY KEY,
     value_cents bigint      NOT NULL CHECK (value_cents >= 0),
@@ -75,7 +77,7 @@ $$;
 GRANT USAGE ON SCHEMA ledger TO amisad_audit_ro;
 GRANT SELECT ON ALL TABLES IN SCHEMA ledger TO amisad_audit_ro;
 
--- Seller tables (landed with s001.fulfillment; see db/seed/s001.fulfillment.sql).
+-- Seller tables for s001.fulfillment. See db/seed/s001.fulfillment.sql.
 CREATE TABLE IF NOT EXISTS seller.offers (
     offer_id        text PRIMARY KEY,
     tenant          text        NOT NULL,
@@ -85,8 +87,9 @@ CREATE TABLE IF NOT EXISTS seller.offers (
     price_cents     bigint      NOT NULL CHECK (price_cents >= 0),
     deliver_by_days integer,
     auto_close      boolean     NOT NULL DEFAULT false,
-    -- Full offer JSON as posted (canonical text): carries the s002.fitting
-    -- attributes and fitting_slots until those grow relational tables.
+    -- The full offer JSON as posted (canonical text). It contains the
+    -- s002.fitting attributes and fitting_slots until they have relational
+    -- tables.
     document        text        NOT NULL DEFAULT '{}',
     created_at      timestamptz NOT NULL DEFAULT now()
 );
@@ -100,8 +103,8 @@ CREATE TABLE IF NOT EXISTS seller.inventory (
     delta_ts bigint NOT NULL CHECK (delta_ts >= 0)
 );
 
--- Orders carry need context only; there is deliberately no buyer identity
--- column - the privacy constraint is the schema.
+-- Orders contain only the need context. There is no buyer identity column:
+-- the schema is the privacy constraint.
 CREATE TABLE IF NOT EXISTS seller.orders (
     match_id     text PRIMARY KEY,
     offer_id     text        NOT NULL REFERENCES seller.offers (offer_id),
@@ -116,12 +119,12 @@ CREATE TABLE IF NOT EXISTS seller.orders (
     updated_at   timestamptz NOT NULL DEFAULT now()
 );
 
--- The edge resource service stores one allocation policy per jurisdiction. A
--- jurisdiction with no policy is placed on any region, so a policy lost in a
--- restart would let a restricted jurisdiction fail open; resource-svc writes
--- here first and reloads on start. regions is the canonical JSON array of the
--- allowed region names. Apply this additive migration before starting
--- resource-svc with DATABASE_URL against an existing database.
+-- The edge resource service stores one allocation policy for each
+-- jurisdiction. A jurisdiction without a policy can use all regions, thus a
+-- policy that a restart loses removes the limit. resource-svc writes here
+-- first and reloads at startup. regions is the canonical JSON array of the
+-- permitted region names. Before you start resource-svc with DATABASE_URL on
+-- an existing database, apply this additive migration.
 CREATE TABLE IF NOT EXISTS resource.allocation_policies (
     jurisdiction text PRIMARY KEY,
     regions      text NOT NULL

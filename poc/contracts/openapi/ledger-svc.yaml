@@ -4,7 +4,7 @@
 openapi: 3.0.3
 info:
   title: ledger-svc
-  description: "Append-only hash-chained attestation log and settlement ledger with chain verification (s001.fulfillment surface). Every POST is an append and needs the per-build ledger write token as a bearer when the service was started with LEDGER_WRITE_TOKEN; reads are open, and the chains are plain SHA-256 so an auditor recomputes them without a secret. The HTTP server can also give 400, 408, 413 or 503 for each operation, but not 503 for GET /version (see poc/contracts/service-behavior.md)."
+  description: "Append-only hash-chained attestation log and settlement ledger with chain verification (s001.fulfillment surface). Each POST is an append. If the service started with LEDGER_WRITE_TOKEN, each POST must give the ledger write token of the build as a bearer. Reads are open. The chains use plain SHA-256, so an auditor computes them again without a secret. The HTTP server can also give 400, 408, 413 or 503 for each operation, but not 503 for GET /version (see poc/contracts/service-behavior.md)."
   version: 0.1.0
 components:
   securitySchemes:
@@ -68,7 +68,7 @@ paths:
       responses:
         "201": { description: "Pending" }
         "400": { description: "The body is not JSON, a field is missing, a split is negative, or the sum of the splits is not equal to value_cents (invalid_request)" }
-        "200": { description: "Identical instruction replay; existing pending or confirmed status" }
+        "200": { description: "Replay of an identical instruction, with its current status (pending or confirmed)" }
         "409": { description: "Existing match_id has a different value or splits" }
         "401": { $ref: "#/components/responses/WriteTokenRequired" }
         "503": { description: "The store is not available (store_unavailable). The service did not store the instruction." }
@@ -85,7 +85,7 @@ paths:
         "201": { description: "Entries appended (entries, head)" }
         "400": { description: "The body is not JSON (invalid_request)" }
         "404": { description: "No instruction" }
-        "200": { description: "Already confirmed; no ledger entries appended" }
+        "200": { description: "Confirmed before. The service appends no ledger entries." }
         "401": { $ref: "#/components/responses/WriteTokenRequired" }
         "503": { description: "The store is not available (store_unavailable). The settlement stays pending." }
   /v1/settlements/match/{matchId}:
@@ -124,7 +124,7 @@ paths:
   /v1/settlements/adjust:
     post:
       security: [{ ledger_write: [] }]
-      summary: "s008: post compensating entries reversing a confirmed settlement, referencing a support case (body: match_id, case_id); history is not edited"
+      summary: "s008: append compensating entries that reverse a confirmed settlement and refer to a support case (body: match_id, case_id). The history does not change."
       requestBody:
         required: true
         content:
@@ -133,7 +133,7 @@ paths:
       responses:
         "201": { description: "adjustment_entries" }
         "404": { description: "no settlement" }
-        "200": { description: "Identical refund replay; prior outcome with no new entries" }
+        "200": { description: "Replay of an identical refund, with the previous result and no new entries" }
         "400": { description: "The body is not JSON (invalid_request), or case_id is missing or empty" }
         "409": { description: "Unconfirmed settlement, conflicting case, or existing inconsistent adjustment" }
         "401": { $ref: "#/components/responses/WriteTokenRequired" }

@@ -6,9 +6,10 @@ image: localhost:5000/amisad/resource-svc:latest
 port: 8080
 replicas: 1
 pull_policy: IfNotPresent
-# Set the database URL (postgres://) to use the durable store. Leave it empty for in-memory storage.
+# Set the database URL (postgres://) for the durable store. An empty value selects in-memory
+# storage.
 database_url: ""
-# Secret holding the application database role password under key 'password', read into
-# AMISAD_DB_PASSWORD so database_url can reference $(AMISAD_DB_PASSWORD);
-# empty = no password variable.
+# Secret with the application database role password in the key 'password', read into
+# AMISAD_DB_PASSWORD. Thus database_url can reference $(AMISAD_DB_PASSWORD). Empty = no
+# password variable.
 database_password_secret: ""

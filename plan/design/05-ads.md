@@ -1,6 +1,6 @@
 # AmisAd/ads — POC design
 
-> One sentence: ads-svc runs campaigns and the creative studio as two role-scoped modes over one marketplace core, with creative rendered only inside match environments and credit arriving only from the fabric when a boosted match closes.
+> ads-svc runs campaigns and the creative studio as two role-scoped modes over one marketplace core. Creative is rendered only inside match environments, and credit arrives only from the fabric when a boosted match closes.
 
 See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadads). Dashed = designed, not built. Each box is part of ads-svc (amisad-core), but not insights-svc, fabric-coordinator and ledger-svc. The creative studio box contains the brief marketplace (Kai's briefs) and the asset store. The diagram does not show the SPA ads module, because it is only a placeholder page.
 
@@ -24,11 +24,11 @@ flowchart TD
 
 **POC notes**
 
-- **Two modes, one service:** the agency tenant and the creator account work the same APIs from different ends -- campaign and brief routes for Marcel, asset routes and the Attribution view for Kai. Scoping those routes by a role claim in the token is a growth-path step; the POC separates the modes by route, not by credential.
-- **Creative travels into the environment:** the coordinator fetches the region's active campaigns and ships them into the match environment with the offers, and the environment is where a campaign qualifies an offer and the creative is rendered (s005.attribution asserts the asset in the environment's ingress log and no buyer signal anywhere campaign-side).
-- **Attribution is computed in the fabric**, not here: this service records the credit assignment the coordinator posts when a boosted match closes, keyed by campaign, asset, and an opaque match id. There is no code path from campaign data to any individual match participant, and the reports it serves carry only aggregate totals and per-match credit records keyed by the opaque match id, with no buyer field.
-- **Budget pacing decrements on match outcomes**, never on impressions, and the campaign budget is enforced at attribution time -- a commitment the remaining budget cannot fund is refused rather than booked. The POC asserts the decrement equals the per-match commitment.
-- **Asset store** is metadata plus a creative reference for the POC, and an asset lands approved. The brief -> draft -> approved -> placed lifecycle and revision history are the design; only approval-to-placement is exercised, and placement is what activates the campaign.
+- **Two modes, one service:** the agency tenant and the creator account work the same APIs from different ends. These are campaign and brief routes for Marcel, and asset routes and the Attribution view for Kai. Scoping those routes by a role claim in the token is a growth-path step. The POC separates the modes by route, not by credential.
+- **Creative travels into the environment:** the coordinator fetches the region's active campaigns and ships them into the match environment with the offers. The environment is where a campaign qualifies an offer and the creative is rendered (s005.attribution asserts the asset in the environment's ingress log and no buyer signal anywhere campaign-side).
+- **Attribution is computed in the fabric**, not here. This service records the credit assignment the coordinator posts when a boosted match closes, keyed by campaign, asset, and an opaque match id. There is no code path from campaign data to any individual match participant. The reports of this service carry only aggregate totals and per-match credit records keyed by the opaque match id, with no buyer field.
+- **Budget pacing decrements on match outcomes**, never on impressions. The campaign budget is enforced at attribution time -- a commitment the remaining budget cannot fund is refused rather than booked. The POC asserts the decrement equals the per-match commitment.
+- **Asset store** is metadata plus a creative reference for the POC, and an asset lands approved. The brief -> draft -> approved -> placed lifecycle and revision history are the design. Only approval-to-placement is exercised, and placement is what activates the campaign.
 
 **Scenario coverage:** s005.attribution, s009.suppression.
 

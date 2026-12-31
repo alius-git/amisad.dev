@@ -1,14 +1,16 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 42f6addd-d659-46ab-bd2d-a95cf57b01d5
-// AmisAd POC insights-svc: threshold-protected aggregate demand insights.
-// s003.silence: an aggregation cycle pulls the COUNT of consent-contributing
-// open needs from the fabric. s009.suppression: per (category, region) demand
-// and supply are recorded; any aggregate below the anonymity threshold is
-// SUPPRESSED - absent from the workbench, from every published outlook, and
-// from the seller/ads views that consume them (never zeroed, indistinguishable
-// from no data). Outlooks are versioned and immutable. Counts only - no
-// identity, no need content ever reaches this service.
+// AmisAd POC insights-svc: aggregate demand insights with a protection
+// threshold. s003.silence: an aggregation cycle gets the count of open needs
+// with contribution consent from the fabric. s009.suppression: the service
+// records demand and supply for each (category, region). An aggregate below
+// the anonymity threshold is suppressed in the workbench, each published
+// outlook and the seller/ads views that use them. It is missing and not zero,
+// the same as no data.
+//
+// Outlooks have versions and are immutable. The service gets only counts, no
+// identity and no need content.
 
 use amisad_common::{json, request, serve_app, Request, Response, ServiceInfo};
 
@@ -33,8 +35,8 @@ fn coordinator_url() -> String {
         .unwrap_or_else(|_| String::from("http://fabric-coordinator:8080"))
 }
 
-/// The aggregates that clear the threshold, as published figures. Below-
-/// threshold cells are omitted entirely - not zeroed.
+/// The aggregates at or above the threshold, as published figures. Cells
+/// below the threshold are not in the output, also not with a zero.
 fn published_aggregates(cells: &[Cell]) -> Vec<json::Json> {
     cells
         .iter()
@@ -127,8 +129,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
             }
             Response::json(200, &json::obj(vec![("recorded", json::b(true))]))
         }
-        // Dana's workbench: only above-threshold aggregates appear; a
-        // below-threshold cell shows no figure at all.
+        // Dana's workbench shows only above-threshold aggregates. A
+        // below-threshold cell shows no figure.
         ("GET", "/v1/workbench") => Response::json(
             200,
             &json::obj(vec![
@@ -157,10 +159,10 @@ fn handle(state: &mut State, req: &Request) -> Response {
             state.outlooks.push((version.clone(), outlook.clone()));
             Response::json(201, &outlook)
         }
-        // Ecosystem health: above-threshold cells where needs outnumber
-        // offers, flagged by category and region ONLY (no figures). The
-        // threshold applies here too - a below-threshold cell surfaces
-        // nowhere, not even as an unmet-demand flag.
+        // Ecosystem health: published cells with more needs than
+        // offers, flagged ONLY by category and region (no figures). The
+        // threshold also applies here. Thus a cell below the threshold
+        // does not show, also not as an unmet-demand flag.
         ("GET", "/v1/unmet-demand") => {
             let flags: Vec<json::Json> = state
                 .cells
@@ -216,8 +218,8 @@ mod tests {
             Cell { category: "housewares".into(), region: "region-b".into(), demand: 2, supply: 0 },
         ];
         let pub_ = published_aggregates(&cells);
-        // The above-threshold region appears; the below-threshold one is
-        // absent entirely (not a zero figure).
+        // The above-threshold region is in the list. The
+        // below-threshold region is missing and not zero.
         assert_eq!(pub_.len(), 1);
         let text = json::arr(pub_).dump();
         assert!(text.contains("region-a") && !text.contains("region-b"), "{text}");

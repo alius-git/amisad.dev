@@ -64,7 +64,7 @@ def read_index(root):
         if stage != b"0":
             raise RuntimeError("Resolve index conflicts before generating SBOMs")
         if mode == b"160000":
-            raise RuntimeError("Git submodules require an explicit dependency declaration")
+            raise RuntimeError("An explicit dependency declaration is necessary for Git submodules")
         entries.append((raw_path.decode("utf-8"), object_id.decode("ascii"), mode.decode("ascii")))
     return entries
 
@@ -129,7 +129,7 @@ def input_digest(files):
 def load_policy(files):
     """Validate the repository's recorded creator and source metadata."""
     if POLICY not in files:
-        raise RuntimeError(f"Missing {POLICY}; stage the policy before running the hook")
+        raise RuntimeError(f"Missing {POLICY}. Stage the policy before you run the hook")
     policy = json.loads(files[POLICY])
     required = ("name", "source", "creator", "creator_regid", "created", "license_id", "license_path")
     if policy.get("schema") != "yuruna.sbom-policy/v1" or any(not policy.get(k) for k in required):
@@ -147,7 +147,7 @@ def record_id(record):
 
 
 def normalized(records):
-    """Merge source witnesses without silently guessing a version or supplier."""
+    """Merge source witnesses without a guess at a version or supplier."""
     result = {}
     for item in records:
         record = dict(item)
@@ -214,7 +214,7 @@ def spdx_document(policy, scope, records, files, digest):
                     "downloadLocation": policy["source"], "filesAnalyzed": False,
                     "licenseConcluded": "NOASSERTION", "licenseDeclared": policy["license_id"],
                     "copyrightText": "NOASSERTION", "supplier": "Organization: " + policy["creator"],
-                    "comment": f"Declared {scope} inventory; source-inputs SHA256 {digest}. Not an installed-system scan."}
+                    "comment": f"Declared {scope} inventory, source-inputs SHA256 {digest}. Not an installed-system scan."}
     if version:
         root_package["versionInfo"] = version
     packages, relations = [root_package], [{"spdxElementId": "SPDXRef-DOCUMENT", "relationshipType": "DESCRIBES", "relatedSpdxElement": root_id}]
@@ -241,7 +241,7 @@ def spdx_document(policy, scope, records, files, digest):
     document = {"spdxVersion": "SPDX-2.2", "dataLicense": "CC0-1.0", "SPDXID": "SPDXRef-DOCUMENT",
                 "name": f"{policy['name']}-{scope}", "documentNamespace": f"{policy['source']}/sbom/{scope}/{digest}",
                 "creationInfo": {"created": policy["created"], "creators": ["Tool: Sync-Sbom.py-1", "Organization: " + policy["creator"]],
-                                 "comment": "Created date is the initial inventory creation date. Source digest identifies each regenerated inventory. Unrecorded licenses and transitive dependencies remain unasserted."},
+                                 "comment": "Created date is the initial inventory creation date. Source digest identifies each regenerated inventory. Unrecorded licenses and transitive dependencies stay unasserted."},
                 "documentDescribes": [root_id], "packages": packages, "relationships": relations}
     if policy["license_id"].startswith("LicenseRef-"):
         document["hasExtractedLicensingInfos"] = [{"licenseId": policy["license_id"], "name": policy["license_id"],
@@ -314,7 +314,7 @@ def swid_tag(policy, scope, name, version, tag_id, record=None, links=()):
 
 # --- REGION: Inventory generation
 def generate(files):
-    """Generate every scope from one immutable snapshot, with traceable source hashes."""
+    """Generate each scope from one immutable snapshot, with traceable source hashes."""
     policy = load_policy(files)
     inputs = source_files(files)
     digest = input_digest(inputs)
@@ -323,7 +323,7 @@ def generate(files):
     git_line = next(i for i, line in enumerate(inputs[f"{TOOLS}/Sync-Sbom.py"].decode("utf-8").splitlines(), 1) if 'subprocess.run(["git"' in line)
     tool_dependencies = [{"name": "Python", "ecosystem": "python", "version_constraint": ">=3.11", "kind": "platform", "scope": "build",
                           "completeness": "declared", "evidence": [{"path": f"{TOOLS}/sbom_dependencies.py", "line": python_line, "detail": "SBOM collector uses Python 3.11 tomllib and the standard library"}],
-                          "notes": ["No Python package installation is required."]},
+                          "notes": ["No Python package installation is necessary."]},
                          {"name": "Git", "ecosystem": "git", "kind": "application", "scope": "build", "completeness": "unresolved",
                           "evidence": [{"path": f"{TOOLS}/Sync-Sbom.py", "line": git_line, "detail": "Index snapshot and generated-file staging use the installed Git CLI"}],
                           "notes": ["The repository does not pin the installed Git version."]}]
@@ -348,13 +348,13 @@ def generate(files):
                  "coverage": provisioning.get("coverage", []),
                  "limitations": ["Inventories describe repository declarations, not installed machines.",
                                  "No package restores, external resolution, vulnerability scan, or inferred licenses.",
-                                 "Floating versions and transitives absent from existing manifests/locks remain unresolved."]})
+                                 "Floating versions and transitives that are not in the manifests/locks stay unresolved."]})
     validate_outputs(output)
     return output
 
 
 def validate_outputs(output):
-    """Enforce the generator's required fields, unique references, and local SWID links."""
+    """Enforce the mandatory fields of the generator, unique references, and local SWID links."""
     for path, data in output.items():
         if path.endswith(".spdx.json"):
             doc = json.loads(data)
@@ -383,7 +383,7 @@ def validate_outputs(output):
 
 # --- REGION: Safe output maintenance
 def plan_changes(files, output):
-    """Save the prior bytes once per actual change, including retired component tags."""
+    """Save the previous bytes one time for each change, also for retired component tags."""
     current = {path: data for path, data in files.items() if MANAGED.fullmatch(path) and not path.endswith(".previous")}
     writes, removals = {}, []
     for path, data in output.items():
@@ -400,19 +400,19 @@ def plan_changes(files, output):
 
 
 def apply_changes(root, files, writes, removals, staged=False, stage=False):
-    """Protect unstaged output edits and roll back files if staging fails."""
+    """Protect unstaged output edits and roll back files if staging has an error."""
     targets = sorted(set(writes) | set(removals))
     saved = {}
     for path in targets:
         if not MANAGED.fullmatch(path):
-            raise RuntimeError("Refusing to write outside managed SBOM paths")
+            raise RuntimeError("A write outside the managed SBOM paths is not permitted")
         target = root / path
         if target.is_symlink() or any(p.is_symlink() for p in target.parents if p != root.parent):
-            raise RuntimeError("Refusing a symlink in an SBOM output path")
+            raise RuntimeError("A symlink in an SBOM output path is not permitted")
         old = target.read_bytes() if target.is_file() else None
         saved[path] = old
         if staged and old != files.get(path):
-            raise RuntimeError(f"Unstaged SBOM edits in {path}; stage or preserve them before committing")
+            raise RuntimeError(f"Unstaged SBOM edits in {path}. Stage or save them before you commit")
     temps = []
     try:
         for path, data in writes.items():
@@ -434,7 +434,7 @@ def apply_changes(root, files, writes, removals, staged=False, stage=False):
             else:
                 unchanged = source_files(read_snapshot(root, staged=True)) == source_files(files)
             if not unchanged:
-                raise RuntimeError("The staged source changed while generating SBOMs; retry the commit")
+                raise RuntimeError("The staged source changed during the generation of the SBOMs. Do the commit again")
             # One Git transaction stages only generated paths, including deletions.
             git(root, "add", "-A", "--pathspec-from-file=-", "--pathspec-file-nul",
                 input_data=b"\0".join(path.encode("utf-8") for path in targets) + b"\0")
@@ -462,7 +462,7 @@ def main(argv=None):
     parser.add_argument("--root", type=Path, default=ROOT)
     args = parser.parse_args(argv)
     if args.stage and (not args.staged or args.check):
-        parser.error("--stage requires --staged and cannot be combined with --check")
+        parser.error("--stage is permitted only with --staged and without --check")
     try:
         root = args.root.resolve()
         files = read_snapshot(root, args.staged)
@@ -470,17 +470,17 @@ def main(argv=None):
             for path in TOOL_FILES:
                 target = root / path
                 if path not in files or not target.is_file() or canonical_bytes(target.read_bytes()) != canonical_bytes(files[path]):
-                    raise RuntimeError(f"Generator differs from the index: {path}; stage the generator before committing")
+                    raise RuntimeError(f"The generator is different from the index: {path}. Stage the generator before you commit")
         output = generate(files)
         writes, removals = plan_changes(files, output)
         if args.check:
             if writes or removals:
-                print("SBOMs are stale: " + ", ".join(sorted(set(writes) | set(removals))))
+                print("SBOMs are not current: " + ", ".join(sorted(set(writes) | set(removals))))
                 return 1
         else:
             apply_changes(root, files, writes, removals, args.staged, args.stage)
         counts = json.loads(output[OUTPUT + "inventory.json"])["counts"]
-        print(f"SBOM {load_policy(files)['name']}: " + ", ".join(f"{s} {counts[s]}" for s in SCOPES) + f"; {len(writes)} written, {len(removals)} retired" + ("; staged" if args.stage else ""))
+        print(f"SBOM {load_policy(files)['name']}: " + ", ".join(f"{s} {counts[s]}" for s in SCOPES) + f". {len(writes)} written, {len(removals)} retired" + (", staged" if args.stage else ""))
         return 0
     except (OSError, ValueError, RuntimeError, UnicodeError, ET.ParseError) as error:
         print(f"SBOM: {error}", file=sys.stderr)

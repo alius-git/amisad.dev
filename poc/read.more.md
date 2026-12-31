@@ -17,7 +17,7 @@ The test runner reads the project sequences in `test/`.
 | `components/apps/buyer-client/` | Rust client for the buyer and the delegate in scenarios `s001` to `s010` |
 | `components/apps/buyer-flutter/` | [Android application](components/apps/buyer-flutter/README.md) |
 | `components/apps/web-spa/` | React application with TypeScript, Vite and 7 routes |
-| `components/lib/amisad-common/` | Shared Rust code for configuration and health checks |
+| `components/lib/amisad-common/` | Shared Rust code for HTTP, JSON, SHA-256 and localized messages |
 | `components/art/` | [Icons and colors](components/art/README.md) from `amisad.com` |
 | `config/localhost/` | Resources, components and workloads for deployment, in that sequence |
 | `workloads/services/` | Helm chart for each service with a probe for `/health` |
@@ -29,44 +29,33 @@ The test runner reads the project sequences in `test/`.
 ## Build options
 
 `Invoke-AmisAdBuild.ps1` first runs `Test-AmisAdToolchain.ps1`.
-If a version command fails, the tool check fails.
+If a necessary tool is missing, is too old or does not give its version, the build does not start.
 The script runs `bazel build //...` for Rust with `rules_rust`.
 Then it uses `bazel run` for the web and Android applications.
 For Rust only, you can also use `cargo build --workspace` with the same source files.
-Cargo uses `--locked` in the container builds.
 
-The HTTP responder in `amisad-common` uses the Rust standard library.
+The HTTP server in `amisad-common` uses only the Rust standard library.
 The design specifies Actix for a larger set of routes.
 The services use the `postgres` crate for the ledgers, catalog and policies.
 `crate_universe` in `MODULE.bazel` uses the versions in `Cargo.lock`.
 
-The Gradle, pub and npm caches need access outside the Bazel sandbox.
-Each `sh_binary` wrapper finds its application in `BUILD_WORKSPACE_DIRECTORY`.
-It reads the manifests and writes the outputs in the checkout.
+Gradle, pub and npm use caches outside the Bazel sandbox.
+Thus each `sh_binary` wrapper builds its application in the checkout at `BUILD_WORKSPACE_DIRECTORY`.
 If you run a wrapper directly, it uses the folder that contains the script.
 
 On the first Android build, `build.sh` runs `flutter create --platforms=android --project-name amisad_buyer .`.
-The repository contains `pubspec.yaml`, `lib/` and `assets/`.
 Git ignores the Android files that Flutter creates.
 
 ## Running it
 
-See [test.md](test.md) for `build/Invoke-AmisAdScenarioSuite.ps1` and [the archive publisher](test.md#project-archive-helper).
-For each scenario, the test restores the `amisad-core` snapshot.
-Then it examines the results through SSH.
-
+The [test guide](test.md) gives `build/Invoke-AmisAdScenarioSuite.ps1`, the stages of the test and [the archive publisher](test.md#project-archive-helper).
 The [lab topology](../plan/design/01-overview.md) includes 4 AmisAd VMs.
-The build VM (`amisad-build`) compiles the workspace.
-It sends the binary archive for the target architecture to the stash service (`yuruna-stash-service`).
-The service keeps a record of each upload.
+See [the accounts](usernames.md#vms-and-administrators) for the function of each VM.
 
-The cluster VM (`amisad-core`) downloads the archive and deploys 10 services.
+The build VM (`amisad-build`) sends the binaries to the stash service (`yuruna-stash-service`).
+The cluster VM (`amisad-core`) builds each container image from a distroless base image.
 Each service runs in a software container with the files for that service.
-The cluster VM builds each container image from a distroless base image.
-
-The 2 edge VMs are `amisad-edge-a` and `amisad-edge-b`.
-If a test uses an edge VM, the script copies `slice-runtime` to the VM with SSH.
-The script registers an edge in `resource-svc`.
+If a test uses an edge VM, the script copies `slice-runtime` to the VM with SSH and registers an edge in `resource-svc`.
 An edge is an endpoint with a region and a capacity.
 
 ## s001.fulfillment implementation notes
@@ -76,53 +65,21 @@ The coordinator examines the token and gets a placement for the jurisdiction.
 It sends the envelope and the offers to the edge.
 The match environment selects an offer and sends the settlement instruction.
 When the seller sets the order state to `fulfilled`, the service records the settlement for 4 parties.
-At the end, the test examines each result on the [lab topology](#running-it).
 
 The prototype and the design are different in these areas.
 The differences do not change the API contracts in `contracts/openapi/`.
 
 - **Database storage.** The services `ledger-svc`, `seller-svc` and `resource-svc` write to PostgreSQL on the cluster VM.
-  The Helm charts supply `DATABASE_URL`.
-  On startup, the services read the chains, orders, offers and allocation policies again.
-  The role for the application cannot use UPDATE or DELETE on the 3 append-only ledgers.
-  See `db/schema.sql`.
-
-  Without `DATABASE_URL`, the services keep the data in memory.
-  Thus, `cargo test` can run without a database.
+  At startup, they read the chains, orders, offers and allocation policies again.
+  The [test guide](test.md#run) gives the database permissions and `DATABASE_URL`.
   The edge registry, telemetry and incidents in `resource-svc` always stay in memory.
   The same applies to the tokens in `identity-mock`.
-- **Ledger write token.** The deployment script makes a token for each build.
-  It keeps the token in the Kubernetes Secret `amisad/amisad-ledger-write`.
-  The charts for `ledger-svc`, `fabric-coordinator`, `seller-svc` and `platform-svc` use `ledger_write_secret` to read this Secret.
-  The test script sends the token to `slice-runtime` on standard input through SSH.
-
-  If `ledger-svc` has a token, each POST must include `Authorization: Bearer <LEDGER_WRITE_TOKEN>` with that token.
-  Without the correct token, the service gives HTTP 401 with `write_token_required`.
-  If `ledger-svc` has no token, it accepts writes from all callers and gives a warning on `stderr`.
-  If `slice-runtime` has no token, it gives a warning at startup and sends requests without a ledger write token.
-  The token does not identify the caller.
-  Reads do not use a token.
-
-  The hash chains use SHA-256.
-  The audit service can do a check of these chains without a secret.
-
-- **Support cases.** To open a case, request disclosure, give a refund or close a case, the caller supplies a token for Sam.
-  The token goes in the request body.
-  The service `platform-svc` sends it to `identity-mock` for a check.
-  For an incorrect token, the result is HTTP 401 with `unverified_actor`.
-  For a different actor, the result is HTTP 403 with `support_agent_required`.
-  The service does not limit access to read a case.
-
-  The token identifies the actor `sam`.
+- **Ledger write token.** The charts use `ledger_write_secret` to read the token from the Kubernetes Secret `amisad/amisad-ledger-write`.
+  See the [rules for the token](contracts/service-behavior.md#ownership-and-retries).
+  The hash chains use SHA-256 without a secret, thus the audit service can examine them.
+- **Support cases.** To change a case, a caller must send the token of Sam.
   The prototype does not authenticate the person.
-  On NodePort `30084`, `POST /v1/tokens` in `identity-mock` accepts all actor names without credentials.
-  Thus, a caller with access to the node can get a token for Sam.
-  The caller can open a case for each match and give one refund.
-
-  For a disclosure grant from the buyer, the coordinator supplies the ledger write token.
-  If `platform-svc` has no token, it accepts a grant without a token.
-  If it has a token, an incorrect or missing token gives HTTP 401 with `grant_token_required`.
-
+  Thus a caller with access to `identity-mock` on NodePort `30084` can get this token, open a case for each match and give one refund.
 - **Need envelope.** The coordinator sends the JSON string. It does not parse the string.
   The prototype does not encrypt this string.
   The match environment reads the request and budget.
@@ -143,7 +100,7 @@ The differences do not change the API contracts in `contracts/openapi/`.
   Before the response, `slice-runtime` destroys the match environment.
   The process stays available for the next request.
 - **Edge VM.** By default, `slice-runtime` runs on `amisad-edge-a`.
-  The script gets the address from the host name or the address file on the host service.
+  The script gets the address from the hostname or from the IP address file of the host service.
   If the address is unknown, the scenario stops unless `AMISAD_ALLOW_SINGLE_VM=1` lets the script use the cluster VM.
   If the address is known but the script cannot connect to it, the scenario stops with an error.
 
@@ -188,7 +145,6 @@ All callers can read the consent history for that pseudonym.
 
 Before a new booking, the coordinator examines the participation consent for the subject of the shortlist.
 If the buyer revoked this consent, the coordinator rejects the new booking with HTTP 403.
-For a completed booking, a request with the same handle, offer and slot gives the previous result.
 
 ## s004.failover implementation notes
 
@@ -241,10 +197,7 @@ The record for Maya includes Pat, Maya and the mandate reference.
 **Accept** can complete a match without a fitting appointment.
 
 Above the limit, the state is `held-for-approval` until Maya approves the match.
-If the mandate expires or changes to a different category, approval gives HTTP 403 (`mandate_not_valid`).
-If the commitment fails, Maya can try the approval again.
-Pat can also send the same request again to continue a pending match.
-A refusal from the seller or a revocation of the mandate removes that pending match.
+See the [conditions for an approval and a new attempt](contracts/service-behavior.md#ownership-and-retries).
 
 The coordinator rejects a category outside the mandate before it creates an environment or writes to a ledger.
 Revocation clears the workspace for the delegate and prevents further requests.
@@ -257,10 +210,7 @@ The connector sends the offer catalog from the ERP system to `connect-svc`.
 After a sale, it sends a stock of 0 for the lamp.
 The price of the lamp is less than the price of the clock. Only the clock is available for a match.
 
-The `delta_ts` field gives the inventory source version for an offer.
-The test uses the time in seconds for this value.
-The seller service accepts the same version again only if the stock is the same.
-It rejects a previous version or a different stock for the same version.
+The test uses the time in seconds for `delta_ts`, the [inventory source version](contracts/service-behavior.md#ownership-and-retries) of an offer.
 
 A different thread in `seller-svc` sends each order event to `connect-svc`.
 After a transmission error, the thread sends the event again as for a new offer.
@@ -282,15 +232,13 @@ The coordinator records a `disclosure` grant with her pseudonym on the consent l
 It sends the data and the expiration time to the case.
 After expiration, a request for the data gives HTTP 410.
 
-Sam sends the case ID to `POST /v1/support/cases/refund`.
-The service gets the match from the case.
-It uses the ledger write token to send negative entries with the case reference to the `adjust` endpoint.
+For a refund, the ledger adds negative entries with the case reference.
 The entries change the net amount and keep the previous records and chains intact.
 
 ## s009.suppression implementation notes
 
 `insights-svc` records demand and supply for each category and region.
-It omits totals below the anonymity limit.
+It omits totals below the anonymity threshold.
 The workbench, published outlooks and indications of unmet demand have no entry for that region.
 The test makes sure that the region does not appear in any of these views.
 

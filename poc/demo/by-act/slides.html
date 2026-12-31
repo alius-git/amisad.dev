@@ -2,12 +2,14 @@
 <!-- LICENSEURI https://yuruna.link/license -->
 <!-- Copyright (c) 2026-2027 by Alisson Sol et al. -->
 <!-- GUID: 421933b3-6397-4f95-b78c-a7f5e642a29f -->
-<!-- AmisAd 30-minute demo deck. Self-contained: serve via Start-AmisAdByActDemo.ps1
-     (/slides.html) or open from disk. Keys: N/P or arrows/space = navigate,
-     Home/End = first/last, S = presenter notes (operator cues live there;
-     slides stay audience-facing and vendor-neutral). The edge strips
-     navigate by click and the browser's Back button walks the deck
-     backwards. Brand tokens copied from
+<!-- AmisAd 30-minute demo deck. The file is self-contained:
+     Start-AmisAdByActDemo.ps1 serves it (/slides.html), or open it from disk.
+     Keys: N/P or arrows/space = navigate, Home/End = first/last, S =
+     presenter notes. The cues for the operator are in the notes. The slides
+     are for the audience and name no vendor.
+
+     The edge strips navigate by click, and the Back button of the browser
+     goes back one slide. The brand tokens are a copy of
      ../../components/art/palette.css (canonical - do not fork the values). -->
 <html lang="en">
 <head>
@@ -21,8 +23,9 @@
     --white: #ffffff;
     --paper: #f6f5f2;
     --ink: #22283a;
-    /* Width of the click-to-navigate edge strips. Slide padding, the HUD and
-       the footer all clear this, so nothing readable sits under a strip. */
+    /* The width of the edge strips for navigation by click. The slide
+       padding, the HUD and the footer stay clear of it. Thus no text is below
+       a strip. */
     --edge: clamp(30px, 4vw, 68px);
   }
   * { box-sizing: border-box; }
@@ -39,8 +42,9 @@
     display: none;
     flex-direction: column;
     justify-content: center;
-    /* max() keeps the roomy 7vw look on a projector but still clears the edge
-       strips on a narrow window, where 7vw is thinner than a strip. */
+    /* max() keeps the wide 7vw padding on a projector. In a narrow window,
+       where 7vw is thinner than a strip, it keeps the text clear of the
+       strips. */
     padding: 4vh max(7vw, calc(var(--edge) + 2vw));
     background: var(--paper);
   }
@@ -139,8 +143,8 @@
     font-size: 1.9vh;
     line-height: 1.4;
     border-top: 0.5vh solid var(--terracotta);
-    /* Above the edge strips: the cues must stay readable full-width, and the
-       strips keep working everywhere the panel does not reach. */
+    /* Above the edge strips: the cues must stay readable at full width, and
+       the strips continue to operate where there is no panel. */
     z-index: 11;
   }
   .notes b { color: #f0a795; }
@@ -195,7 +199,8 @@
     }
   }
   .edge:disabled { cursor: default; background: transparent; color: rgba(43, 58, 103, 0.12); }
-  /* Divider slides are navy; the strips have to invert or they vanish. */
+  /* Divider slides are navy. The strips must have inverse colors there, or
+     they are not visible. */
   body.on-divider .edge {
     color: rgba(255, 255, 255, 0.4);
     background: rgba(255, 255, 255, 0.07);
@@ -232,7 +237,7 @@
   <h1>AmisAd</h1>
   <p class="lead">How AmisAd selects an offer for a buyer</p>
   <p class="quote">Buyer served, seller found, network rewarded, platform credited -- and not one secret spent.</p>
-  <div class="notes"><b>Setup before the audience arrives:</b> Start-AmisAdByActDemo.ps1 running; demo console open in a second window (the host-ip URL the script prints), persona = overview; topology chip green in the console header. Click "Reset demo state" for a fresh notebook. Everything you will click is a real API call against the live system -- say that early and often.</div>
+  <div class="notes"><b>Before the audience arrives:</b> Start Start-AmisAdByActDemo.ps1. Open the demo console in a second window with the host-ip URL from the script. Select the persona "overview". Make sure that the topology chip in the header is green. Click "Reset demo state" for an empty notebook. Tell the audience that each click is a real API call to the live system.</div>
   <div class="footer">AmisAd demo</div>
 </section>
 
@@ -260,7 +265,7 @@
   <div class="diagram">
     <div class="box"><b>Buyer</b>needs as opaque envelopes</div>
     <div class="arrow">-></div>
-    <div class="box"><b>Fabric</b>coordinator: never opens the envelope</div>
+    <div class="box"><b>Fabric</b>coordinator: does not open the envelope</div>
     <div class="arrow">-></div>
     <div class="box hot"><b>Match environment</b>runs in region A or B</div>
     <div class="arrow">-></div>
@@ -268,8 +273,8 @@
     <div class="arrow">-></div>
     <div class="box"><b>Ledgers</b>attestation - settlement - consent (hash-chained)</div>
   </div>
-  <p style="margin-top:2.5vh">The demo console has one dropdown: <b>who is at the keyboard</b>. Each click is a real API call; responses appear unedited.</p>
-  <div class="notes">Console tour, 30 seconds: persona dropdown, one scenario panel (steps show who acts; only the selected persona's buttons are live), the notebook (captured IDs), the call log. The persona card also shows the console login each persona would use on the core VM -- provisioned from the host vault; reveal Maya's with the eye icon if asked how "real" the personas are.</div>
+  <p style="margin-top:2.5vh">The demo console has one dropdown: <b>who is at the keyboard</b>. Each click is a real API call, and the console shows the responses without a change.</p>
+  <div class="notes">Console tour, 30 seconds: the persona dropdown, one scenario panel, the notebook (recorded IDs) and the call log. Each step shows who acts, and only the buttons of the selected persona are active. The persona card also shows the login of each persona on the core VM, from the host vault. If there is a question about the personas, use the eye icon to show the login of Maya.</div>
   <div class="footer">AmisAd demo</div>
 </section>
 
@@ -289,9 +294,9 @@
     <div><b>Alex</b>Integration Partner</div>
     <div><b>Sam</b>Support Agent</div>
     <div><b>Pat</b>Delegate</div>
-    <div><b>You</b>watching every seam</div>
+    <div><b>You</b>in the audience</div>
   </div>
-  <div class="notes">Ten seconds per name at most. Point out the three trust-boundary roles -- Alex, Sam, Pat -- designed in from day one because they each change a foundation contract. The demo ends with Ingrid certifying everything the other ten did.</div>
+  <div class="notes">Use a maximum of ten seconds for each name. Identify the three roles at the trust boundary: Alex, Sam and Pat. Each of them changes a base contract. Thus the design includes them from the start. At the end of the demo, Ingrid certifies the work of the other ten.</div>
   <div class="footer">AmisAd demo</div>
 </section>
 
@@ -299,9 +304,9 @@
 <section class="slide divider">
   <div class="kicker">Act I - three scenes</div>
   <h1>The Buyer Loop</h1>
-  <p class="lead">A gift that closes itself - a dress she chooses - a switch that silences everything.</p>
+  <p class="lead">A gift that closes automatically - a dress that she selects - a switch that stops all notifications.</p>
   <span class="time">~9 minutes</span>
-  <div class="notes">Timing gate: you should leave this act around minute 12 (3 intro + 9). s001 full, s002 brisk, s003 full -- s003 is the emotional peak of the act.</div>
+  <div class="notes">Time limit: complete this act at approximately minute 12 (3 intro + 9). s001 full, s002 quick, s003 full. s003 is the most important scene of the act.</div>
   <div class="footer">Act I -- The Buyer Loop</div>
 </section>
 
@@ -319,7 +324,7 @@
   <div class="notes">Elena uses "Publish the standing offer". Maya uses "Submit".
     The response gives the handle and the match ID.
     The call log shows the need envelope.
-    Elena uses "Ship it (provisioning)" and "Confirm fulfilled -> settled".
+    Elena uses "Send the order (provisioning)" and "Confirm fulfilled -> settled".
     Maya uses "Check delivery".</div>
   <div class="footer">Act I -- The Buyer Loop</div>
 </section>
@@ -329,12 +334,12 @@
   <div class="kicker">Act I - scene 1 - the receipt</div>
   <h1>Four parties paid, one hash chain</h1>
   <ul>
-    <li>Fulfillment triggers the settlement: <b>seller, network, platform, ad partners</b> -- computed once, recorded forever.</li>
-    <li>The settlement ledger and attestation log are <b>append-only hash chains</b>; the storage role cannot update or delete a row.</li>
-    <li>Anyone can ask the ledger to <b>re-verify itself</b>, any time.</li>
+    <li>The fulfillment starts the settlement: <b>seller, network, platform, ad partners</b>. The ledger calculates it one time and keeps the record.</li>
+    <li>The settlement ledger and the attestation log are <b>append-only hash chains</b>. The storage role cannot update or delete a row.</li>
+    <li>All users can start a <b>verification of the ledger</b> at all times.</li>
   </ul>
-  <div class="proof"><b>Watch for:</b> "verify" returns every chain intact -- this is the same receipt the auditor will re-derive from raw dumps in the finale.</div>
-  <div class="notes"><b>Console:</b> Maya -> "Proof: the receipt is a hash chain". 30 seconds. Mention it survives pod restarts and VM reboots (PostgreSQL-backed, database-enforced append-only) if the audience is technical.</div>
+  <div class="proof"><b>Watch for:</b> "verify" shows that all chains are intact. At the end of the demo, the auditor calculates the same receipt from raw dumps.</div>
+  <div class="notes"><b>Console:</b> Maya -> "Proof: the receipt is a hash chain". 30 seconds. For a technical audience, tell that the ledger stays available after pod restarts and VM reboots. PostgreSQL contains the data and permits only new rows.</div>
   <div class="footer">Act I -- The Buyer Loop</div>
 </section>
 
@@ -343,13 +348,13 @@
   <div class="kicker">Act I - scene 2 - s002.fitting</div>
   <h1>The dress</h1>
   <ul>
-    <li>A considered purchase: sleeves, warm fabric, <b>anything but dusty blue</b>, fitting before Friday.</li>
-    <li>Five dresses exist; the shortlist returns <b>only the one that fits everything</b>.</li>
-    <li><b>Nothing commits</b> until Maya books -- her choice is the commitment.</li>
+    <li>A considered purchase: sleeves, warm fabric, <b>not dusty blue</b>, a fitting before Friday.</li>
+    <li>There are five dresses. The shortlist contains <b>only the one that agrees with all constraints</b>.</li>
+    <li>There is <b>no commitment</b> until Maya books. Her selection is the commitment.</li>
     <li>Elena's board shows a slot and a day. An appointment, <b>not a person</b>.</li>
   </ul>
-  <div class="proof"><b>Watch for:</b> exactly two notifications, ever -- the shortlist and the booking confirmation. Quiet by default.</div>
-  <div class="notes"><b>Console:</b> Elena -> "Publish the dress rack" (five offers land in one click -- name the four decoys). Switch to <b>Maya</b> -> "Ask for the shortlist" (open the response: the dusty blue, the sleeveless, the late one, the out-of-region one are all absent) -> "Book the Thursday fitting" -> "Notifications: exactly two". ~2.5 min, keep it brisk. Skip the optional fulfill step unless ahead of schedule.</div>
+  <div class="proof"><b>Watch for:</b> only two notifications: the shortlist and the booking confirmation. The default is no notification.</div>
+  <div class="notes"><b>Console (~2.5 min):</b> Elena -> "Publish the dress rack" (one click, five offers). Give the names of the four dresses that do not fit. Switch to <b>Maya</b> -> "Request the shortlist". Open the response: the dusty blue, the sleeveless, the late and the out-of-region dresses are absent. Then "Book the Thursday fitting" -> "Notifications: exactly two". Do the optional fulfill step only if there is sufficient time.</div>
   <div class="footer">Act I -- The Buyer Loop</div>
 </section>
 
@@ -358,13 +363,13 @@
   <div class="kicker">Act I - scene 3 - s003.silence</div>
   <h1>The kill switch</h1>
   <ul>
-    <li>Consent is a <b>ledger, not a checkbox</b> -- and it gates execution inside the matching cycle itself.</li>
+    <li>Consent is a <b>ledger and not a checkbox</b>. The matching cycle examines it before each execution.</li>
     <li>Maya pauses. A seller publishes a <b>perfect</b> offer for her open need...</li>
-    <li>...and nothing happens. No environment, no match, no notification. <b>Silence.</b></li>
-    <li>She resumes -- and the open need is served <b>immediately</b>. The whole history is on the chain.</li>
+    <li>...and there is no effect: no environment, no match, no notification. <b>Silence.</b></li>
+    <li>Maya resumes, and the coordinator serves the open need <b>immediately</b>. The chain contains the full history.</li>
   </ul>
-  <div class="proof"><b>Watch for:</b> the empty notification list while paused, and "rematched" the moment she returns.</div>
-  <div class="notes"><b>Console:</b> Maya -> "Sign up", "Open a need nothing fits yet", "Pause". Switch to <b>Elena</b> -> "Publish a PERFECT decanter offer" -- let it hang a beat. Switch to <b>Maya</b> -> "...silence" (green check: empty list), then "Resume" (grants participation and contribution, see "rematched" in the response), then "Consent history". ~3 min. This is the act's landing -- pause on the empty list.</div>
+  <div class="proof"><b>Watch for:</b> the empty notification list during the pause, and "rematched" immediately after the resume.</div>
+  <div class="notes"><b>Console (~3 min):</b> Maya -> "Sign up", "Open a need that no offer fits", "Pause". Switch to <b>Elena</b> -> "Publish a PERFECT decanter offer", then wait some seconds. Switch to <b>Maya</b> -> "...silence" (green check: empty list). Let the audience see the empty list. Then "Resume" (grants participation and contribution, see "rematched" in the response) and "Consent history".</div>
   <div class="footer">Act I -- The Buyer Loop</div>
 </section>
 
@@ -372,9 +377,9 @@
 <section class="slide divider">
   <div class="kicker">Act II - four scenes</div>
   <h1>The Economy</h1>
-  <p class="lead">Advertising, delegation, enterprise integration, and analytics -- each one rebuilt without surveillance.</p>
+  <p class="lead">Advertising, delegation, enterprise integration and analytics, all without surveillance.</p>
   <span class="time">~8 minutes</span>
-  <div class="notes">Timing gate: leave this act around minute 20. s005 full (~3.5 min); s006 brisk (~2 min); s007 brisk (~1.5 min); s009 brisk (~1 min). The optional steps in each are your schedule buffer -- skip them freely.</div>
+  <div class="notes">Time limit: complete this act at approximately minute 20. s005 full (~3.5 min), s006 quick (~2 min), s007 quick (~1.5 min), s009 quick (~1 min). The optional steps are the time buffer. You can skip them.</div>
   <div class="footer">Act II -- The Economy</div>
 </section>
 
@@ -383,13 +388,13 @@
   <div class="kicker">Act II - scene 4 - s005.attribution</div>
   <h1>The campaign</h1>
   <ul>
-    <li>Marcel targets <b>aggregates</b> -- a region, a need category. Never individuals.</li>
-    <li>Kai answers a real brief with a real asset; Marcel activates.</li>
-    <li>The boost is applied <b>inside the match environment</b> -- the creative renders in Maya's shortlist and nowhere else.</li>
-    <li>On close: a <b>five-way split</b>. Ad partner credit goes to the agency and creator in addition to the price; Elena's revenue is untouched.</li>
+    <li>Marcel targets <b>aggregates</b> (a region and a need category) and not persons.</li>
+    <li>Kai answers a real brief with a real asset. Marcel activates the campaign.</li>
+    <li>The <b>match environment</b> applies the boost. The creative shows only in the shortlist of Maya.</li>
+    <li>At the close, there is a <b>five-way split</b>. The ad partner credit for the agency and the creator is in addition to the price. The revenue of Elena does not change.</li>
   </ul>
-  <div class="proof"><b>Watch for:</b> "boosted": true on the accept -- and attribution that references a campaign and an asset, never a person.</div>
-  <div class="notes"><b>Console:</b> Marcel -> "Create the campaign", "Send the creative brief". Switch to <b>Kai</b> -> "Briefs", "Deliver the asset". <b>Marcel</b> -> "Activate". <b>Elena</b> -> "Publish the summer offer". <b>Maya</b> -> "State the summer need" (creative in the shortlist), "Accept" (boosted:true). <b>Elena</b> -> "Fulfill". <b>Marcel</b> -> "The five-way split" (agency 1200 + creator 800). <b>Kai</b> -> "Attribution". Five persona switches -- announce each one; the switching IS the point.</div>
+  <div class="proof"><b>Watch for:</b> "boosted": true in the accept response. The attribution refers to a campaign and an asset, and not to a person.</div>
+  <div class="notes"><b>Console:</b> Marcel -> "Create the campaign", "Send the creative brief". Switch to <b>Kai</b> -> "Briefs", "Deliver the asset". <b>Marcel</b> -> "Activate the campaign". <b>Elena</b> -> "Publish the summer offer". <b>Maya</b> -> "State the summer need" (creative in the shortlist), "Accept" (boosted:true).<br /> <b>Elena</b> -> "Fulfill the order". <b>Marcel</b> -> "The five-way split" (agency 1200 + creator 800). <b>Kai</b> -> "Attribution". Announce each of the persona switches, because they are the purpose of this scene.</div>
   <div class="footer">Act II -- The Economy</div>
 </section>
 
@@ -398,12 +403,12 @@
   <div class="kicker">Act II - scene 5 - s006.mandate</div>
   <h1>The delegate</h1>
   <ul>
-    <li>Maya grants Pat a mandate: <b>one category, a per-item limit, an expiry</b> -- a native consent-ledger record.</li>
-    <li>In scope and within the per-item limit: closes on Pat's authority, with <b>dual attribution</b> -- actor Pat, principal Maya.</li>
-    <li>Above the per-item limit, the match stays <b>pending approval</b> until Maya decides. Out of scope: refused before any environment exists.</li>
+    <li>Maya grants Pat a mandate: <b>one category, a per-item limit, an expiry</b>. The mandate is a record in the consent ledger.</li>
+    <li>In scope and within the per-item limit, Pat can close a match. The record has a <b>dual attribution</b>: actor Pat, principal Maya.</li>
+    <li>Above the per-item limit, the match stays <b>pending approval</b> until Maya makes a decision. The coordinator rejects an out-of-scope need before it makes an environment.</li>
   </ul>
-  <div class="proof"><b>Watch for:</b> Maya's activity trail -- every delegated action visible to her, attributed to Pat under the recorded grant.</div>
-  <div class="notes"><b>Console:</b> Elena -> "Publish the household offers". <b>Maya</b> -> "Grant Pat a mandate". Switch to <b>Pat</b> -> "Open delegate mode" (Maya as principal), "Buy within the per-item limit" (committed), "Try the premium vase (above the per-item limit)" (pending approval). Switch to <b>Maya</b> -> "Approve the pending match", "Her activity trail". ~2 min. Optional if ahead: Pat's out-of-scope refusal (the 4xx is the pass) and Maya's revoke.</div>
+  <div class="proof"><b>Watch for:</b> the activity trail of Maya. It shows each delegated action with Pat as the actor, and the recorded grant.</div>
+  <div class="notes"><b>Console (~2 min):</b> Elena -> "Publish the household offers". <b>Maya</b> -> "Grant Pat a mandate". Switch to <b>Pat</b> -> "Open delegate mode" (Maya as principal), "Buy within the per-item limit" (committed), "Try the premium vase (above the per-item limit)" (pending approval). Switch to <b>Maya</b> -> "Approve the pending match", "Her activity trail". If there is sufficient time, show the optional steps: Pat's out-of-scope refusal (the 4xx is the pass) and Maya's revoke.</div>
   <div class="footer">Act II -- The Economy</div>
 </section>
 
@@ -429,12 +434,12 @@
   <div class="kicker">Act II - scene 7 - s009.suppression</div>
   <h1>The forecast</h1>
   <ul>
-    <li>Dana works the only analytical window that exists: <b>aggregate demand above an anonymity threshold</b>.</li>
-    <li>Below the threshold, a region is not shown as zero -- it is <b>absent, indistinguishable from no data</b>.</li>
-    <li>One immutable demand outlook; sellers and agencies read <b>identical figures by construction</b>.</li>
+    <li>Dana has only one analytical view: the <b>aggregate demand above an anonymity threshold</b>.</li>
+    <li>Below the threshold, a region does not show as zero. It is <b>absent, as a region without data is</b>.</li>
+    <li>There is one immutable demand outlook. Sellers and agencies read <b>identical figures by construction</b>.</li>
   </ul>
-  <div class="proof"><b>Watch for:</b> the region with one lone need appears nowhere -- not in the workbench, not in any published view.</div>
-  <div class="notes"><b>Console:</b> Dana -> "Record the week's demand" (6 + 1), "The workbench suppresses" (region-b absent), "Publish the outlook". ~1 min. Optional: Elena's and Marcel's identical views of that version. Then breathe -- Act III is the payoff.</div>
+  <div class="proof"><b>Watch for:</b> the region with only one need. It does not show in the workbench or in a published view.</div>
+  <div class="notes"><b>Console (~1 min):</b> Dana -> "Record the week's demand" (6 + 1), "The workbench suppresses" (region-b absent), "Publish the outlook". Optional: the identical views of Elena and Marcel for that version. Make a short pause before Act III.</div>
   <div class="footer">Act II -- The Economy</div>
 </section>
 
@@ -442,9 +447,9 @@
 <section class="slide divider">
   <div class="kicker">Act III - three scenes</div>
   <h1>Trust &amp; Operations</h1>
-  <p class="lead">A slice that fails safe - a dispute resolved blind - an auditor who trusts no one.</p>
+  <p class="lead">A slice with a safe stop - a dispute without an identity - an auditor who trusts no person.</p>
   <span class="time">~8 minutes</span>
-  <div class="notes">Timing gate: start the s010 finale no later than minute 27. s004 full (~3.5 min), s008 full but efficient (~2.5 min -- the 20s disclosure countdown is real time, talk over it), s010 (~2 min).</div>
+  <div class="notes">Time limit: start s010 not later than minute 27. s004 full (~3.5 min), s008 full but quick (~2.5 min), s010 (~2 min). The 20-second countdown of the disclosure is real time. Continue to speak during it.</div>
   <div class="footer">Act III -- Trust &amp; Operations</div>
 </section>
 
@@ -453,13 +458,13 @@
   <div class="kicker">Act III - scene 8 - s004.failover</div>
   <h1>The sovereign slice</h1>
   <ul>
-    <li>Two regions, one policy: the restricted jurisdiction is <b>pinned to its compliant region</b> -- the roomier one is excluded at allocation time.</li>
-    <li>Two injected isolation faults: each environment <b>self-terminates before the envelope is opened</b>. Attested, aborted, destroyed.</li>
-    <li>Automatic retry completes the match -- <b>same compliant placement, exactly one settlement</b>.</li>
-    <li>The systemic pattern becomes an <b>operations case</b> for the platform operator -- linked by environment ID only.</li>
+    <li>Two regions, one policy: the policy <b>pins the restricted jurisdiction to its compliant region</b>. The allocation excludes the region with more capacity.</li>
+    <li>Two injected isolation faults: each environment <b>stops before it opens the envelope</b>. Attested, aborted, destroyed.</li>
+    <li>An automatic retry completes the match with the <b>same compliant placement and only one settlement</b>.</li>
+    <li>The pattern becomes an <b>operations case</b> for the platform operator. Its only links are environment IDs.</li>
   </ul>
-  <div class="proof"><b>Watch for:</b> the unrestricted placement answers region-b; the sovereign one answers region-a. Policy is the only difference.</div>
-  <div class="notes"><b>Console:</b> Tom -> "Register both regions", "Unrestricted placement -> region-b" (roomier wins), "Pin sovereignty -> region-a" (policy wins). <b>Elena</b> -> "Publish the ceramics offer". <b>Tom</b> -> "Arm two isolation faults" -- announce the harness hat. Switch to <b>Maya</b> -> "Submit the ceramics need" (abort, abort, clean match). <b>Tom</b> -> "The incident queue" (two incidents; envs land in the notebook), "An aborted environment's attestation" (created->attested->aborted->destroyed), "Escalate". Switch to <b>Priya</b> -> "The operations case". ~3.5 min.</div>
+  <div class="proof"><b>Watch for:</b> the unrestricted placement gives region-b, and the sovereign placement gives region-a. The policy is the only difference.</div>
+  <div class="notes"><b>Console (~3.5 min):</b> Tom -> "Register the two regions", "Unrestricted placement -> region-b" (more capacity), "Pin sovereignty -> region-a" (policy). <b>Elena</b> -> "Publish the ceramics offer". <b>Tom</b> -> "Arm two isolation faults (harness hat)". Tell the audience that this step is only for the test.<br /> Switch to <b>Maya</b> -> "Submit the ceramics need" (abort, abort, correct match). <b>Tom</b> -> "The incident queue" (two incidents, with their environment IDs in the notebook), "An aborted environment's attestation" (created->attested->aborted->destroyed), "Escalate the systemic pattern". Switch to <b>Priya</b> -> "The operations case".</div>
   <div class="footer">Act III -- Trust &amp; Operations</div>
 </section>
 
@@ -468,13 +473,13 @@
   <div class="kicker">Act III - scene 9 - s008.mediation</div>
   <h1>The dispute</h1>
   <ul>
-    <li>Remember the Act I gift? It shows delivered -- Maya says it never arrived.</li>
-    <li>Sam's case holds <b>operational metadata only</b>. Buyer identity has no path into it.</li>
-    <li>When metadata is not enough: a <b>consented disclosure</b> -- one artifact, time-boxed, logged on the consent ledger.</li>
-    <li>The refund posts as <b>compensating entries</b>: history is never edited, the chains still verify, the net reflects the refund.</li>
+    <li>The gift from Act I shows as delivered. Maya tells Sam that it did not arrive.</li>
+    <li>The case of Sam contains <b>only operational metadata</b>. It contains no buyer identity.</li>
+    <li>If the metadata is not sufficient, Sam requests a <b>consented disclosure</b>: one artifact with a time limit and a record in the consent ledger.</li>
+    <li>The refund adds <b>compensating entries</b>. The history does not change, the chains stay correct, and the net amount includes the refund.</li>
   </ul>
-  <div class="proof"><b>Watch for:</b> after the grant expires, the access path itself is gone -- HTTP 410. Support never became surveillance.</div>
-  <div class="notes"><b>Console:</b> Sam -> "Open the case" (uses the Act I match from the notebook), "Request a consented disclosure". Switch to <b>Maya</b> -> "Grant it" (20s countdown starts in the notebook). Switch to <b>Sam</b> -> "Read exactly what was granted", "Post the refund" (original entries untouched, net 0). Talk through the countdown, then "After expiry: 410" -- the amber 410 with a green check is the punchline. Sam closed a dispute about Maya without ever learning who Maya is.</div>
+  <div class="proof"><b>Watch for:</b> after the grant expires, there is no access path (HTTP 410). Support does not become surveillance.</div>
+  <div class="notes"><b>Console:</b> Sam -> "Open the case" (uses the Act I match from the notebook), "Request a consented disclosure". Switch to <b>Maya</b> -> "Grant it" (a 20-second countdown starts in the notebook). Switch to <b>Sam</b> -> "Read exactly what was granted", "Post the refund" (original entries unchanged, net 0). Continue to speak during the countdown. Then "After expiry: 410" shows an amber 410 with a green check. Sam closed a dispute about Maya without her identity.</div>
   <div class="footer">Act III -- Trust &amp; Operations</div>
 </section>
 
@@ -483,13 +488,13 @@
   <div class="kicker">Act III - scene 10 - s010.certification</div>
   <h1>The audit</h1>
   <ul>
-    <li>Ingrid certifies <b>everything you just watched</b> -- the matches, the aborts, the consents, the mandate, the disclosure, the refund.</li>
-    <li>Four dimensions: <b>attestation continuity, residency, consent integrity, settlement evidence</b> -- recomputed from raw dumps, trusting no self-report.</li>
-    <li>We tamper with one record, live. Certification <b>localizes the exact modification</b>.</li>
-    <li>Her own access log proves she <b>only ever read</b>.</li>
+    <li>Ingrid certifies <b>all steps of this demo</b>: the matches, the aborts, the consents, the mandate, the disclosure and the refund.</li>
+    <li>Four dimensions: <b>attestation continuity, residency, consent integrity, settlement evidence</b>. The auditor calculates them from raw dumps and trusts no report from a service.</li>
+    <li>We change one record during the demo. The certification <b>finds the location of the change</b>.</li>
+    <li>The access log of Ingrid proves that she <b>only read data</b>.</li>
   </ul>
-  <div class="proof"><b>Watch for:</b> "compliant by design" as a finding on the record -- not a marketing line.</div>
-  <div class="notes"><b>Console:</b> switch to <b>Ingrid</b> -> "Certify the evidence trail" (violations: 0 over the corpus this demo just created -- say exactly that). Then "Tamper with one record -- get caught": narrate what the click does (fetch dump, flip one lifecycle field, resubmit) and show the localized finding. Finish with "The auditor's own access log". ~2 min. This is the close -- let the zero-violations result sit on screen.</div>
+  <div class="proof"><b>Watch for:</b> "compliant by design" as a recorded finding and not as a marketing text.</div>
+  <div class="notes"><b>Console (~2 min):</b> Switch to <b>Ingrid</b> -> "Certify the evidence trail". Tell the audience that there are 0 violations in the data of this demo. Then "Tamper with one record -- get caught". Tell what the click does (gets the dump, changes one life cycle field, sends it again) and show the location in the finding. Complete the act with "The auditor's own access log". Let the result with zero violations stay on the screen.</div>
   <div class="footer">Act III -- Trust &amp; Operations</div>
 </section>
 
@@ -503,7 +508,7 @@
     <li><b style="color:#f0a795">Network</b> - The attestation log gives the region for each match.</li>
     <li><b style="color:#f0a795">Platform</b> - The auditor can examine the hash chains.</li>
   </ul>
-  <div class="notes">Q&A. Useful pivots: the persona card's vault-backed logins (these are real accounts on the core VM); the ledger verify from scene 1 vs. Ingrid's independent recomputation in scene 10; "what would it take to break this?" -> point at the tamper localization.</div>
+  <div class="notes">Questions and answers. Useful topics: the logins on the persona card (real accounts on the core VM), the ledger verification of scene 1 and the independent calculation of Ingrid in scene 10. If there is a question about an attack, show the finding for the changed record.</div>
   <div class="footer">AmisAd demo</div>
 </section>
 
@@ -512,12 +517,12 @@
   <div class="kicker">Appendix - operator runbook</div>
   <h1>Backup: running this demo</h1>
   <ul>
-    <li><b>Prereq:</b> a green <code>amisad.end-to-end.yml</code> run; all VMs left live. No snapshot restore needed mid-demo -- every id this deck touches is demo-prefixed and category-isolated.</li>
+    <li><b>Prerequisites:</b> a green <code>amisad.end-to-end.yml</code> run, with all VMs in operation. A snapshot restore is not necessary during the demo, because each ID of this deck has a demo prefix and an isolated category.</li>
     <li><b>Start:</b> <code>pwsh poc/demo/by-act/Start-AmisAdByActDemo.ps1</code> -> console at <code>&lt;host-ip&gt;:8091</code>, this deck at <code>/slides.html</code>.</li>
     <li><b>Budget:</b> intro 3 - Act I 9 - Act II 8 - Act III 8 - close 2 = 30 min. Optional steps are the buffer.</li>
-    <li><b>Recovery:</b> any step can be re-run; "Reset demo state" only clears the browser notebook, never the lab.</li>
+    <li><b>Recovery:</b> You can do each step again. "Reset demo state" clears only the browser notebook and not the lab.</li>
   </ul>
-  <div class="notes">Not an audience slide. If a VM rebooted before the demo, re-arm per poc/demo.md (coordinator memory is lost on reboot; ledgers survive). If the core IP is unresolved, restart the server with -core_ip. Persona passwords come from the host authentication vault via the persona card.</div>
+  <div class="notes">This slide is not for the audience. If a VM rebooted before the demo, do the setup in poc/demo.md again, because the coordinator loses its memory at a reboot. The ledgers stay. If the core IP is not resolved, restart the server with -core_ip. The persona card gets the passwords of the personas from the host vault.</div>
   <div class="footer">AmisAd demo</div>
 </section>
 
@@ -541,9 +546,9 @@
     edge_next.disabled = at === slides.length - 1;
     hud.textContent = (at + 1) + " / " + slides.length + " -- N next - P prev - S notes";
   }
-  // One history entry per slide, so the browser's Back button walks the deck
-  // backwards. pushState (not `location.hash = ...`) keeps the initial render
-  // from adding a spurious entry ahead of whatever page linked here.
+  // One history entry for each slide. Thus the Back button of the browser goes
+  // back one slide. With pushState, and not with `location.hash = ...`, the
+  // first render adds no incorrect entry after the page that had the link.
   function show(i, replace) {
     at = clamp(i);
     render();
@@ -553,8 +558,8 @@
       else { history.pushState(null, "", target); }
     }
   }
-  // Back/Forward (popstate) and a hand-edited #n (hashchange) both land here.
-  // Re-rendering without pushing is what makes them non-destructive.
+  // Back/Forward (popstate) and a manual change of #n (hashchange) call this
+  // function. The render without a push keeps the history unchanged.
   function syncFromHash() {
     const i = fromHash();
     if (i !== at) { at = i; render(); }
@@ -563,7 +568,8 @@
   addEventListener("hashchange", syncFromHash);
 
   addEventListener("keydown", (e) => {
-    // Never shadow a browser/OS chord (Ctrl+N, Alt+Left = Back, ...).
+    // Do not replace a key combination of the browser or the OS (Ctrl+N,
+    // Alt+Left = Back, ...).
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     const k = e.key.toLowerCase();
     if (["ArrowRight", "PageDown", " "].includes(e.key) || k === "n") { e.preventDefault(); show(at + 1); }
@@ -576,8 +582,8 @@
   edge_prev.addEventListener("click", () => show(at - 1));
   edge_next.addEventListener("click", () => show(at + 1));
   addEventListener("click", (e) => {
-    // The edge strips carry their own handlers; the notes panel and links are
-    // read/clicked, not navigated through.
+    // The edge strips have separate handlers. A click in the notes panel or on a
+    // link must not change the slide.
     if (e.target.closest(".edge") || e.target.closest(".notes") || e.target.closest("a")) return;
     show(at + 1);
   });

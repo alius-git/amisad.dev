@@ -20,7 +20,7 @@ paths:
         "200": { description: "Service name and version" }
   /v1/offers:
     post:
-      summary: "Create an offer (body: offer_id, tenant, title, category, region, price_cents, deliver_by_days, auto_close; optional attributes[], fitting_slots[{slot_id, day, day_ordinal}])"
+      summary: "Create an offer (body: offer_id, tenant, title, category, region, price_cents, deliver_by_days, auto_close, optional attributes[], optional fitting_slots[{slot_id, day, day_ordinal}])"
       requestBody:
         required: true
         content:
@@ -29,7 +29,7 @@ paths:
       responses:
         "201": { description: "Offer stored" }
         "400": { description: "Missing field" }
-        "403": { description: "Existing offer belongs to another tenant; ownership is immutable" }
+        "403": { description: "The offer belongs to a different tenant. The owner of an offer cannot change." }
         "503": { description: "The store is not available (store_unavailable). The service did not store the offer." }
   /v1/offers/region/{region}:
     get:
@@ -40,7 +40,7 @@ paths:
         "200": { description: "offers: [...]" }
   /v1/orders:
     post:
-      summary: "Create a committed order from a match or booking (body: match_id, offer_id, tenant, need_context; optional slot_id, slot_day for an in-person appointment)"
+      summary: "Create a committed order from a match or booking (body: match_id, offer_id, tenant, need_context, optional slot_id and slot_day for an in-person appointment)"
       requestBody:
         required: true
         content:
@@ -49,7 +49,7 @@ paths:
       responses:
         "201": { description: "Order committed" }
         "400": { description: "The body is not JSON (invalid_request), or match_id, offer_id or tenant is missing. The other cause is an offer_id that the service does not know for this tenant." }
-        "200": { description: "Identical order replay; returns the current order without another event" }
+        "200": { description: "Replay of an identical order. It returns the current order without a second event." }
         "409": { description: "Existing match_id has different offer, tenant, context, or appointment" }
         "503": { description: "The store is not available (store_unavailable). The service did not create the order." }
     get:
@@ -58,7 +58,7 @@ paths:
         "200": { description: "count, orders: [...]" }
   /v1/orders/advance:
     post:
-      summary: "Advance an order (committed->provisioning->fulfilled); fulfilled confirms settlement and lands settled (body: match_id, state)"
+      summary: "Advance an order (body: match_id, state) from committed to provisioning to fulfilled. For fulfilled, the service confirms the settlement and sets the state to settled."
       requestBody:
         required: true
         content:
@@ -72,11 +72,11 @@ paths:
         "503": { description: "The ledger did not confirm the settlement (settlement_unavailable), or the store is not available (store_unavailable). The order state does not change, thus the client can send the request again." }
   /v1/orders/match/{matchId}:
     get:
-      summary: "Order by match id (need context only; no buyer identity field exists)"
+      summary: "Order by match ID (only the need context, no field for the buyer identity)"
       parameters:
         - { name: matchId, in: path, required: true, schema: { type: string } }
       responses:
-        "200": { description: "match_id, offer_id, tenant, need_context, state; appointment {slot_id, day} when booked" }
+        "200": { description: "match_id, offer_id, tenant, need_context, state, and appointment {slot_id, day} for a booking" }
         "404": { description: "No order" }
   /v1/offers/inventory:
     post:

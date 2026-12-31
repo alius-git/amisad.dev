@@ -2,13 +2,15 @@
 <!-- LICENSEURI https://yuruna.link/license -->
 <!-- Copyright (c) 2026-2027 by Alisson Sol et al. -->
 <!-- GUID: 4226e73f-76c0-4c45-9631-5807cdaae736 -->
-<!-- AmisAd data-view demo deck, 30 minutes. Self-contained: serve via
-     Start-AmisAdDataViewDemo.ps1 (/slides.html) or open from disk. Slides carry at most
-     three short bullets; everything else is presenter notes, voiced live.
-     Keys: N/P or arrows/space/PageUp/PageDown navigate, Home/End jump,
-     S toggles notes. Swipe left/right and the edge strips work on a tablet.
-     Brand tokens copied from ../../components/art/palette.css (canonical - do not
-     fork the values). -->
+<!-- AmisAd data-view demo deck, 30 minutes. The file is self-contained:
+     Start-AmisAdDataViewDemo.ps1 serves it (/slides.html), or open it from
+     disk. A slide has a maximum of three short bullets. All other text is in
+     the presenter notes.
+
+     Keys: N/P or arrows/space/PageUp/PageDown navigate, Home/End go to the
+     first/last slide, S shows or hides the notes. On a tablet, swipe to the
+     left/right or use the edge strips. The brand tokens are a copy of
+     ../../components/art/palette.css (canonical - do not fork the values). -->
 <html lang="en">
 <head>
 <meta charset="utf-8" />
@@ -22,8 +24,9 @@
     --white: #ffffff;
     --paper: #f6f5f2;
     --ink: #22283a;
-    /* Width of the click-to-navigate edge strips. Slide padding, the HUD and
-       the footer all clear this, so nothing readable sits under a strip. */
+    /* The width of the edge strips for navigation by click. The slide
+       padding, the HUD and the footer stay clear of it. Thus no text is below
+       a strip. */
     --edge: clamp(34px, 4vw, 68px);
   }
   * { box-sizing: border-box; }
@@ -41,8 +44,8 @@
     display: none;
     flex-direction: column;
     justify-content: center;
-    /* max() keeps the roomy look on a projector but still clears the edge
-       strips on a narrow window, where 7vw is thinner than a strip. */
+    /* max() keeps the wide padding on a projector. In a narrow window, where
+       7vw is thinner than a strip, it keeps the text clear of the strips. */
     padding: 4vh max(7vw, calc(var(--edge) + 2vw));
     background: var(--paper);
   }
@@ -121,8 +124,8 @@
     font-size: 1.95vh;
     line-height: 1.45;
     border-top: 0.5vh solid var(--terracotta);
-    /* Above the edge strips: the cues must stay readable full-width, and the
-       strips keep working everywhere the panel does not reach. */
+    /* Above the edge strips: the cues must stay readable at full width, and
+       the strips continue to operate where there is no panel. */
     z-index: 11;
   }
   .notes b { color: #f0a795; }
@@ -164,7 +167,8 @@
   .edge.next { right: 0; border-left: 1px solid rgba(43, 58, 103, 0.14); }
   .edge:hover, .edge:focus { background: rgba(226, 114, 91, 0.2); color: var(--terracotta); outline: none; }
   .edge:disabled { cursor: default; background: transparent; color: rgba(43, 58, 103, 0.12); }
-  /* Divider slides are navy; the strips have to invert or they vanish. */
+  /* Divider slides are navy. The strips must have inverse colors there, or
+     they are not visible. */
   body.on-divider .edge { color: rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.07); }
   body.on-divider .edge.prev { border-right-color: rgba(255, 255, 255, 0.16); }
   body.on-divider .edge.next { border-left-color: rgba(255, 255, 255, 0.16); }
@@ -196,11 +200,11 @@
     <li>The ledger records the settlement.</li>
   </ul>
   <div class="footer">AmisAd demo</div>
-  <div class="notes"><b>Before the audience arrives:</b> Start-AmisAdDataViewDemo.ps1 running; projector on
-    <b>/data</b>; laptop or tablet on <b>/</b> with this deck beside it. Click <b>Reset demo</b> once --
-    the swimlane diagram goes all-ghost and the identity cell reads <b>0 hits</b>. Check the three VM cards are
-    green and the topology chip resolved. Say early and often: every click is a real API call against
-    three running virtual machines; nothing here is a mock.</div>
+  <div class="notes"><b>Before the audience arrives:</b> Start Start-AmisAdDataViewDemo.ps1. Show <b>/data</b> on the
+    projector. Show <b>/</b> and this deck on a laptop or tablet. Click <b>Reset demo</b> one time.
+    The swimlane diagram then shows only ghost slots, and the identity cell shows <b>0 hits</b>.<br
+    /> Make sure that the three VM cards are green and that the topology chip is resolved. Tell the
+    audience that each click is a real API call to three VMs in operation, without a mock.</div>
 </section>
 
 <!-- 2 -->
@@ -228,8 +232,8 @@
     <li>Right: the machine</li>
     <li>Everything live, nothing staged</li>
   </ul>
-  <div class="watch"><b>watch: data</b> -- three VM cards green - the privacy strip: her identity
-    <b>0 hits</b>, her shared words <b>0 places</b> - every box waiting</div>
+  <div class="watch"><b>watch: data</b> -- three VM cards green - the privacy strip: her identity <b>0 hits</b>, her
+    shared words <b>0 places</b> - all boxes empty</div>
   <div class="footer">AmisAd demo</div>
   <div class="notes">The top of the page shows the buyer pseudonym.
     The first counter gives the number of responses with specified login names or fields for personal data.
@@ -248,15 +252,15 @@
     <li>Three trust-boundary roles</li>
     <li>One auditor reads everything</li>
   </ul>
-  <div class="watch"><b>watch: data</b> -- the swimlane diagram strip: eleven empty lanes, the whole
-    half-hour already drawn as ghost slots</div>
+  <div class="watch"><b>watch: data</b> -- the swimlane diagram: eleven empty lanes, with ghost slots for the full 30
+    minutes</div>
   <div class="footer">AmisAd demo</div>
-  <div class="notes">Ten seconds per name at most. Buyer, seller, carrier, agency, creator,
-    platform operator, auditor, analyst, integrator, support agent, delegate. Call out the three that
-    each break a different foundation assumption: <b>Alex</b> (an outside system becomes the truth),
-    <b>Sam</b> (support without surveillance), <b>Pat</b> (someone acting for her). Point at the ghost
-    lanes: that is the entire demo, already visible -- you will watch eleven people fill it in, in
-    parallel, and the machine react underneath.</div>
+  <div class="notes">Use a maximum of ten seconds for each name. Buyer, seller, carrier, agency, creator, platform
+    operator, auditor, analyst, integrator, support agent, delegate. Identify the three roles that
+    each change a base assumption: <b>Alex</b>, <b>Sam</b> and <b>Pat</b>. Alex supplies the data of
+    an external system, Sam gives support without surveillance, and Pat acts for Maya. Point at the
+    ghost lanes, which show the full demo. Eleven people will fill them in parallel, and the machine
+    will react below them.</div>
 </section>
 
 <!-- 5 -->
@@ -270,9 +274,9 @@
   </ul>
   <div class="time">9 minutes</div>
   <div class="footer">Act I</div>
-  <div class="notes">Timing gate: leave this act around minute 12 (3 intro + 9). s001 full, s002
-    brisk, s003 full -- s003 is the emotional peak of the act. Optional steps are the schedule buffer;
-    skip them freely.</div>
+  <div class="notes">Time limit: complete this act at approximately minute 12 (3 intro + 9). s001 full, s002 quick,
+    s003 full. s003 is the most important scene of the act. The optional steps are the time buffer.
+    You can skip them.</div>
 </section>
 
 <!-- 6 -->
@@ -288,7 +292,7 @@
   <div class="footer">Act I</div>
   <div class="notes">Elena uses <b>Publish the standing offer</b>. Maya uses <b>Submit</b>.
     The need envelope includes a category, a budget, a time limit and the context from Maya.
-    Elena uses <b>Ship it (provisioning)</b> and <b>Confirm fulfilled -> settled</b>.
+    Elena uses <b>Send the order (provisioning)</b> and <b>Confirm fulfilled -> settled</b>.
     Maya uses <b>Check delivery</b>.
     The seller can read the context in the order.</div>
 </section>
@@ -302,15 +306,14 @@
     <li>Nothing commits until booked</li>
     <li>Two notifications, ever</li>
   </ul>
-  <div class="watch"><b>watch: data</b> -- catalog holds the in-region dresses; the order board does
-    not move until she books</div>
+  <div class="watch"><b>watch: data</b> -- the catalog contains the in-region dresses - the order board does not
+    change until she books</div>
   <div class="footer">Act I</div>
-  <div class="notes">Brisk, ~2.5 min. Elena: <b>Publish the dress rack</b> -- five dresses in one
-    click; name the four decoys aloud (dusty blue she excluded, sleeveless, delivery too late, wrong
-    region). Maya: <b>Ask for the shortlist</b> -- exactly one dress returns. <b>Book the Thursday
-    fitting</b>, then <b>Notifications: exactly two</b>. The appointment is a slot id and a day, never
-    a person. Note the order board stayed still through the shortlist: a shortlist is not a
-    commitment.</div>
+  <div class="notes">Quick, ~2.5 min. Elena: <b>Publish the dress rack</b> (one click, five dresses). Give the names
+    of the four dresses that do not fit (dusty blue, sleeveless, late delivery, incorrect region).
+    Maya: <b>Request the shortlist</b> returns one dress. Then <b>Book the Thursday fitting</b> and
+    <b>Notifications: exactly two</b>.<br /> The appointment is a slot ID and a day, and not a
+    person. The order board did not change, because a shortlist is not a commitment.</div>
 </section>
 
 <!-- 8 -->
@@ -322,16 +325,16 @@
     <li>Perfect offer arrives: silence</li>
     <li>Resume: served immediately</li>
   </ul>
-  <div class="watch"><b>watch: data</b> -- consent box flips to <b>revoked</b> - then a perfect offer
-    lands and nothing moves - on resume everything moves at once</div>
+  <div class="watch"><b>watch: data</b> -- the consent box changes to <b>revoked</b> - then a perfect offer comes and
+    no box changes - at the resume, all boxes change immediately</div>
   <div class="footer">Act I</div>
-  <div class="notes">The peak of Act I, ~3 min. Maya: <b>Sign up</b>, <b>Open a need nothing fits
-    yet</b>, <b>Pause</b> -- watch the consent box flip to revoked. Switch to Elena:
-    <b>Publish a PERFECT decanter offer</b>. <b>Let it hang.</b> Say nothing for three seconds and let
-    the room watch the boxes not move. Back to Maya: <b>...silence</b> -- a green check on an empty list.
-    Then <b>Resume</b> grants participation and contribution. The decanter matches instantly. The consent gate sits inside the matching
-    cycle itself, not in a settings page: revocation is honored by the fabric, not promised by a
-    policy.</div>
+  <div class="notes">The most important scene of Act I, ~3 min. Maya: <b>Sign up</b>, <b>Open a need that no offer
+    fits</b>, <b>Pause</b>. The consent box changes to revoked. Switch to Elena: <b>Publish a
+    PERFECT decanter offer</b>. Do not speak for three seconds, and let the audience see that no box
+    changes.<br /> Switch to Maya: <b>...silence</b> shows a green check on an empty list. Then
+    <b>Resume</b> grants participation and contribution, and the decanter matches immediately. The
+    consent gate is a part of the matching cycle and not of a settings page. Thus the fabric
+    enforces a revocation, and it is not only a policy.</div>
 </section>
 
 <!-- 9 -->
@@ -344,9 +347,9 @@
   </ul>
   <div class="time">8 minutes</div>
   <div class="footer">Act II</div>
-  <div class="notes">Leave this act around minute 20. s005 full (~3.5), s006 brisk (~2), s007 brisk
-    (~1.5), s009 brisk (~1). If you are behind, skip the optional steps in s006 and s009 -- but keep
-    s007's out-of-scope refusal, slide 12 points at it.</div>
+  <div class="notes">Complete this act at approximately minute 20. s005 full (~3.5), s006 quick (~2), s007 quick
+    (~1.5), s009 quick (~1). If there is not sufficient time, skip the optional steps in s006 and
+    s009. Keep the out-of-scope refusal of s007, because slide 12 refers to it.</div>
 </section>
 
 <!-- 10 -->
@@ -374,14 +377,15 @@
     <li>Within the per-item limit: Pat closes</li>
     <li>Above the per-item limit, Maya approves</li>
   </ul>
-  <div class="watch"><b>watch: data</b> -- the swimlane diagram: Pat's lane fills between Maya's - consent
-    chain gains a mandate event, never its scope</div>
+  <div class="watch"><b>watch: data</b> -- the swimlane diagram: the lane of Pat fills between the steps of Maya -
+    the consent chain gets a mandate event without its scope</div>
   <div class="footer">Act II</div>
-  <div class="notes">~2 min. Elena publishes two household offers. Maya grants Pat a mandate --
-    homegoods, 140.00 per item. Switch to Pat: open delegate mode, <b>Buy within the per-item limit</b>
-    (commits), <b>Try the premium vase (above the per-item limit)</b> (pending approval). Back to Maya: <b>Approve the pending match</b>, then
-    <b>Her activity trail</b> -- every act carries both names. Point at the swimlane diagram: this is the first
-    scene where two lanes interleave, and that picture is the delegation model.</div>
+  <div class="notes">~2 min. Elena publishes two household offers. Maya grants Pat a mandate for homegoods, with
+    140.00 for each item. Switch to Pat: <b>Open delegate mode</b>, <b>Buy within the per-item
+    limit</b> (commits), <b>Try the premium vase (above the per-item limit)</b> (pending approval).
+    Switch to Maya: <b>Approve the pending match</b>, then <b>Her activity trail</b>, where each
+    action has the two names.<br /> Point at the swimlane diagram. In this scene, two lanes
+    interleave for the first time, and this picture is the delegation model.</div>
 </section>
 
 <!-- 12 -->
@@ -410,13 +414,13 @@
     <li>Below it: absent</li>
     <li>One outlook, identical everywhere</li>
   </ul>
-  <div class="watch"><b>watch: data</b> -- the workbench shows region-a only; region-b is not zero,
-    it is missing</div>
+  <div class="watch"><b>watch: data</b> -- the workbench shows only region-a - region-b is not zero, it is absent</div>
   <div class="footer">Act II</div>
-  <div class="notes">~1 min. Dana: <b>Record the week's demand</b> (six in region-a, one in region-b),
-    then <b>The workbench suppresses</b>. Point at the workbench box: region-b is <b>absent</b>, not
-    shown as zero -- a zero would itself be a disclosure. Then <b>Publish the outlook</b>: an immutable
-    version every downstream party reads identically. Breathe here; Act III is the heavy one.</div>
+  <div class="notes">~1 min. Dana: <b>Record the week's demand</b> (six in region-a, one in region-b), then <b>The
+    workbench suppresses</b>. Point at the workbench box: region-b is <b>absent</b> and does not
+    show as zero, because a zero is a disclosure. Then <b>Publish the outlook</b>: an immutable
+    version with the same figures for all subsequent parties. Make a short pause here, because Act
+    III is long.</div>
 </section>
 
 <!-- 14 -->
@@ -430,8 +434,8 @@
   </ul>
   <div class="time">8 minutes</div>
   <div class="footer">Act III</div>
-  <div class="notes">Start the s010 finale no later than minute 27. s004 full (~3.5), s008 full but
-    efficient (~2.5 -- the 20-second disclosure countdown is real time, talk over it), s010 ~2.</div>
+  <div class="notes">Start s010 not later than minute 27. s004 full (~3.5), s008 full but quick (~2.5), s010 ~2. The
+    20-second countdown of the disclosure is real time. Continue to speak during it.</div>
 </section>
 
 <!-- 15 -->
@@ -443,18 +447,18 @@
     <li>Faults abort before opening</li>
     <li>Exactly one settlement</li>
   </ul>
-  <div class="watch"><b>watch: data</b> -- incidents +2 - telemetry shows the aborts - one clean
-    settlement - <b>edge-b stays empty all demo</b></div>
+  <div class="watch"><b>watch: data</b> -- incidents +2 - telemetry shows the aborts - one correct settlement -
+    <b>edge-b stays empty for the full demo</b></div>
   <div class="footer">Act III</div>
-  <div class="notes">~3.5 min. Tom: register both regions, show unrestricted placement choosing the
-    roomier region-b, then pin sovereignty and watch placement answer region-a -- policy is the only
-    thing that changed. Elena publishes the ceramics offer. Tom arms two isolation faults -- announce
-    that you are wearing the harness hat, this is the one deliberately artificial act of the demo.
-    Maya submits: abort, abort, clean match -- <b>exactly one settlement</b>. Tom: incident queue,
-    an aborted environment's attestation (created -> attested -> aborted -> destroyed, nothing
-    need-derived), escalate to Priya. <b>The quiet moment:</b> point at the edge-b column, empty for
-    the whole demo. Sovereignty means that machine never received this jurisdiction's traffic -- and
-    you can see it never did.</div>
+  <div class="notes">~3.5 min. Tom registers the two regions. The unrestricted placement gives region-b, which has
+    more capacity. Then Tom pins the sovereignty, and the placement gives region-a. The policy is
+    the only change.<br /> Elena publishes the ceramics offer. Tom arms two isolation faults. Tell
+    the audience that this is the only artificial step of the demo. Maya submits the need: abort,
+    abort, correct match, <b>exactly one settlement</b>. Tom shows the incident queue and the
+    attestation of an aborted environment (created -> attested -> aborted -> destroyed, no data from
+    the need). Then Tom escalates the pattern to Priya.<br /> <b>The quiet step:</b> point at the
+    edge-b column, which is empty for the full demo. Sovereignty means that this machine received no
+    traffic of this jurisdiction, and the audience can see it.</div>
 </section>
 
 <!-- 16 -->
@@ -469,12 +473,13 @@
   <div class="watch"><b>watch: data</b> -- the disclosure box: 404 -> <b>200 with a countdown</b> ->
     <b>410</b>, live</div>
   <div class="footer">Act III</div>
-  <div class="notes">~2.5 min. Sam opens the case against the Act I match -- the case carries order
-    state and settlement, no identity. Sam requests a disclosure; only the owner can answer. Maya
-    grants one artifact for twenty seconds -- <b>a real countdown starts</b>; talk through it. Sam
-    reads exactly what was granted, then posts the refund: compensating entries, history never
-    edited, chains still verify. Then wait for zero and click <b>After expiry</b>: <b>410</b>. The
-    access path itself is gone. Watch the data box flip with it.</div>
+  <div class="notes">~2.5 min. Sam opens the case for the Act I match. The case contains the order state and the
+    settlement, and no identity. Sam requests a disclosure, and only the owner can answer. Maya
+    grants one artifact for twenty seconds, and <b>a real countdown starts</b>. Continue to speak
+    during it.<br /> Sam reads only the granted artifact and then posts the refund. The refund adds
+    compensating entries. The history does not change, and the chains stay correct. Wait for zero
+    and click <b>After expiry</b>: <b>410</b>. There is no access path now, and the data box shows
+    this.</div>
 </section>
 
 <!-- 17 -->
@@ -486,14 +491,14 @@
     <li>Tamper caught, localized</li>
     <li>Auditor only ever read</li>
   </ul>
-  <div class="watch"><b>watch: data</b> -- the auditor's access log grows, and every entry is a
-    read</div>
+  <div class="watch"><b>watch: data</b> -- the access log of the auditor gets new entries, and each one is a read</div>
   <div class="footer">Act III</div>
-  <div class="notes">~2 min close. Ingrid: <b>Certify the evidence trail</b> -- four dimensions over
-    the corpus <b>this demo just created</b>, violations zero. Say exactly that. Then <b>Tamper with
-    one record</b>: narrate the click -- we fetch the dump, flip one lifecycle field, resubmit -- and
-    certification names the exact record. Finally <b>the auditor's own access log</b>: every access a
-    GET, no personal-data scope. The verifier is itself verified.</div>
+  <div class="notes">~2 min. Ingrid: <b>Certify the evidence trail</b>. Tell the audience that there are zero
+    violations in four dimensions, in the data of <b>this demo</b>. Then <b>Tamper with one
+    record</b>. Tell what the click does: it gets the dump, changes one life cycle field and sends
+    it again. The certification then names the exact record.<br /> Last, <b>The auditor's own access
+    log</b>: each access is a GET without a personal-data scope. Thus there is also evidence about
+    the auditor.</div>
 </section>
 
 <!-- 18 -->
@@ -537,9 +542,9 @@
     edge_next.disabled = at === slides.length - 1;
     hud.textContent = (at + 1) + " / " + slides.length + " -- N next - P prev - S notes";
   }
-  // One history entry per slide, so the browser's Back button walks the deck
-  // backwards. pushState (not `location.hash = ...`) keeps the initial render
-  // from adding a spurious entry ahead of whatever page linked here.
+  // One history entry for each slide. Thus the Back button of the browser goes
+  // back one slide. With pushState, and not with `location.hash = ...`, the
+  // first render adds no incorrect entry after the page that had the link.
   function show(i, replace) {
     at = clamp(i);
     render();
@@ -549,8 +554,8 @@
       else { history.pushState(null, "", target); }
     }
   }
-  // Back/Forward (popstate) and a hand-edited #n (hashchange) both land here.
-  // Re-rendering without pushing is what makes them non-destructive.
+  // Back/Forward (popstate) and a manual change of #n (hashchange) call this
+  // function. The render without a push keeps the history unchanged.
   function syncFromHash() {
     var i = fromHash();
     if (i !== at) { at = i; render(); }
@@ -559,7 +564,8 @@
   addEventListener("hashchange", syncFromHash);
 
   addEventListener("keydown", function (e) {
-    // Never shadow a browser/OS chord (Ctrl+N, Alt+Left = Back, ...).
+    // Do not replace a key combination of the browser or the OS (Ctrl+N,
+    // Alt+Left = Back, ...).
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     var k = (e.key || "").toLowerCase();
     if (["ArrowRight", "PageDown", " "].indexOf(e.key) >= 0 || k === "n") { e.preventDefault(); show(at + 1); }
@@ -579,8 +585,8 @@
   edge_prev.addEventListener("click", function () { show(at - 1); });
   edge_next.addEventListener("click", function () { show(at + 1); });
   addEventListener("click", function (e) {
-    // The edge strips carry their own handlers; the notes panel and links are
-    // read/clicked, not navigated through.
+    // The edge strips have separate handlers. A click in the notes panel or on a
+    // link must not change the slide.
     var t = e.target;
     while (t && t !== document.body) {
       var c = t.className || "";
@@ -591,8 +597,8 @@
     show(at + 1);
   });
 
-  // Horizontal swipe advances the deck on a tablet. A vertical drag is left
-  // alone so the notes panel stays scrollable.
+  // A horizontal swipe changes the slide on a tablet. A vertical drag has no
+  // effect here. Thus the notes panel stays scrollable.
   var sx = 0, sy = 0, tracking = false;
   addEventListener("touchstart", function (e) {
     if (e.touches.length !== 1) { tracking = false; return; }

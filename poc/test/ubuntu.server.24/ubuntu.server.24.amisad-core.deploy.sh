@@ -25,11 +25,11 @@ if ! declare -F apt_retry >/dev/null 2>&1; then
     apt_retry() { "$@"; }
 fi
 
-echo "== runtime deps (python3 for the scenario asserts; curl for the stash) =="
+echo "== runtime deps (python3 for the scenario asserts, curl for the stash) =="
 export DEBIAN_FRONTEND=noninteractive
 apt_retry sudo apt-get install -y python3 curl >/dev/null
 
-echo "== obtain project tree (helm charts + deploy layout; NOT the binaries) =="
+echo "== obtain project tree (helm charts + deploy layout, NOT the binaries) =="
 if [ -r /etc/yuruna/host.env ]; then
     # shellcheck disable=SC1091
     . /etc/yuruna/host.env
@@ -57,7 +57,7 @@ amisad_host_fetch() {
             return 0
         fi
         if [ "$attempt" -eq 1 ]; then
-            echo "host fetch of '${path}' failed; refreshing the host coordinates and retrying." >&2
+            echo "host fetch of '${path}' failed. The script finds the host coordinates again and retries." >&2
         fi
     done
     return 1
@@ -73,8 +73,9 @@ amisad_sha256() { # <file> -> its SHA-256 on stdout, lowercase hex
 
 # --- REGION: amisad_verify_download
 # amisad_verify_download <file> <expected sha256> <label> <variable name>
-# Returns 0 when the bytes match (or when the digest is absent and the override
-# is set), 1 otherwise; a refused download is deleted, never left to be reused.
+#
+# Returns 0 if the bytes match (or if the digest is missing and the override is
+# set). If not, it returns 1 and deletes the download to prevent its reuse.
 amisad_verify_download() {
     local file="$1" expected="${2:-}" label="$3" variable="$4" actual
     if [ -z "$expected" ]; then
@@ -83,9 +84,9 @@ amisad_verify_download() {
                 echo ""
                 echo "!! UNVERIFIED DOWNLOAD (AMISAD_ALLOW_UNVERIFIED=1)"
                 echo "!!   input:  ${label}"
-                echo "!!   cause:  ${variable} is empty, so nothing proves these bytes are the ones the host meant"
-                echo "!!   effect: the download is used as it arrived. This override exists for hand runs;"
-                echo "!!           a sequence never sets it."
+                echo "!!   cause:  ${variable} is empty. Thus there is no proof that this is the file from the host"
+                echo "!!   effect: the script uses the download without a check. This override is for manual runs."
+                echo "!!           A sequence does not set it."
                 echo ""
             } >&2
             return 0
@@ -94,11 +95,11 @@ amisad_verify_download() {
         {
             echo ""
             echo "!! DOWNLOAD NOT VERIFIED -- refusing to use ${label}"
-            echo "!!   cause:  ${variable} is empty. The sequence puts the expected SHA-256 in this script's"
-            echo "!!           launch command; an empty value means the host could not compute it (see the"
-            echo "!!           host log for a digest warning) or this script was started by hand."
+            echo "!!   cause:  ${variable} is empty. The sequence puts the expected SHA-256 in the launch"
+            echo "!!           command of this script. If it is empty, the host did not calculate it (see the"
+            echo "!!           digest warning in the host log), or a person started this script."
             echo "!!   by hand: set ${variable}=<sha256>, or AMISAD_ALLOW_UNVERIFIED=1 to use the download"
-            echo "!!           unverified (a warning banner is printed)."
+            echo "!!           without verification (the script shows a warning banner)."
             echo ""
         } >&2
         return 1
@@ -133,9 +134,9 @@ amisad_verify_download() {
 # See https://yuruna.link/42010605-00d2
 amisad_fetch_stash_binaries() {
     local stash="$1" label="$2" dest="$3" links link url want have tried=0
-    # `|| true`: grep exits 1 when the list is empty (no artifact yet), which
-    # under `set -o pipefail` would abort here BEFORE the guard below could
-    # explain why.
+    # `|| true`: grep exits 1 when the list is empty (no artifact). With `set
+    # -o pipefail`, the script then stops here BEFORE the guard below can show
+    # the cause.
     links=$(curl -fsS --noproxy '*' \
         "${stash}/api/stashes?username=amisad-poc&filename=${label}&limit=10" \
         | grep -o '"permalink":"[^"]*"' | cut -d'"' -f4 || true)
@@ -153,7 +154,7 @@ amisad_fetch_stash_binaries() {
         url="${stash}${link/#\/s\//\/download\/}"
         if ! curl -fsS --noproxy '*' "$url" -o "$dest"; then
             rm -f -- "$dest"
-            echo "  stash download of ${url} failed; trying an older upload" >&2
+            echo "  stash download of ${url} failed. The script tries a previous upload" >&2
             continue
         fi
         if [ -z "$want" ]; then
@@ -165,7 +166,7 @@ amisad_fetch_stash_binaries() {
             amisad_verify_download "$dest" "$want" "the stash binaries (${label}, ${link})" AMISAD_BINARIES_SHA256 || return 7
             return 0
         fi
-        echo "  stash upload ${link} is not this pass's build (sha256 ${have:-<unreadable>}); trying an older one" >&2
+        echo "  stash upload ${link} is not this pass's build (sha256 ${have:-<unreadable>}). The script tries a previous upload" >&2
         rm -f -- "$dest"
     done
     {
@@ -190,11 +191,11 @@ amisad_publish_database_password() (
     set +x
     local budget="${1:-300}" deadline remaining max_time api_ready=0 api_rc=0 api_error='' db_ready=0 db_rc=0
     local pw encoded err
-    local stale='!!   the role password changed, but Secret amisad/amisad-database does not carry it; the next run of this step sets a new password and creates the Secret again'
+    local stale='!!   the role password changed, but Secret amisad/amisad-database does not contain it. The next run of this step sets a new password and creates the Secret again'
     deadline=$((SECONDS + budget))
     while [ "$SECONDS" -lt "$deadline" ]; do
         if [ "$api_ready" -eq 0 ]; then
-            # Bound the dial itself as well as the retries; 0s would mean no timeout.
+            # Put a limit on the dial and the retries. With 0s, there is no timeout.
             remaining=$((deadline - SECONDS))
             max_time=2
             if [ "$remaining" -ge 1 ] && [ "$remaining" -lt "$max_time" ]; then max_time="$remaining"; fi
@@ -211,11 +212,11 @@ amisad_publish_database_password() (
         if [ "$SECONDS" -lt "$deadline" ]; then sleep 1; fi
     done
     if [ "$api_ready" -eq 0 ]; then
-        echo "!! the apiserver did not answer /readyz within ${budget}s (last kubectl exit: ${api_rc}); the role password was not changed" >&2
+        echo "!! the apiserver did not answer /readyz within ${budget}s (last kubectl exit: ${api_rc}), thus the role password was not changed" >&2
         if [ -n "$api_error" ]; then printf '%s\n' "${api_error:0:4096}" >&2; fi
     fi
     if [ "$db_ready" -eq 0 ]; then
-        echo "!! PostgreSQL did not accept connections (pg_isready) within ${budget}s (last exit: ${db_rc}); the role password was not changed" >&2
+        echo "!! PostgreSQL did not accept connections (pg_isready) within ${budget}s (last exit: ${db_rc}), thus the role password was not changed" >&2
     fi
     if [ "$api_ready" -eq 0 ] || [ "$db_ready" -eq 0 ]; then exit 1; fi
     pw=$(openssl rand -hex 24) || pw=''
@@ -244,14 +245,14 @@ amisad_publish_database_password() (
         printf '%s\n' "$stale" >&2
         exit 1
     fi
-    echo "  amisad role password set for this build; published only as Secret amisad/amisad-database"
+    echo "  amisad role password set for this build, published only as Secret amisad/amisad-database"
 )
 
 # --- REGION: amisad_publish_ledger_write_token
 # Makes the ledger write token for this build and publishes it only as the
 # Kubernetes Secret amisad-ledger-write (key 'token').
-# Run it after amisad_publish_database_password, whose wait for the apiserver
-# and the namespace it relies on.
+# Run it after amisad_publish_database_password, which waits for the apiserver
+# and makes sure that the namespace is there.
 # See poc/contracts/service-behavior.md, "Lab deployment secrets".
 amisad_publish_ledger_write_token() (
     set +x
@@ -273,11 +274,12 @@ amisad_publish_ledger_write_token() (
         printf '%s\n' "${err//"$encoded"/<redacted>}" >&2
         exit 1
     fi
-    echo "  ledger write token made for this build; published only as Secret amisad/amisad-ledger-write"
+    echo "  ledger write token made for this build, published only as Secret amisad/amisad-ledger-write"
 )
 
-# Downloads land in a private directory (mode 0700), not loose in /tmp: another
-# local user could otherwise swap a file between its digest check and its use.
+# Downloads go to a private directory (mode 0700), not directly to /tmp. In
+# /tmp, a different local user can replace a file between its digest check and
+# its use.
 AMISAD_WORK=$(mktemp -d "${TMPDIR:-/tmp}/amisad-fetch.XXXXXX")
 trap 'rm -rf -- "$AMISAD_WORK"' EXIT
 
@@ -297,7 +299,7 @@ cd "$POC"
 echo "== download prebuilt binaries from the stash service =="
 # See https://yuruna.link/42010605-00d1
 if [ -z "${STASH_HOST:-}" ]; then
-    echo "STASH_HOST is empty - the sequence supplies it from \${ext:stash-service.ResolveStashServiceAddress(...)} and the cycle's warm-up publishes the address it verified. Nowhere to fetch the binaries from; aborting." >&2
+    echo "STASH_HOST is empty. The sequence supplies it from \${ext:stash-service.ResolveStashServiceAddress(...)}, and the warm-up of the cycle publishes the address after its check. There is no source for the binaries, thus the script stops." >&2
     exit 3
 fi
 STASH="http://${STASH_HOST}"
@@ -314,15 +316,15 @@ chmod +x target/release/*
 echo "binaries retrieved from stash:"
 ls -l target/release/
 
-# Confirm the binaries can actually run here before spending the deploy on
-# them. A mismatch is otherwise invisible until every pod crashes with "exec
-# format error" and the rollout wait burns its full timeout, which reports a
-# stuck deployment and says nothing about the cause. Read the ELF header
-# directly: `file` is not installed on this guest, python3 is (installed above).
+# Before the deployment, make sure that the binaries can run here. If not, each
+# pod crashes with "exec format error" and the rollout wait uses its full
+# timeout. Then the report shows a deployment that does not continue, but not
+# the cause. Read the ELF header directly, because `file` is not installed on
+# this guest. python3 is (installed above).
 python3 - "$ARCH" target/release/seller-svc <<'PY'
 import sys, struct
 want, path = sys.argv[1], sys.argv[2]
-# e_machine sits at offset 18 of the ELF header, 2 bytes little-endian.
+# e_machine is at offset 18 of the ELF header, 2 bytes little-endian.
 with open(path, 'rb') as fh:
     head = fh.read(20)
 if head[:4] != b'\x7fELF':
@@ -343,20 +345,20 @@ sudo chown -R "$REAL_USER:$REAL_USER" "$REAL_HOME/.kube" 2>/dev/null || true
 amisad_publish_database_password
 amisad_publish_ledger_write_token
 SERVICES="seller-svc resource-svc ads-svc insights-svc platform-svc audit-svc connect-svc fabric-coordinator identity-mock ledger-svc"
-# Durable stores: ledger-svc, seller-svc and resource-svc reach the host
-# PostgreSQL via the node IP, resolved by the POD at start ($(NODE_IP) is
-# kubernetes env expansion from the downward API, NOT shell) - a snapshot
-# restore with a new DHCP lease would make a deploy-time IP stale.
-# $(AMISAD_DB_PASSWORD) expands the same way, from the Secret
-# amisad_publish_database_password created, so neither the Helm release nor the
-# Deployment carries the password.
+# Durable stores: ledger-svc, seller-svc and resource-svc connect to the host
+# PostgreSQL through the node IP. The POD resolves it at its start ($(NODE_IP)
+# is kubernetes env expansion from the downward API, NOT shell). After a
+# snapshot restore with a new DHCP lease, a deploy-time IP is incorrect.
+# $(AMISAD_DB_PASSWORD) expands in the same way, from the Secret of
+# amisad_publish_database_password. Thus the Helm release and the Deployment do
+# not contain the password.
 DATABASE_URL='postgres://amisad:$(AMISAD_DB_PASSWORD)@$(NODE_IP):5432/amisad'
 # --- REGION: Resolve service endpoints
 NODE_IP=$(hostname -I | awk '{print $1}')
-# docker.io is unreachable in this lab: distroless base from gcr.io, thin images
-# from the prebuilt binaries, imported straight into the cluster's containerd
-# (no registry), charts pinned pull_policy=Never.
-IMAGES=()
+# docker.io is not available in this lab. Thin images have the distroless base
+# from gcr.io and the prebuilt binaries. They go directly into the containerd of
+# the cluster (no registry), and the charts pin pull_policy=Never.
+images=()
 for svc in $SERVICES; do
     ctx="$AMISAD_WORK/ctx-${svc}"
     rm -rf "$ctx" && mkdir -p "$ctx"
@@ -364,31 +366,31 @@ for svc in $SERVICES; do
     printf 'FROM gcr.io/distroless/cc-debian12\nCOPY %s /usr/local/bin/%s\nENV PORT=8080\nEXPOSE 8080\nENTRYPOINT ["/usr/local/bin/%s"]\n' \
         "$svc" "$svc" "$svc" > "$ctx/Dockerfile"
     docker build -t "amisad/${svc}:poc" "$ctx"
-    IMAGES+=("amisad/${svc}:poc")
+    images+=("amisad/${svc}:poc")
     rm -rf "$ctx"
 done
-# One archive carries the shared distroless layers once. Import every tag
-# before Helm can create a pod whose pull_policy forbids a registry fallback.
-docker save "${IMAGES[@]}" | sudo ctr -n k8s.io images import -
+# One archive contains the shared distroless layers one time. Import all tags
+# before Helm makes a pod with a pull_policy that prevents registry pulls.
+docker save "${images[@]}" | sudo ctr -n k8s.io images import -
 for svc in $SERVICES; do
-    EXTRA=()
+    extra=()
     case "$svc" in
-        ledger-svc|seller-svc|resource-svc) EXTRA+=(--set-string "database_url=${DATABASE_URL}" --set-string database_password_secret=amisad-database) ;;
+        ledger-svc|seller-svc|resource-svc) extra+=(--set-string "database_url=${DATABASE_URL}" --set-string database_password_secret=amisad-database) ;;
     esac
     # The ledger and the services that append to it read the ledger write token.
     case "$svc" in
-        ledger-svc|seller-svc|fabric-coordinator|platform-svc) EXTRA+=(--set-string ledger_write_secret=amisad-ledger-write) ;;
+        ledger-svc|seller-svc|fabric-coordinator|platform-svc) extra+=(--set-string ledger_write_secret=amisad-ledger-write) ;;
     esac
     helm upgrade --install "$svc" "workloads/services/${svc}" \
         --namespace amisad --create-namespace \
-        --set "image=amisad/${svc}:poc" --set "pull_policy=Never" "${EXTRA[@]}"
+        --set "image=amisad/${svc}:poc" --set "pull_policy=Never" "${extra[@]}"
 done
 for svc in $SERVICES; do
     if kubectl -n amisad wait --for=condition=available "deployment/${svc}" --timeout=600s; then
         continue
     fi
     # See https://yuruna.link/42010605-00d0
-    echo "== ${svc} never became available; cluster state ==" >&2
+    echo "== ${svc} did not become available. Cluster state: ==" >&2
     kubectl -n amisad get pods -o wide >&2 || true
     kubectl -n amisad describe "deployment/${svc}" 2>&1 | tail -25 >&2 || true
     echo "-- pod detail (waiting/terminated reason) --" >&2

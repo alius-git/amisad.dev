@@ -24,7 +24,6 @@ The build VM (`amisad-build`) stops. Its files stay on disk.
 
 The [user guide](usernames.md) gives the accounts for `amisad-core`.
 The administrator is `amisad-core-admin`.
-The demonstration accounts are `maya`, `elena`, `tom`, `priya`, `marcel`, `kai`, `pat`, `alex`, `sam`, `dana` and `ingrid`.
 The host vault contains the passwords. It is `host/vault/current/vault.yml` in the data folder of the Yuruna checkout.
 
 The lab keeps the state from the last scenario.
@@ -68,7 +67,7 @@ Then it supplies the offers.
 
 The scripts assume that the database has its initial contents.
 The automatic tests restore the `amisad-core` snapshot before each scenario.
-If the database contains orders, the test for zero commitments in s002 fails.
+If the database contains orders, the test for zero commitments in s002 is not successful.
 For the initial state, restore the snapshot first.
 
 **s001.fulfillment** matches the request from Maya to the offer from Elena.
@@ -85,8 +84,6 @@ target/release/buyer-client wait <handle>   # -> status: delivered
 
 Use `curl -s http://$NODE_IP:30081/v1/verify` to examine the 3 hash chains.
 As the administrator, run `sudo -u postgres psql -d amisad -c "TABLE ledger.settlement_ledger"` to see the rows on disk.
-The records stay on disk after a restart of the pod or VM.
-The role for the application cannot use UPDATE or DELETE on ledger rows.
 
 **s002.fitting** gives Maya a shortlist of dresses.
 The list excludes the dusty blue dress and dresses outside the limits.
@@ -184,8 +181,8 @@ curl -s -X POST http://$NODE_IP:30086/v1/incidents -d '{"summary":"systemic isol
 curl -s http://$NODE_IP:30086/v1/incidents/<case_id>                # links both aborted lifecycles
 ```
 
-**s005.attribution** gives Marcel and Kai credit for an advertisement.
-The advertisement for the offer from Elena gives Maya a match.
+**s005.attribution** gives Marcel and Kai credit for an ad.
+The ad for the offer from Elena gives Maya a match.
 The agency and the creator get their shares without data that identifies Maya.
 For the expected totals, use a new copy of the snapshot.
 
@@ -231,10 +228,7 @@ The stock for the lamp decreases to 0, and the match environment selects the clo
 The gateway keeps a copy of the order state for the ERP system.
 The grant limits access to the offer catalog, inventory and orders.
 
-The inventory source version (`delta_ts`) identifies the version for one offer.
-This example uses `date +%s` for the version.
-The seller service accepts the same version again only if the stock is the same.
-It rejects a previous version.
+This example uses `date +%s` for `delta_ts`, the [inventory source version](contracts/service-behavior.md#ownership-and-retries) of an offer.
 
 ```bash
 curl -sf -X POST http://$NODE_IP:30088/v1/partners -d '{"name":"alex-erp"}'    # sandbox only; capture <partner_id>
@@ -272,7 +266,7 @@ curl -s http://$NODE_IP:30081/v1/settlements/match/<id>                 # origin
 sleep 5; curl -s -o /dev/null -w '%{http_code}\n' http://$NODE_IP:30086/v1/support/cases/<case_id>/disclosure   # 410: expired
 ```
 
-**s009.suppression** excludes totals below the anonymity limit from the demand data that Dana publishes.
+**s009.suppression** excludes totals below the anonymity threshold from the demand data that Dana publishes.
 Elena and Marcel see the same quantities.
 
 ```bash
@@ -300,8 +294,7 @@ curl -s http://$NODE_IP:30089/v1/access-log                          # all GET: 
 **Android buyer app**
 
 Use test data only.
-The app sends the request and budget to the coordinator.
-The URLs in these commands use HTTP without encryption.
+The app sends the request and budget to the coordinator through HTTP without encryption.
 
 1. For the first build, use the [instructions for the Android app](components/apps/buyer-flutter/README.md) to prepare the Android files.
 2. In the commands that follow, replace `<vm-ip>` with the LAN address of `amisad-core`.

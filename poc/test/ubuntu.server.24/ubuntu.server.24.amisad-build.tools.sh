@@ -25,7 +25,7 @@ apt_retry sudo apt-get update -y
 apt_retry sudo apt-get install -y git curl build-essential pkg-config python3
 
 # --- REGION: amisad_retry
-# Run $@ through the retry ladder when the lib is present, plain otherwise.
+# Run $@ through the retry ladder when the lib is present, or plain.
 amisad_retry() {
     local label="$1"; shift
     if declare -F _yuruna_retry >/dev/null 2>&1; then
@@ -60,9 +60,9 @@ amisad_verify_pinned() { # <file> <sha256 pinned in this script> <label>
 }
 # End pinned download verification
 
-# rustup-init, pinned. The rustup.rs shell installer is rewritten whenever rustup
-# is and carries no digest; the binary of a named release does, so that is what
-# runs. Bump the version and both digests together
+# The pinned rustup-init. The rustup.rs shell installer changes with rustup and has no
+# digest. Thus the script runs the binary of a named release, which has one. Change
+# the version and the two digests together
 # (https://static.rust-lang.org/rustup/archive/<version>/<target>/rustup-init.sha256).
 RUSTUP_VERSION=1.29.3
 RUSTUP_SHA256_X86_64=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
@@ -70,8 +70,8 @@ RUSTUP_SHA256_AARCH64=9f608c142e0e38a78957d0661ba1dfaf0b6fb37184cfaa4b9a0aa57af6
 
 # --- REGION: amisad_install_rustup
 # A truncated transfer (curl 18, "transfer closed with N bytes remaining to
-# read") ends the install and, under `set -e`, the cycle, so download, check and
-# run together are the retried unit.
+# read") ends the install and, with `set -e`, the cycle. Thus each retry
+# includes the download, the check and the run.
 amisad_install_rustup() {
     local target sha work rc=0
     case "$(uname -m)" in
@@ -86,8 +86,8 @@ amisad_install_rustup() {
     fi
     if [ "$rc" -eq 0 ]; then
         chmod 0755 "$work/rustup-init"
-        # Rust version in lockstep with poc/MODULE.bazel rust.toolchain (see the
-        # comment there) and the rust:*-slim Dockerfiles; bump all together.
+        # The same Rust version as in poc/MODULE.bazel rust.toolchain (see the
+        # comment there) and the rust:*-slim Dockerfiles. Change them together.
         "$work/rustup-init" -y --default-toolchain 1.99.1 || rc=$?
     fi
     rm -rf -- "$work"
@@ -101,7 +101,8 @@ fi
 . "$HOME/.cargo/env"
 
 # --- REGION: amisad_select_rust_toolchain
-# Existing snapshots may carry an older default toolchain even when rustup is installed.
+# Available snapshots can have a previous default toolchain, also when rustup is
+# installed.
 amisad_select_rust_toolchain() {
     local current
     current=$(rustc --version 2>/dev/null || true)
@@ -141,9 +142,10 @@ if ! command -v bazel >/dev/null 2>&1; then
         *) BARCH=amd64 ;;
     esac
     BAZELISK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/amisad-bazelisk.XXXXXX")
-    # A GitHub release fetch gets the retry library's release window: 30 minutes
-    # with each backoff capped at two minutes (framework/automation/yuruna-retry.sh,
-    # _yuruna_retry_release_bounds), so a release outage is waited out.
+    # A GitHub release download uses the release window of the retry library: 30
+    # minutes, with a maximum backoff of two minutes
+    # (framework/automation/yuruna-retry.sh, _yuruna_retry_release_bounds). Thus it
+    # can continue after a release outage.
     YURUNA_RETRY_WINDOW_SECONDS="${YURUNA_RETRY_WINDOW_SECONDS:-1800}" \
     YURUNA_RETRY_MAX_DELAY_SECONDS="${YURUNA_RETRY_MAX_DELAY_SECONDS:-120}" \
         amisad_retry bazelisk_install amisad_install_bazelisk
@@ -151,9 +153,9 @@ if ! command -v bazel >/dev/null 2>&1; then
     rm -rf -- "$BAZELISK_DIR"
 fi
 
-# Verify rather than assume: every tool below is consumed by the compile
-# step running from a RESTORED snapshot, where a missing one surfaces as a
-# bare "command not found" with no trace of which install stage dropped it.
+# The compile step uses all tools below from a RESTORED snapshot. There, a
+# missing tool shows only "command not found" and not the install stage that
+# lost it. Thus examine them here.
 for tool in cargo rustc bazel git python3; do
     command -v "$tool" >/dev/null 2>&1 || { echo "tool not on PATH after install: $tool" >&2; exit 1; }
 done

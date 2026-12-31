@@ -21,7 +21,7 @@ Cargo and npm lockfiles supply the versions, relations and checksums.
 
 Git does not track the Flutter lockfile or the Android files that Flutter creates.
 Thus, the inventory does not give the specific packages from Pub and Gradle.
-The same limit applies to indirect dependencies from Bazel and operating system packages in containers.
+The same limit applies to indirect dependencies from Bazel and OS packages in containers.
 Version ranges and image tags can refer to different versions.
 See the notes about completeness and the source references in each inventory.
 

@@ -67,7 +67,7 @@ obtidos do cofre em uma etapa `sensitive: true`) e **não** estão no sudoers.
 
 | Conta | Local | Finalidade |
 |---------|-------|---------|
-| `amisad` | Papel do PostgreSQL em `amisad-core` | Papel da aplicação no banco de dados para ledger-svc, seller-svc e resource-svc (`DATABASE_URL`). Apenas INSERT+SELECT nas três tabelas do ledger que aceitam somente acréscimos. O banco de dados impõe esse limite. Criado pela etapa db sem senha; a etapa de implantação define uma nova a cada build (48 caracteres hexadecimais, para caber em uma URL) pela entrada padrão do psql e a publica somente como o Secret do Kubernetes `amisad-database`, do qual os pods montam `DATABASE_URL`. Não é gerenciada pelo cofre: nada fora de `amisad-core` entra com ela. |
+| `amisad` | Papel do PostgreSQL em `amisad-core` | Papel da aplicação no banco de dados para ledger-svc, seller-svc e resource-svc (`DATABASE_URL`). Apenas INSERT+SELECT nas três tabelas do ledger que aceitam somente acréscimos. O banco de dados impõe esse limite. Recebe uma nova senha a cada build (veja os [Secrets de implantação do laboratório](../../../poc/contracts/service-behavior.md#lab-deployment-secrets)). O cofre não gerencia essa senha: nada fora de `amisad-core` entra com ela. |
 | `amisad_audit_ro` | Papel do PostgreSQL (NOLOGIN) | Acesso somente de leitura ao ledger, reservado para audit-svc; a independência é arquitetural. |
 
 <a id="core-edge-access"></a>
@@ -98,11 +98,10 @@ considerada confiável não limita quem pode ler um arquivo servido. Por isso,
 nada aqui cria, copia ou serve uma chave privada sob um diretório servido pelo
 serviço do hospedeiro (`framework/runner/status`, suas montagens `runtime/` e `log/`, ou o
 checkout servido como `yuruna-repo/`), e o listener do framework também
-recusa nomes de arquivos de chave privada, onde quer que estejam. A chave
-pública não é secreta e trafega por SSH. Os arquivos de endereço IP das VMs de borda
-(`<hostname>.ip.txt` em `log/handoff/` do serviço do hospedeiro, usados
-pela VM do cluster para localizar as bordas sem DNS) também não são secretos e
-trafegam por essa rota.
+recusa nomes de arquivos de chave privada, onde quer que estejam. Os arquivos de
+endereço IP das VMs de borda (`<hostname>.ip.txt` em `log/handoff/` do serviço do
+hospedeiro, usados pela VM do cluster para localizar as bordas sem DNS) não são
+secretos e trafegam por essa rota.
 
 **Rotação (operador).** Um hospedeiro que executou uma versão anterior deste
 laboratório gerou o par em `test/status/handoff/` e fez os convidados

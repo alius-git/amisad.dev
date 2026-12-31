@@ -43,8 +43,8 @@ function Test-AmisAdFrameworkCheckout {
     param([Parameter(Mandatory)][string]$path)
 
     # Join-Path with forward slashes operates on all platforms. On Linux and
-    # macOS, a path with backslashes is one file name, and the test always
-    # fails without an error.
+    # macOS, a path with backslashes is one file name, and the test is always
+    # false without an error.
     foreach ($marker in 'framework/runner/modules/Test.HostContract.psm1', 'framework/automation/Yuruna.Common.psm1') {
         if (-not (Test-Path -LiteralPath (Join-Path $path $marker) -PathType Leaf)) { return $false }
     }
@@ -59,7 +59,7 @@ function Resolve-YurunaRoot {
     .DESCRIPTION
         See https://yuruna.link/42010605-00a8.
     .OUTPUTS
-        [string] absolute path; throws when nothing validates.
+        [string] absolute path. Throws if no candidate is valid.
     #>
     [CmdletBinding()]
     [OutputType([string])]
@@ -134,10 +134,9 @@ function Initialize-AmisAdHost {
         return the detected host platform.
     .DESCRIPTION
         After this returns, the unqualified New-YurunaVM / Start-YurunaVM / Stop-YurunaVMForce /
-        Remove-YurunaVM / Get-VMState / Save-VMDiskSnapshot names resolve to the
-        implementation for the running hypervisor -- the drivers deliberately
-        shadow Hyper-V's same-named cmdlets, so a caller never needs a
-        `Hyper-V\` prefix, which would pin the script to Windows.
+        Remove-YurunaVM / Get-VMState / Save-VMDiskSnapshot names resolve to the implementation
+        for the running hypervisor. The drivers shadow the Hyper-V cmdlets with the same names.
+        Thus a caller does not use a `Hyper-V\` prefix, which limits the script to Windows.
     .OUTPUTS
         [string] host platform, e.g. 'host.ubuntu.kvm'.
     #>
@@ -156,20 +155,20 @@ function Initialize-AmisAdHost {
 function Stop-LabConsole {
     <#
     .SYNOPSIS
-        Close leftover LAB VM consoles that would steal GUI keystroke focus.
+        Close remaining LAB VM consoles: they take the GUI keystroke focus.
     .DESCRIPTION
         Only Hyper-V has this problem. The vmconnect program takes the
-        keyboard focus while the framework types the first login of a VM.
-        On KVM and UTM, the framework uses VNC (vm_communication.vnc_port).
-        Those hosts have no console process, and this function does nothing.
-        The function closes only the consoles whose window title contains the
-        name of a lab VM. It does not close the consoles of other VMs.
+        keyboard focus while the framework types the first login of a VM. On
+        KVM and UTM, the framework uses VNC (vm_communication.vnc_port). Those
+        hosts have no console process, and this function has no effect. The
+        function closes only the consoles whose window title contains the name
+        of a lab VM. It does not close the consoles of other VMs.
     #>
     [CmdletBinding(SupportsShouldProcess)]
     param([Parameter(Mandatory)][string]$host_platform)
 
     if ($host_platform -ne 'host.windows.hyper-v') {
-        Write-Verbose "Stop-LabConsole: no separate console process on '$host_platform' (VNC-driven); nothing to close."
+        Write-Verbose "Stop-LabConsole: there is no separate console process on '$host_platform' (VNC-driven), thus there is no console to close."
         return
     }
     if ($PSCmdlet.ShouldProcess('lab vmconnect consoles', 'Stop process')) {

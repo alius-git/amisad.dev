@@ -1,13 +1,13 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 4217b9d2-247a-4819-af1b-c688a2af0c57
-// Shared model for the AmisAd data-view demo: the box registry the data window
-// polls, the journal client that keeps every open window in step, and the
-// swimlane renderer both windows draw with. The persona cast and the scenario
-// script come from common/scenario-script.js, which the by-act console runs
-// too, so each page loads that file first. Loaded as a plain script (no
-// modules) and written to the Safari 13.1 / iPadOS 13 baseline: optional
-// chaining and ?? are fine, replaceAll / Array.at / structuredClone are not.
+// Shared model for the AmisAd data-view demo. The data window polls its box
+// registry, its journal client keeps all open windows in step, and the two
+// windows draw with its swimlane renderer. The persona cast and the scenario
+// script come from common/scenario-script.js, which the by-act console also
+// runs. Thus each page loads that file first. This is a plain script (no
+// modules) for the Safari 13.1 / iPadOS 13 baseline: optional chaining and ??
+// are permitted, but replaceAll / Array.at / structuredClone are not.
 
 "use strict";
 
@@ -73,7 +73,7 @@ var AD = (function () {
   function post(url, body) { return call("POST", url, body === undefined ? {} : body); }
   function get(url) { return call("GET", url); }
 
-  // identity-mock token, minted fresh per step (matches buyer-client).
+  // identity-mock token, a new one for each step (matches buyer-client).
   async function token(actor) {
     var r = await post("core/30084/v1/tokens", { actor: actor, class: "person" });
     if (r.status !== 201 || !r.data || !r.data.token) throw new Error("token mint failed (" + r.status + ")");
@@ -96,9 +96,9 @@ var AD = (function () {
     return sc ? sc.act : "I";
   }
 
-  // A step is runnable when its persona is selected, it has not been done, and
-  // every notebook id it consumes exists. Order is otherwise free - the
-  // presenter can re-run or skip at will.
+  // A step is runnable when its persona is selected, it is not done, and each
+  // notebook id that it uses is available. The sequence has no other limit -
+  // the presenter can re-run or skip a step.
   function missingNeeds(step) {
     var out = [];
     var needs = step.needs || [];
@@ -111,8 +111,8 @@ var AD = (function () {
   }
 
   // --- REGION: Verdict
-  // step.check wins outright; otherwise a refusal step passes on a 4xx from
-  // its LAST call, and any other 4xx/5xx fails the step.
+  // step.check has priority. Without it, a refusal step passes on a 4xx from
+  // its LAST call, and a step with another 4xx/5xx does not pass.
   // If a call gets no response, its status is 0, and the step does not pass.
   function verdictFor(step, results) {
     if (step.check) return step.check(results);
@@ -131,10 +131,10 @@ var AD = (function () {
   }
 
   // --- REGION: Data-view box registry
-  // Every box reads ONE endpoint, and every endpoint here is a GET: the data
-  // window must never mutate what it observes. `pick` projects the response
-  // into the displayed rows, and change detection compares that projection -
-  // so a re-ordered payload does not read as a change.
+  // Each box reads ONE endpoint, and each endpoint here is a GET: the data
+  // window must not change the data that it shows. `pick` projects the
+  // response into the displayed rows, and change detection compares that
+  // projection. Thus a re-ordered payload does not read as a change.
 
   function n(v) { return (v === undefined || v === null) ? 0 : v; }
   function len(v) { return Array.isArray(v) ? v.length : 0; }
@@ -155,8 +155,8 @@ var AD = (function () {
     for (var i = 0; i < keys.length; i++) rows.push([keys[i], t[keys[i]]]);
     return rows;
   }
-  // Egress entries are "<kind>:{...}" strings, so the kind tally is the whole
-  // story: what left the seal, and how much of each.
+  // Egress entries are "<kind>:{...}" strings. Thus the kind tally shows all:
+  // what went out of the seal, and how much of each.
   function egressRows(d) {
     var list = d.entries || [];
     var kinds = {};
@@ -170,12 +170,12 @@ var AD = (function () {
   var BOXES = [
     { id: "coordinator.contributions", vm: "core", svc: "fabric-coordinator", port: 30080,
       title: "Open needs contributing", tier: "slow", url: "core/30080/v1/needs/contributions",
-      note: "The only window onto open needs: a consent-gated count. Their content is not enumerable anywhere.",
+      note: "This count with consent is the only data about open needs. No service gives a list of their content.",
       pick: function (d) { return [["contributions", n(d.contributions)]]; } },
 
     { id: "ledger.verify", vm: "core", svc: "ledger-svc", port: 30081,
       title: "Hash chains", tier: "fast", url: "core/30081/v1/verify",
-      note: "Three append-only chains, re-verified end to end on every poll.",
+      note: "Three append-only chains. Each poll examines them from start to end.",
       pick: function (d) {
         return [["attestation log", n(d.attestation_len) + (d.attestation_ok ? " [OK]" : " [X]")],
                 ["settlement ledger", n(d.settlement_len) + (d.settlement_ok ? " [OK]" : " [X]")],
@@ -199,7 +199,7 @@ var AD = (function () {
         for (var i = 0; i < keys.length; i++) { if (keys[i] && state[keys[i]]) return "core/30081/v1/settlements/match/" + state[keys[i]]; }
         return null;
       },
-      note: "The carrier share includes any refund adjustments. Campaigns fund ad partner credit.",
+      note: "The carrier share includes all refund adjustments. Campaigns fund ad partner credit.",
       pick: function (d) {
         // Signed ledger entries use the network recipient for the carrier.
         var carrier_cents = (d.entries || []).reduce(function (sum, entry) {
@@ -289,7 +289,7 @@ var AD = (function () {
           : status === 404 ? "not requested (404)"
           : String(status);
         var rows = [["access", label]];
-        // The 200 body carries only the artifact; the countdown is the grant
+        // The 200 body contains only the artifact. The countdown is the grant
         // TTL captured when Maya signed it.
         if (status === 200 && state.s008_expiry) {
           var left = Math.max(0, Math.ceil((state.s008_expiry - Date.now()) / 1000));
@@ -305,7 +305,7 @@ var AD = (function () {
     { id: "ads.campaign", vm: "core", svc: "ads-svc", port: 30087,
       title: "Campaign pacing", tier: "lazy",
       url: function () { return state.s005_campaign ? "core/30087/v1/campaigns/" + state.s005_campaign : null; },
-      note: "Targeting is a region and a category. No individual was ever addressable.",
+      note: "The target is a region and a category. At no time can the campaign address one person.",
       pick: function (d) {
         return [["state", d.state || "--"],
                 ["budget left", money(n(d.budget_cents) - n(d.spent_cents))],
@@ -337,7 +337,7 @@ var AD = (function () {
 
     { id: "audit.accesslog", vm: "core", svc: "audit-svc", port: 30089,
       title: "Auditor access log", tier: "fast", url: "core/30089/v1/access-log",
-      note: "Verified about the verifier: every certification access is a read.",
+      note: "Evidence about the auditor: each certification access is a read.",
       pick: function (d) {
         var list = d.access || [];
         var all_get = true;
@@ -347,7 +347,7 @@ var AD = (function () {
 
     { id: "identity.presence", vm: "core", svc: "identity-mock", port: 30084,
       title: "Mock token issuer", tier: "slow", url: "core/30084/health",
-      note: "Knows the login -- by design, and nothing downstream does. Issued tokens are deliberately not listable.",
+      note: "By design, this service knows the login and the downstream services do not. It gives no list of issued tokens.",
       pick: function (d) { return [["status", (d && d.status) || "up"]]; } },
 
     { id: "edge-a.runtime", vm: "edge-a", svc: "slice-runtime", port: 8080,
@@ -367,7 +367,7 @@ var AD = (function () {
 
     { id: "edge-b.runtime", vm: "edge-b", svc: "slice-runtime", port: 8080,
       title: "Edge runtime", tier: "slow", url: "edge-b/v1/egress", presence: true,
-      note: "Registered, standing by -- sovereignty means this jurisdiction's traffic never arrives here.",
+      note: "This edge is registered and available. Because of sovereignty, no traffic of this jurisdiction arrives here.",
       pick: function (d) { return [["reachable", "yes"]]; } },
 
     { id: "edge-b.egress", vm: "edge-b", svc: "slice-runtime", port: 8080,
@@ -415,7 +415,7 @@ var AD = (function () {
   }
 
   // --- REGION: Journal client
-  // One writer (the Actions window), any number of readers, one poll at a
+  // One writer (the Actions window), unlimited readers, one poll at a
   // time. See poc/demo/data-view/read.more.md, "How it works".
 
   var journal = {
@@ -436,8 +436,8 @@ var AD = (function () {
     },
     async reset() {
       try {
-        // An explicit body, so the request always carries a content length:
-        // HttpListener answers 411 on its own for a POST that has neither.
+        // An explicit body gives the request a content length. Without these,
+        // HttpListener automatically answers a POST with 411.
         await fetch("/api/journal/reset", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -491,9 +491,9 @@ var AD = (function () {
   };
 
   // --- REGION: Swimlane renderer
-  // Both windows draw the same chart from the same data: the Actions window at
-  // full size and interactive, the Data window as a compact read-only strip so
-  // a single projector still carries the parallel-persona picture.
+  // The two windows draw the same chart from the same data: Actions at full
+  // size and interactive, Data as a compact read-only strip. Thus a single
+  // projector also shows the parallel-persona picture.
 
   var ACT_CLASS = { I: "", II: "a2", III: "a3" };
 

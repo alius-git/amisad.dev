@@ -2,9 +2,9 @@
 <!-- LICENSEURI https://yuruna.link/license -->
 <!-- Copyright (c) 2026-2027 by Alisson Sol et al. -->
 <!-- GUID: 425c0952-5acc-4d7b-bd13-ab5ef5544e8f -->
-<!-- AmisAd demo console: persona-switching mock UI over the live POC
-     topology. Served by ../Start-AmisAdByActDemo.ps1; all API calls go through its
-     same-origin proxy. The guided 30-minute walkthrough is /slides.html. -->
+<!-- AmisAd demo console: a mock UI for each persona on the live POC topology.
+     ../Start-AmisAdByActDemo.ps1 serves it, and all API calls go through its
+     same-origin proxy. The 30-minute walkthrough is /slides.html. -->
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -24,7 +24,7 @@
     <span id="topology" class="topo">resolving topology...</span>
     <span id="consents" class="topo"></span>
     <a href="/slides.html" target="_blank" rel="noopener">Slides ^</a>
-    <button id="reset-state" type="button" title="Forget captured IDs and step check-marks (the lab itself is untouched)">Reset demo state</button>
+    <button id="reset-state" type="button" title="Clear the recorded IDs and the check marks of the steps (no change in the lab)">Reset demo state</button>
   </header>
   <main>
     <aside id="identity"><!-- persona card --></aside>
@@ -32,7 +32,7 @@
     <aside id="side">
       <div class="panel">
         <h2>Demo notebook</h2>
-        <p class="hint">IDs captured from responses; later steps reuse them automatically.</p>
+        <p class="hint">IDs from the responses. Subsequent steps use them automatically.</p>
         <div id="notebook"></div>
       </div>
       <div class="panel">

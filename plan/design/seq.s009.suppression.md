@@ -2,7 +2,7 @@
 
 # s009.suppression sequence — The forecast
 
-> One sentence: match activity reaches insights only as per-cell counts, the threshold gate suppresses the small region into indistinguishable absence, and one published outlook drives both stocking and campaign decisions.
+> Match activity reaches insights only as per-cell counts, and the threshold gate suppresses the small region into indistinguishable absence. One published outlook drives both stocking and campaign decisions.
 
 See [../design.md](../design.md#9-diagrams) - [s009.suppression](../scenarios.md#s009suppression-aggregate-insight-publication-and-the-demand-planning-loop). Regions A and B are merged into one match-activity participant.
 

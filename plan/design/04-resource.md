@@ -1,6 +1,6 @@
 # AmisAd/resource — POC design
 
-> One sentence: resource-svc is the carrier control plane -- the edge registry and declarative allocation policy that decide where a match may run, plus telemetry, incidents, and, once it is built, the carrier's settlement view.
+> resource-svc is the carrier control plane -- the edge registry and declarative allocation policy that decide where a match may run. It also holds telemetry, incidents, and, once it is built, the carrier's settlement view.
 
 See [../design.md](../design.md#9-diagrams) - [../applications.md](../applications.md#amisadresource). Dashed = designed, not built. Each box is part of resource-svc (amisad-core), but not fabric-coordinator, slice-runtime and platform-svc. One box contains the telemetry and the incident queue. The diagram does not show the SPA resource module (only a placeholder page) or the carrier settlement report (not built).
 
@@ -24,17 +24,17 @@ flowchart TD
 
 **POC notes**
 
-- **Jurisdiction is enforced at allocation time:** the coordinator asks resource-svc for a placement per match. The default is capacity-greedy across all regions, and the allocation policy is what overrides it -- s004.failover asserts both halves, that the restricted buyer lands on the compliant region and that the roomier non-compliant one was excluded rather than merely unlucky. A jurisdiction with no compliant edge in capacity gets no placement at all, not a fallback.
+- **Jurisdiction is enforced at allocation time:** the coordinator asks resource-svc for a placement per match. The default is capacity-greedy across all regions, and the allocation policy is what overrides it. Scenario s004.failover asserts both halves: the restricted buyer lands on the compliant region, and the roomier non-compliant one was excluded rather than merely unlucky. A jurisdiction with no compliant edge in capacity gets no placement at all, not a fallback.
 - **The edge registry** gives the necessary configuration.
   If a scenario uses an edge VM, a script copies `slice-runtime` to the VM and starts it.
   The script registers the edge with its region, endpoint, and capacity.
   The service does not control the VM.
   The plan includes a controller to start and stop processes, do health checks, and report differences from the registry.
-- **Registrations can carry a lease.** An edge registered with `lease_secs` lapses unless it registers again within the lease, and a lapsed edge gets no placement; a registration without one stays until it is replaced, which is how the scenario scripts register. A `slice-runtime` started with `ADVERTISE_URL`, `REGION`, and `RESOURCE_URL` registers itself under a 30-second lease and renews it every 10 seconds; no scenario starts it that way yet.
-- **Policies outlive a restart.** A jurisdiction with no policy is placed on any region, so a policy lost in a restart would fail open once edges registered again. With `DATABASE_URL`, resource-svc writes each policy to PostgreSQL before it applies and reloads them on start; the edge registry, telemetry, and incidents stay in memory.
-- **Failure is handled by fail-safe plus retry, not by drift detection:** an isolation fault makes the environment self-terminate before it opens the envelope, its abort telemetry raises an incident here, and the coordinator retries into the same compliant placement (three attempts) -- so recovery is the fabric's job and safety is the environment's.
-- **Telemetry** is posted by the edge runtimes on every lifecycle event, which is also how incidents are derived: an `aborted` event *is* an operator incident, not just a log line. Escalating a systemic pattern is an operator step, not a resource-svc call: s004.failover reads `/v1/incidents` here and files the case with platform-svc itself.
-- **Carrier settlement** is designed as a read model over ledger-svc filtered to carrier share entries. The network share is already a party in every recorded split -- hosting revenue exists only for completed matches, and s004.failover asserts that directly on the ledger -- but the report itself is not built here yet. Neither is the SPA resource module that would show it; the scenario scripts set policies through `/v1/policies` directly.
+- **Registrations can carry a lease.** An edge registered with `lease_secs` lapses unless it registers again within the lease, and a lapsed edge gets no placement. A registration without a lease stays until it is replaced, which is how the scenario scripts register. A `slice-runtime` started with `ADVERTISE_URL`, `REGION`, and `RESOURCE_URL` registers itself under a 30-second lease and renews it every 10 seconds. No scenario starts it that way yet.
+- **Policies outlive a restart.** A jurisdiction with no policy is placed on any region, so a policy lost in a restart would fail open once edges registered again. With `DATABASE_URL`, resource-svc writes each policy to PostgreSQL before it applies and reloads them on start. The edge registry, telemetry, and incidents stay in memory.
+- **Failure is handled by fail-safe plus retry, not by drift detection:** an isolation fault makes the environment self-terminate before it opens the envelope. Its abort telemetry raises an incident here, and the coordinator retries into the same compliant placement (three attempts). Thus, recovery is the fabric's job and safety is the environment's.
+- **Telemetry** is posted by the edge runtimes on every lifecycle event, which is also how incidents are derived. An `aborted` event *is* an operator incident, not just a log line. Escalating a systemic pattern is an operator step, not a resource-svc call: s004.failover reads `/v1/incidents` here and files the case with platform-svc itself.
+- **Carrier settlement** is designed as a read model over ledger-svc filtered to carrier share entries. The network share is already a party in every recorded split. Hosting revenue exists only for completed matches, and s004.failover asserts that directly on the ledger. But the report itself is not built here yet. Neither is the SPA resource module that would show it. The scenario scripts set policies through `/v1/policies` directly.
 
 **Scenario coverage:** s001.fulfillment, s004.failover -- and every scenario that dispatches an environment allocates through it.
 

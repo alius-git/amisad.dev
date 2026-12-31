@@ -2,8 +2,8 @@
 // Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 421aab6b-aee1-4a52-b634-6bdff2f1fe45
 // The Actions window: draws the swimlane diagram, runs the selected step
-// against the live lab, and appends every outcome to the server journal so the
-// Data window - and any other open window, on any machine - stays in step.
+// against the live lab, and appends each outcome to the server journal. Thus
+// the Data window, and all other open windows on all machines, stay in step.
 // This window is the journal's only writer.
 
 "use strict";
@@ -20,9 +20,9 @@
   var running = false;
 
   // --- REGION: Journal fold
-  // Everything on screen derives from journal events, so a reload or a second
-  // window rebuilds the identical picture. localStorage is only a boot seed
-  // for the notebook before the first poll lands.
+  // All screen content comes from journal events. Thus a reload or a second
+  // window builds the same picture again. localStorage is only a boot seed
+  // for the notebook before the first poll.
 
   function applyEvent(ev) {
     if (ev.kind !== "step" || !ev.step) return;
@@ -87,9 +87,9 @@
       if (unhook) unhook(method, url, status, text, data);
     };
 
-    // Several steps write notebook keys inside run() rather than through
-    // capture(), so the journal's captured set is a before/after diff of the
-    // whole notebook - instrumenting capture() alone would miss them.
+    // Several steps write notebook keys in run() and not through capture().
+    // Thus the journal's captured set is a before/after diff of the full
+    // notebook, because capture() alone misses those keys.
     var before = JSON.parse(JSON.stringify(AD.state));
     var started = Date.now();
     var results = [];
@@ -158,8 +158,8 @@
       cells[i].onclick = function () {
         selected_id = this.getAttribute("data-step");
         var st = AD.stepByID(selected_id);
-        // Tapping someone else's slot switches to them: on a tablet that is
-        // the fastest way to follow the script across lanes.
+        // A tap on a slot of a different persona switches to it. On a tablet,
+        // this is the fastest way to follow the script across lanes.
         if (st && st.persona !== current_persona) {
           current_persona = st.persona;
           $("#persona-select").value = current_persona;
@@ -183,8 +183,8 @@
   function renderIdentity() {
     var host = $("#identity");
     if (!current_persona) {
-      host.innerHTML = "<h2>Who is acting</h2><p class=\"hint\">Pick a persona above, or tap any slot in the chart " +
-        "to jump to whoever acts there.</p>";
+      host.innerHTML = "<h2>Who is acting</h2><p class=\"hint\">Select a persona above, or tap a slot in the chart " +
+        "to select the persona for that step.</p>";
       return;
     }
     var p = AD.PERSONAS[current_persona];
@@ -326,11 +326,11 @@
   }
 
   // --- REGION: Consent preflight
-  // The coordinator refuses a need with 403 whenever the newest consent entry
-  // for the buyer's subject is a revoke, and that state is durable: a pause
-  // left behind by an earlier run would 403 her very first step here. Repair
-  // only what actually reads revoked, so the grant/revoke/re-grant history
-  // s003 puts on screen stays clean.
+  // The coordinator rejects a need with 403 if the newest consent entry for
+  // the buyer's subject is a revoke. That state is durable, thus a pause from
+  // a previous run gives a 403 for her first step here. Repair only a consent
+  // that reads revoked. Then the grant/revoke/re-grant history that s003
+  // shows stays clean.
   async function ensureBuyerConsents() {
     var st = await AD.post("core/30080/v1/consents/state", { token: await AD.token("maya") });
     if (st.status !== 200) return { ok: false, note: "consent state unavailable (" + st.status + ")" };
@@ -423,7 +423,7 @@
     AD.journal.start(1000);
 
     render();
-    // The disclosure countdown is the only thing that changes on its own.
+    // Only the disclosure countdown changes without an event.
     setInterval(renderNotebook, 1000);
     await runPreflight();
   }

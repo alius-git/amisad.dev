@@ -14,9 +14,9 @@ From `poc/`, run the commands in sequence.
 - `python3 test/service_contracts.py -v`.
 
 If the binaries are outside `target/debug`, set `AMISAD_BIN_DIR` before the tests.
-The tests start separate processes and stubs on the loopback interface.
+The tests start separate processes and stubs on loopback.
 The deadline test takes approximately 20 seconds.
-These tests need no VM or temporary commit.
+These tests do not use a VM or a temporary commit.
 
 `cargo test` uses a local sender for the abort test.
 Run `python3 test/slice_runtime_http_contracts.py -v` to test the production binary.
@@ -25,10 +25,8 @@ The tests include successful responses and errors.
 After an abort, the envelope must stay closed.
 There must be no record of a match or shortlist.
 
-With `ADVERTISE_URL`, the runtime registers with resource-svc for a 30-second lease.
-It registers again to renew the lease.
-Without `ADVERTISE_URL`, the lifecycle tests receive only telemetry.
-Only requests to write to the ledger include the ledger token.
+The tests also examine the [lease](contracts/service-behavior.md#deployment-and-client-bounds) of a runtime with `ADVERTISE_URL`.
+Only the writes to the ledger must include the ledger write token.
 
 Run `python3 test/http_shutdown_contracts.py -v` for the [HTTP tests](test/http_shutdown_contracts.py).
 The tests use `rustc` to compile a fixture in a temporary folder with only the standard library.
@@ -36,20 +34,10 @@ Use `RUSTC` to select a compiler.
 To use an existing binary, set `AMISAD_LIFECYCLE_BINARY`.
 
 The usual HTTP tests also run on Windows.
-The endpoints `/health` and `/version` respond while a handler operates.
-A client that stops during a request does not delay other requests.
-A panic in a handler stops the process with status 101.
-Each response has an `X-Request-Id` that the error body repeats as `correlation_id`.
-The handler sends the same ID with outbound requests.
-
-On Unix, SIGTERM stops new requests.
-The service completes the active write and response.
-A request that did not start gets HTTP 503 (`service_stopping`).
-The service removes its state and keeps the journal across a restart.
-
-On Linux, the tests also examine PID 1 in private `unshare` namespaces.
+They examine the [rules of the HTTP server](contracts/service-behavior.md), for example for `/health`, `/version`, a panic in a handler and `X-Request-Id`.
+On Unix, the tests also examine the end of a service after SIGTERM and its journal after a restart.
+On Linux, they also examine PID 1 in private `unshare` namespaces.
 If the user cannot create a namespace, these tests do not run.
-The services keep their deadlines, the Kubernetes time limit for termination and the `Recreate` policy for one writer.
 
 On Windows, the MSVC toolchain for Rust uses the Microsoft linker.
 The `link.exe` file from Git for Windows cannot link the fixture.
@@ -79,7 +67,7 @@ Use the VM scenarios for the lab tests.
 
 ## One-time setup
 
-1. **Install the framework.** Use the command for your operating system in `install/README.md` in the Yuruna repository.
+1. **Install the framework.** Use the command for your OS in `install/README.md` in the Yuruna repository.
    The command installs dependencies and copies the framework to `~/git/yuruna` (`%USERPROFILE%\git\yuruna` on Windows).
 
 2. **Select the project.** If the installer did not start setup, run this command from the `yuruna` folder.
@@ -94,7 +82,7 @@ Use the VM scenarios for the lab tests.
 
    - Set `repositories.project_url` to `https://github.com/alius-git/amisad.dev.git` or a local clone path.
      The runner finds sequences in `poc/test/`.
-   - If the guest needs a private repository, use a GitHub personal access token with read access.
+   - If the guest must read a private repository, use a GitHub personal access token with read access.
      Run these commands on the host.
      Then set `repositories.git_hub_token` to `vault:github-token`.
 
@@ -199,12 +187,12 @@ The administrator for each VM is `<hostname>-admin` (see [usernames.md](username
     (s004 also on amisad-edge-b, with attested region identity).
 ```
 
-For each VM, `start.guest` uses optical character recognition for the first login.
+For each VM, `start.guest` uses OCR for the first login.
 Subsequent operations use SSH with the test key and sudo without a password.
 
 Both host scripts start the edge VMs before they wait for addresses.
 Each edge must supply a new file with a correct IP address.
-If a start fails or a file is missing, the test stops before the scenarios.
+If a start is not successful or a file is missing, the test stops before the scenarios.
 See [host requirements](https://yuruna.link/42010605-0006) and [download checks](https://yuruna.link/42010605-0008).
 
 ## Run
@@ -225,14 +213,12 @@ From the repository root, run this command.
 pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -skip_pre_cycle_config_check
 ```
 
-After removal, `Invoke-AmisAdScenarioSuite.ps1` looks for the stash service.
-If no service is available, the script stops (see step 4 of [one-time setup](#one-time-setup)).
-It prepares the lab and gives the public key of amisad-core to the edges.
-See [usernames.md](usernames.md#core-edge-access).
+The script does the stages of [the automation model](#the-automation-model).
+If no stash service is available, the script stops (see step 4 of [one-time setup](#one-time-setup)).
+See [usernames.md](usernames.md#core-edge-access) for the key that connects amisad-core to the edges.
 
-The script runs each scenario in sequence.
-After a successful run, it shows `ALL SCENARIOS PASSED`.
-The cluster VM `amisad-core` and both edge VMs continue to run for the demonstration.
+After a successful run, the script shows `ALL SCENARIOS PASSED`.
+The cluster VM and both edge VMs continue to run for the demonstration.
 
 The stage logs go to `amisad-tests` in the `work/tmp` folder of the Yuruna data folder.
 To use a different folder, use `-log_dir`. To monitor the progress, open
@@ -267,20 +253,18 @@ The role has SELECT, INSERT and UPDATE permissions on the following tables.
 - `seller.offers`, `seller.orders` and `seller.inventory`
 - `resource.allocation_policies`.
 
-The seller service needs inventory access at startup and for stock changes.
+The seller service uses the inventory at startup and for stock changes.
 The resource service reads the allocation policies at startup.
 It adds or changes a row for each policy that a user sets.
 
-For each build, `ubuntu.server.24.amisad-core.deploy.sh` makes a password of 48 hexadecimal characters for the role.
-This length lets the password fit in a URL.
-The psql client reads it on standard input with statement logs off.
-Only the Secret `amisad-database` keeps the password.
+For each build, `ubuntu.server.24.amisad-core.deploy.sh` sets a new password for the role.
+See [lab deployment secrets](contracts/service-behavior.md#lab-deployment-secrets).
 
-The script `ubuntu.server.24.amisad-core.deploy.sh` supplies `DATABASE_URL` to ledger-svc, seller-svc and resource-svc through the Helm value `database_url`.
+The script supplies `DATABASE_URL` to ledger-svc, seller-svc and resource-svc through the Helm value `database_url`.
 The value uses the node IP address, port 5432, `$(AMISAD_DB_PASSWORD)` and `$(NODE_IP)`.
-The value `database_password_secret` identifies the Secret.
+The value `database_password_secret` identifies the Secret `amisad-database`.
 Each pod makes the URL at startup.
-The Helm release and Deployment do not contain the password.
+Thus the Helm release and Deployment do not contain the password.
 
 The services write to PostgreSQL first and read their state again at startup.
 Scenario s001 examines the rows.
@@ -302,21 +286,12 @@ Other scenarios assert these results:
 If `database_url` is empty (the chart default), a service keeps its data in memory.
 `cargo test` and the skeleton services use this mode.
 
-**Ledger write token.** After the password operation, `ubuntu.server.24.amisad-core.deploy.sh` calls `amisad_publish_ledger_write_token`.
-For each build, this function makes a token of 64 hexadecimal characters.
-It deletes the previous Secret and creates `amisad/amisad-ledger-write` from standard input.
-Only the key `token` in this Secret keeps the value.
-
-The charts for ledger-svc, fabric-coordinator, seller-svc and platform-svc use `ledger_write_secret` to set `LEDGER_WRITE_TOKEN`.
-Without `Authorization: Bearer <token>`, a POST to ledger-svc gives HTTP 401 (`write_token_required`).
-GET requests need no token.
-The script `test/amisad-scenario.sh` reads the Secret on `amisad-core`.
-It sends the token through SSH on standard input to the startup command for slice-runtime.
-In single-VM mode, the script does the same operation locally.
+**Ledger write token.** For each build, `amisad_publish_ledger_write_token` makes a token of 64 hexadecimal characters.
+See [lab deployment secrets](contracts/service-behavior.md#lab-deployment-secrets) for the Secret and [lab edge delivery](contracts/service-behavior.md#lab-edge-delivery) for the edges.
+In single-VM mode, `test/amisad-scenario.sh` supplies the token to slice-runtime locally.
 
 Scenarios s008 and s010 use `POST /v1/support/cases/refund` in platform-svc for refunds.
-Without the variable, ledger-svc accepts writes from all callers.
-This applies to `cargo test` and most contract tests.
+`cargo test` and most contract tests start ledger-svc without a token.
 The tests for the token start ledger-svc with a token.
 
 **Existing snapshots.** Before you use old snapshots of `amisad-core-k8s` and `amisad-core`, examine the inventory and policy permissions.
@@ -350,14 +325,14 @@ It runs the SQL file as `postgres`.
 The guest also makes container images from the binaries.
 These images run as root.
 
-Each file needs a separate check.
+Thus each file must have a separate check.
 The host calculates the SHA-256 digest when the step starts.
 It includes the digest in `command:` for the `ssh_fetch_and_execute` step.
 Before extraction, installation or execution, the guest compares the calculated digest with this value.
 
 | Input | Script | Variable in the command | Source of the digest |
 | --- | --- | --- | --- |
-| Project archive | Compile, deploy | `AMISAD_PROJECT_ARCHIVE_SHA256` | `${ext:digest.GetArchiveSha256(project)}` uses the bytes from the host service through the loopback interface. |
+| Project archive | Compile, deploy | `AMISAD_PROJECT_ARCHIVE_SHA256` | `${ext:digest.GetArchiveSha256(project)}` uses the bytes from the host service through loopback. |
 | `poc/db/schema.sql` | Database | `AMISAD_SCHEMA_SHA256` | `${ext:digest.GetFileSha256(data/work/project/poc/db/schema.sql)}` uses the file that the host service supplies. |
 | Binary archive | Deploy | `AMISAD_BINARIES_SHA256` | `${ext:digest.GetPublishedSha256(amisad-binaries)}` uses the SHA-256 digest from the build VM. After the upload, `call_extension` gets it through SSH. |
 
@@ -413,7 +388,7 @@ Each namespace deletion has a `--timeout` so a namespace in `Terminating` cannot
 
 - The package managers for `apt-get install`, `cargo` and `npm` examine signed indexes or hashes in `Cargo.lock` and `package-lock.json`.
 - Bazel compares the module and toolchain archives with the hashes from the registry.
-- The command `docker build` uses tags for `rust:*-slim` and the distroless base image.
+- The command `docker build` uses tags for `rust:*-slim-bookworm`, `debian:bookworm-slim` and the distroless base image.
   These tags can change.
   The guest makes the images for the ten services locally with the binaries that passed the checks.
 
@@ -455,9 +430,8 @@ A binary for a different architecture can give "exec format error" in each pod.
 The deployment can then stop at the time limit without the original error.
 
 The service finds labels by substring.
-An older request for `amisad-binaries` can also find `amisad-binaries-<arch>`.
-It cannot find `amisad-<arch>-binaries`.
-Thus, hosts can change to the new labels independently.
+Thus a request for `amisad-binaries` can find `amisad-binaries-<arch>`, but not `amisad-<arch>-binaries`.
+Keep the architecture in the middle of the label.
 
 ## Adding a scenario
 
@@ -489,14 +463,9 @@ Thus, hosts can change to the new labels independently.
 
 ## Focused recovery and packaging checks
 
-From the proof of concept folder, run `cargo build --workspace --locked`.
-Then run `python3 test/service_contracts.py`.
-Run `python3 test/check_messages.py`.
-
-For recovery tests, apply `db/schema.sql` to a new temporary PostgreSQL database.
-Set `AMISAD_TEST_DATABASE_URL` to the database URL.
-Run `python3 test/service_contracts.py DurableContracts`.
-These tests write records and restart their own services.
+First, do the [native service contract checks](#native-service-contract-checks), which include the recovery tests.
+`test/AmisAd.Regression.Tests.ps1` also runs the Python, PowerShell and Node.js tests of this section.
+If the services are not built, their tests do not run.
 
 The tests in this list use temporary paths and command fixtures.
 They do not change the host firewall, install system services or deploy VMs.
@@ -505,7 +474,7 @@ They do not change the host firewall, install system services or deploy VMs.
 - `python3 test/nats_installer_contracts.py`
 - `pwsh test/Invoke-AmisAdHostContractTest.ps1`.
 
-The next five suites also run in `test/AmisAd.Regression.Tests.ps1`.
+The next five suites examine the scripts for the guests.
 
 - `python3 test/bash_contracts.py -v` examines Bash operations.
 - `python3 test/cluster_ready_contracts.py -v` examines the cluster after a restore.
@@ -517,15 +486,14 @@ These tests include time limits on API and NodePort requests, Flannel data for t
 All deployments and all ten NodePorts must be ready.
 Each startup or HTTP check has a 300-second limit.
 
-The role password goes to psql and its Secret only on standard input.
-The ledger token goes to its Secret and the edge only on standard input.
+The role password and the ledger write token must go only on standard input.
 The tests also look for fixed database passwords in files that Git tracks.
-If an image import fails, the deployment must stop before Helm uses the image.
+If an image import is not successful, the deployment must stop before Helm uses the image.
 
-The suites need Python 3 and Bash.
+The suites use Python 3 and Bash.
 A probe with a time limit uses a private folder to examine paths with spaces, commands without extensions and POSIX tools.
 The probe excludes missing or incompatible shells.
-HTTP tests also need curl and separate loopback sockets.
+HTTP tests also use curl and separate loopback sockets.
 The API tests use kubectl and an authentication fixture with OpenSSL.
 If a tool is missing, the applicable tests do not run.
 
@@ -534,9 +502,8 @@ Then run `flutter analyze`.
 These checks include deadlines, navigation, disposal and old responses.
 
 The project archive contains `test/amisad-scenario.sh`.
-This script supplies the HTTP diagnostics and finds the edge.
-It also delivers slice-runtime, controls the single-VM option and waits for the health response.
-The publisher is `build/Publish-ProjectArchive.ps1`.
+This script supplies the HTTP diagnostics and the [functions for the edges](contracts/service-behavior.md#lab-edge-delivery).
+It also controls the single-VM option and waits for the health response of slice-runtime.
 
 The seller, ledger and resource services compile `amisad-common/src/database.rs` directly.
 The common library uses only the standard library.
@@ -572,7 +539,7 @@ python3 test/database_policy_contracts.py -v
 ```
 
 The web application gives a recovery page for unknown routes in English, Portuguese, Chinese and Hebrew.
-The machine translations need review.
+The machine translations have no review.
 The file `messages.provenance.json` contains the source hashes.
 The command `python3 test/check_messages.py` finds missing, unused and old messages.
 

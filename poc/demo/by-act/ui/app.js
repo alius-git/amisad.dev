@@ -40,17 +40,17 @@ async function call(method, url, body) {
 const post = (url, body) => call("POST", url, body ?? {});
 const get = (url) => call("GET", url);
 
-// identity-mock token, minted fresh per step (matches buyer-client).
+// identity-mock token, a new one for each step (matches buyer-client).
 async function token(actor) {
   const r = await post("core/30084/v1/tokens", { actor, class: "person" });
   if (r.status !== 201 || !r.data.token) throw new Error("token mint failed (" + r.status + ")");
   return r.data.token;
 }
 
-// Re-grants the buyer's signup consents that an earlier run left revoked, so
-// her first need is not refused with 403.
-// Repair only what actually reads "revoked": an unconditional grant would
-// prepend noise to the grant -> revoke -> re-grant history s003 puts on screen.
+// Re-grants the buyer's signup consents that an earlier run revoked. If
+// not, the first need of the buyer gets a 403.
+// Repair only a state of "revoked": an unconditional grant puts noise
+// before the grant -> revoke -> re-grant history that s003 shows on screen.
 // See poc/demo/by-act/read.more.md, "How it works".
 async function ensureBuyerConsents() {
   const st = await post("core/30080/v1/consents/state", { token: await token("maya") });
@@ -113,9 +113,9 @@ function avatar(p, small) {
 function renderIdentity() {
   const box = $("#identity");
   if (!current_persona) {
-    box.innerHTML = '<div class="card"><h2>Overview</h2><p class="blurb">Pick a persona to act as them. ' +
-      "The slides (top right) drive the order; each scenario panel shows every step with who performs it -- " +
-      "only the selected persona's buttons are live.</p></div>";
+    box.innerHTML = '<div class="card"><h2>Overview</h2><p class="blurb">Select a persona to do the steps of this role. ' +
+      "The slides (top right) give the sequence. Each scenario panel shows all steps and the persona for each step. " +
+      "Only the buttons of the selected persona are active.</p></div>";
     return;
   }
   const p = PERSONAS[current_persona];
@@ -308,7 +308,7 @@ async function boot() {
     const list = await (await fetch("/api/personas")).json();
     for (const e of list) persona_secrets[e.username] = e.password;
   } catch {
-    /* card shows <unavailable>; the API steps still work */
+    /* The card shows <unavailable>, but the API steps work */
   }
   if (topo.core) {
     const el = $("#consents");

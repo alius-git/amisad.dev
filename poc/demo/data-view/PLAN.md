@@ -373,7 +373,7 @@ One sequential poll pump (section 7.3) serves them all.
 | `connect.audit` | `core/30088/v1/audit` | **refused** out-of-scope call count | fast |
 | `connect.erp` | `core/30088/v1/erp/orders/<s007_match>` | ERP mirror state for the s007 order | lazy |
 | `audit.accesslog` | `core/30089/v1/access-log` | auditor read count + "all GET" boolean computed client-side | fast |
-| `identity.presence` | `core/30084/health` | up/down only, with the fixed caption "knows the login -- by design; nothing downstream does" (issued tokens are deliberately unlistable) | slow |
+| `identity.presence` | `core/30084/health` | up/down only, with the fixed caption "By design, this service knows the login and the downstream services do not. It gives no list of issued tokens." | slow |
 | `edge-a.runtime` | `edge-a/health` + `edge-a/version` | slice-runtime up + version | fast |
 | `edge-a.egress` | `edge-a/v1/egress` | records that **left** match environments (attestations, telemetry, settlement instructions, match/shortlist records -- the latter carry the buyer's chosen context line): count + last entry kind | fast |
 | `edge-a.ingress` | `edge-a/v1/ingress` | what the **ad economy sends in**: campaign creatives placed inside the seal (populated only by the boosted-shortlist path, s005) -- caption it so; the buyer's envelope is deliberately never logged here | fast |
@@ -386,8 +386,8 @@ without hammering.
 jurisdiction region-a, and s004 pins placement there; the unrestricted
 placement answer in s004-02 is compute-only -- `resource-svc`'s `place()`
 mutates nothing). Keep `edge-b.*` permanently at slow tier and caption the
-cards so the emptiness is the point: *"registered, standing by -- sovereignty
-means this jurisdiction's traffic never arrives here."*
+cards so the emptiness is the point: *"This edge is registered and available.
+Because of sovereignty, no traffic of this jurisdiction arrives here."*
 
 **Deliberately absent** (the services hide them; the box grid must not fake
 them -- and say so in README): coordinator open-need contents/handles,
@@ -456,17 +456,17 @@ read (timeline shows the bar; no box flashes). Steps are listed as
 |---|---|---|
 | s001-01 | Publish standing offer | `seller.catalog.a` |
 | s001-02 | Submit the gift need | `seller.orders` `ledger.verify` `resource.telemetry` `edge-a.egress` `ledger.settlement.last` |
-| s001-03 | Ship it (provisioning) | `seller.orders` |
+| s001-03 | Send the order (provisioning) | `seller.orders` |
 | s001-04 | Fulfilled -> settled | `seller.orders` `ledger.verify` `ledger.settlement.last` |
 | s001-05 | Check delivery | [] |
 | s001-06 | Receipt is a hash chain | [] |
 | s002-01 | Publish the dress rack | `seller.catalog.a` `seller.catalog.b` |
-| s002-02 | Ask for the shortlist | `ledger.verify` `resource.telemetry` `edge-a.egress` |
+| s002-02 | Request the shortlist | `ledger.verify` `resource.telemetry` `edge-a.egress` |
 | s002-03 | Book the Thursday fitting | `seller.orders` |
 | s002-04 | Notifications: exactly two | [] |
 | s002-05 | Fulfill the fitting order (opt) | `seller.orders` `ledger.verify` `ledger.settlement.last` |
 | s003-01 | Sign up (consent grants) | `ledger.consent.maya` `ledger.verify` |
-| s003-02 | Open a need nothing fits | `coordinator.contributions` `ledger.verify` `resource.telemetry` `edge-a.egress` |
+| s003-02 | Open a need that no offer fits | `coordinator.contributions` `ledger.verify` `resource.telemetry` `edge-a.egress` |
 | s003-03 | Pause participation | `ledger.consent.maya` `ledger.verify` |
 | s003-04 | Publish a PERFECT offer | `seller.catalog.a` |
 | s003-05 | ...silence | [] |
@@ -504,7 +504,7 @@ read (timeline shows the bar; no box flashes). Steps are listed as
 | s009-03 | Publish the outlook | [] |
 | s009-04 | Elena's outlook (opt) | [] |
 | s009-05 | Marcel's view (opt) | [] |
-| s004-01 | Register both regions | `resource.edges` |
+| s004-01 | Register the two regions | `resource.edges` |
 | s004-02 | Unrestricted placement -> b | [] *(see verify note below)* |
 | s004-03 | Pin sovereignty -> region-a | [] |
 | s004-04 | Publish the ceramics offer | `seller.catalog.a` |

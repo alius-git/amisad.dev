@@ -2,8 +2,8 @@
 /* Copyright (c) 2026-2027 by Alisson Sol et al. */
 /* GUID: 42636414-9ffa-4b33-ae4e-3ede030fca5a */
 /* AmisAd brand palette - canonical tokens.
-   Source: amisad.com (logo circles + star). Consumers copy or import these;
-   do not fork the values. */
+   Source: amisad.com (logo circles + star). Consumers copy or import these.
+   Do not fork the values. */
 :root {
   --amisad-navy: #2b3a67;
   --amisad-terracotta: #e2725b;

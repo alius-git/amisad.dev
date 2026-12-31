@@ -4,9 +4,9 @@
 """Collect declared host and guest provisioning inputs without executing them.
 
 This is an inventory of source declarations, including conditional alternatives.
-It never claims that a command ran or resolves a package repository. Dynamic
-inputs, externally supplied defaults and unsupported installers remain coverage
-notes instead of fabricated package names or versions.
+It does not claim that a command ran and resolves no package repository. Dynamic
+inputs, externally supplied defaults and unsupported installers stay coverage
+notes, not fabricated package names or versions.
 """
 
 from __future__ import annotations
@@ -238,8 +238,8 @@ def _bindings(text: str, *, shell: bool = False) -> dict[str, list[str]]:
         if value not in result.setdefault(key, []):
             result[key].append(value)
     # A missing-package array can be populated conditionally from a literal
-    # foreach list. Keep those alternatives as declarations, never execute the
-    # condition or infer that any package was actually installed.
+    # foreach list. Keep those alternatives as declarations. Do not execute
+    # the condition or infer that a package was installed.
     loops = re.compile(r"\bforeach\s*\(\s*\$([A-Za-z_][\w]*)\s+in\s+@\(([^)]*)\)\s*\)", re.I)
     for match in _active_matches(loops, text):
         array = _ARGUMENT_ARRAY.fullmatch("@(" + match[2] + ")")
@@ -372,7 +372,7 @@ class _Collector:
                 version = re.search(r'\d+(?:\.\d+)+', floor[1])
                 if version:
                     self.add(path, number, tool, "generic",
-                             "Host requirement floor; platform applicability and probe are declared in this manifest; not an installed version",
+                             "Host requirement floor and not an installed version. This manifest declares the platforms and the probe.",
                              bucket="hosts", constraint=">=" + version[0])
                 else:
                     self.note(path, number, f"Host requirement {tool}: unparsed minimum version {floor[1]}")
@@ -401,7 +401,7 @@ class _Collector:
                 continue
             version = requested if exact and re.fullmatch(r'\d+\.\d+\.\d+', requested) else None
             self.add(path, number, name, ecosystem,
-                     f"Central guest provisioning declaration {entry[1]}; " + ("exact installer pin" if version else "floating release line"),
+                     f"Central guest provisioning declaration {entry[1]}: " + ("exact installer pin" if version else "floating release line"),
                      version, "platform", bucket="guests", constraint=None if version else requested)
 
     def add(self, path: str, line: int, name: str, ecosystem: str, detail: str,
@@ -416,7 +416,7 @@ class _Collector:
             record = {"name": name, "kind": kind, "ecosystem": ecosystem, "group": group,
                       "scope": scope, "evidence": [], "hashes": [], "dependencies": [],
                       "completeness": "source-declared",
-                      "notes": ["Conditional source declaration; installed state and transitive dependencies are not resolved."]}
+                      "notes": ["Conditional source declaration. Installed state and transitive dependencies are not resolved."]}
             if version:
                 record["version"] = version
             elif constraint:
@@ -451,7 +451,7 @@ class _Collector:
                         if item in {"--version", "--tag"} and _literal(tokens[index + 1]):
                             version = tokens[index + 1]
                         if item in {"-r", "--requirement", "--constraint"}:
-                            self.note(path, line, f"{manager} {action}: dependencies from {tokens[index + 1]}; consult the dependency manifest inventory")
+                            self.note(path, line, f"{manager} {action}: dependencies from {tokens[index + 1]}. See the dependency manifest inventory")
                         index += 1
                 index += 1
                 continue
@@ -470,9 +470,9 @@ class _Collector:
             if not re.fullmatch(r"[@\w][\w.@/+:-]*(?:[<>=!~].*)?", candidate):
                 self.note(path, line, f"{manager} {action}: unparsed package token {candidate}")
                 continue
-            detail = f"action={manager} {action}; requested={candidate}; conditional provisioning input"
+            detail = f"action={manager} {action}; requested={candidate} (conditional provisioning input)"
             if not (package_version or version):
-                detail += "; installed version and transitive dependencies unresolved"
+                detail += ". The installed version and the transitive dependencies are unresolved"
             declared_version = package_version or version
             constraint = None
             if declared_version and re.search(r"[$*<>=~^]|^(?:latest|stable|main|master)$", declared_version):
@@ -483,7 +483,7 @@ class _Collector:
                 constraint = candidate[len(name):]
             self.add(path, line, name, ecosystem, detail, declared_version, constraint=constraint)
         if not candidates:
-            self.note(path, line, f"{manager} {action}: no literal package names; dynamic arguments or a project manifest")
+            self.note(path, line, f"{manager} {action}: no literal package names, but dynamic arguments or a project manifest")
 
     def scan(self, path: str, raw: str, common: dict[str, list[str]]):
         text = _without_comments(_mask_help_strings(raw))
@@ -508,7 +508,7 @@ class _Collector:
             quoted_executable = re.match(r"^['\"](?:\$[^'\"\s]+|[/~][^'\"]+)['\"]\s+", command)
             if _DIAGNOSTIC.match(command) or (re.match(r"^[\"']", command) and not quoted_executable):
                 continue
-            # Function declarations are not invocations. Their bodies are still
+            # Function declarations are not invocations. Their bodies are also
             # scanned, and unresolved parameterized installs get coverage notes.
             if re.match(r"^(?:function\s+)?[\w-]+\s*\(\s*\)\s*\{", command, re.I):
                 continue
@@ -532,7 +532,7 @@ class _Collector:
                         for expanded in _expand(item, values):
                             exact = expanded if re.fullmatch(r"v?\d+\.\d+\.\d+", expanded) else None
                             self.add(path, line, "node" if manager == "nvm" else "rust", manager,
-                                     f"action={manager} {action}; requested={expanded}; release channel may be floating", exact, "platform", constraint=expanded if not exact else None)
+                                     f"action={manager} {action}; requested={expanded} (the release channel can be floating)", exact, "platform", constraint=expanded if not exact else None)
                             if not _literal(expanded):
                                 self.note(path, line, f"{manager}: unresolved release {expanded}")
                     continue
@@ -555,11 +555,11 @@ class _Collector:
                 self.packages(path, line, args, manager, match[1], values)
             for helper, name in (("Install-PowershellYamlIfMissing", "powershell-yaml"), ("Install-PSScriptAnalyzerIfMissing", "PSScriptAnalyzer")):
                 if re.search(r"(?<![\w-])" + helper + r"\b", command, re.I) and not command.lower().startswith("function "):
-                    self.add(path, line, name, "psgallery", f"action={helper}; version unresolved")
+                    self.add(path, line, name, "psgallery", f"action={helper} (version unresolved)")
             if "apt-get install" in text and path.lower().endswith((".ps1", ".psm1")) and "@{" in command:
                 for match in re.finditer(r"\bPackage\s*=\s*['\"]([^'\"]+)['\"]", command, re.I):
                     if _literal(match[1]):
-                        self.add(path, line, match[1], "apt", "action=conditional missing-package installation table; version unresolved")
+                        self.add(path, line, match[1], "apt", "action=conditional missing-package installation table (version unresolved)")
             for winget in _active_matches(re.compile(r"\bwinget\s+install\b", re.I), command):
                 args = _tokens(command[winget.end():])
                 name = self._option(args, {"--id", "--name"})
@@ -592,24 +592,24 @@ class _Collector:
                     self.note(path, line, f"container {match[1]}: no literal image argument")
             optional = re.search(r"Enable-WindowsOptionalFeature\b.*?-FeatureName\s+['\"]?([\w.-]+)", command, re.I)
             if optional:
-                self.add(path, line, optional[1], "windows-feature", "action=Enable-WindowsOptionalFeature; OS-provided version unresolved", kind="framework")
+                self.add(path, line, optional[1], "windows-feature", "action=Enable-WindowsOptionalFeature (OS-provided version unresolved)", kind="framework")
             if re.search(r"\b(?:dpkg\s+-i|rpm\s+-[iU]|msiexec|Add-AppxPackage|rustup-init|dotnet-install|helm_install|Save-UbuntuServerImage)\b", command, re.I):
-                self.note(path, line, f"installer/action requires source or artifact resolution: {command[:240]}")
+                self.note(path, line, f"source or artifact resolution is necessary for the installer/action: {command[:240]}")
             if re.search(r"\bdotnet-install\.(?:sh|ps1)\b", command, re.I) and not _DOWNLOAD.search(command):
                 args = _tokens(command)
                 release = self._option(args, {"--version", "-version"})
                 channel = self._option(args, {"--channel", "-channel"})
                 exact = release if release and _literal(release) and re.fullmatch(r"\d+\.\d+\.\d+", release) else None
-                self.add(path, line, "dotnet-sdk", "dotnet", "action=dotnet-install; selected release/channel is not resolved at generation", exact, "framework", constraint=release or channel)
+                self.add(path, line, "dotnet-sdk", "dotnet", "action=dotnet-install (the selected release/channel is not resolved at generation)", exact, "framework", constraint=release or channel)
             if re.search(r"\brustup-init\b", command) and "--default-toolchain" in command and not _DOWNLOAD.search(command):
                 requested = self._option(_tokens(command), {"--default-toolchain"})
                 if requested:
                     for expanded in _expand(requested, values):
                         exact = expanded if _literal(expanded) and re.fullmatch(r"\d+\.\d+\.\d+", expanded) else None
-                        self.add(path, line, "rust", "rustup", "action=rustup-init --default-toolchain; compiler/toolchain declaration", exact, "platform", constraint=expanded if not exact else None)
+                        self.add(path, line, "rust", "rustup", "action=rustup-init --default-toolchain (compiler/toolchain declaration)", exact, "platform", constraint=expanded if not exact else None)
             if "Save-UbuntuServerImage" in command and not command.lower().startswith("function "):
                 codename = self._option(_tokens(command), {"-releasecodename"})
-                self.add(path, line, "ubuntu-server-image", "download", "action=Save-UbuntuServerImage; selected daily/release image not retrieved", kind="platform", bucket="guests", constraint=codename)
+                self.add(path, line, "ubuntu-server-image", "download", "action=Save-UbuntuServerImage (selected daily/release image not retrieved)", kind="platform", bucket="guests", constraint=codename)
 
     @staticmethod
     def _option(tokens: list[str], flags: set[str]) -> str | None:
@@ -636,7 +636,7 @@ class _Collector:
                     for item in inline.strip("[]").split(","):
                         name = item.strip(" '\"")
                         if _literal(name):
-                            self.add(path, number, name, "apt", "action=cloud-init packages; version unresolved", bucket="guests")
+                            self.add(path, number, name, "apt", "action=cloud-init packages (version unresolved)", bucket="guests")
                 continue
             if active_indent is not None:
                 if indent <= active_indent:
@@ -651,11 +651,11 @@ class _Collector:
                                 self.add(path, number, pair[0], "apt", "action=cloud-init package/version tuple", pair[1] if len(pair) > 1 and _literal(pair[1]) else None, bucket="guests")
                         elif _literal(value) and re.fullmatch(r"[\w.+:=@-]+", value):
                             name, version = _package(value, "apt")
-                            self.add(path, number, name, "apt", "action=cloud-init packages; OS package dependency resolution deferred", version, bucket="guests")
+                            self.add(path, number, name, "apt", "action=cloud-init packages (OS package dependency resolution deferred)", version, bucket="guests")
                         else:
                             self.note(path, number, f"unparsed cloud-init package declaration {value}")
             if re.match(r"\s*install-server:\s*true\b", raw, re.I):
-                self.add(path, number, "openssh-server", "apt", "action=autoinstall ssh.install-server; version unresolved", bucket="guests")
+                self.add(path, number, "openssh-server", "apt", "action=autoinstall ssh.install-server (version unresolved)", bucket="guests")
 
     def image(self, path: str, line: int, reference: str, action: str, scope: str = "runtime"):
         if not _literal(reference):
@@ -673,7 +673,7 @@ class _Collector:
         elif ":" in reference.rsplit("/", 1)[-1]:
             name, tag = reference.rsplit(":", 1)
             constraint = tag
-        self.add(path, line, name, "oci", f"action={action}; reference={reference}; tags may move; transitive image contents unresolved", None, "container", scope, bucket="guests", hashes=hashes, constraint=constraint)
+        self.add(path, line, name, "oci", f"action={action}; reference={reference} (the tags can move, and the transitive image contents are unresolved)", None, "container", scope, bucket="guests", hashes=hashes, constraint=constraint)
 
     def downloads(self, path: str, line: int, command: str, values: dict[str, list[str]]):
         if re.search(r"(?:-o|-O|--output)\s+/dev/null\b", command):
@@ -734,17 +734,18 @@ class _Collector:
                     name, kind = "amazon-linux-image", "platform"
                 elif filename.endswith((".iso", ".img", ".qcow2", ".vhd", ".vhdx")):
                     kind = "platform"
-                # Match the Homebrew installer's explicitly paired commit/hash.
-                # Do not attach an unrelated checksum found elsewhere in a file.
+                # Match the explicit commit/hash pair of the Homebrew installer.
+                # Do not attach an unrelated checksum from a different part of a
+                # file.
                 if name == "Homebrew/install":
                     digests = values.get("homebrew_install_sha256", [])
                     hashes = [{"alg": "SHA-256", "content": digest.lower()} for digest in digests if re.fullmatch(r"[a-fA-F0-9]{64}", digest)]
                     commits = values.get("homebrew_install_commit", [])
                     if commits and commits[0] in clean:
                         version = commits[0]
-                detail = f"action=downloaded provisioning artifact; source={url}; installed payload dependencies unresolved"
+                detail = f"action=downloaded provisioning artifact; source={url} (installed payload dependencies unresolved)"
                 if not version:
-                    detail += "; artifact version unresolved or floating"
+                    detail += ". The artifact version is unresolved or floating"
                 bucket, _ = _target(path)
                 if kind == "platform":
                     bucket = "guests"
@@ -782,7 +783,7 @@ def collect_provisioning(files: dict[str, bytes], repo_name: str) -> dict:
     for path, data in sorted(selected.items()):
         text = data.decode("utf-8", errors="replace")
         if "\ufffd" in text:
-            collector.note(path, 1, "source is not valid UTF-8; some installer declarations may be unavailable", "unparsed")
+            collector.note(path, 1, "source is not valid UTF-8, thus some installer declarations can be unavailable", "unparsed")
         if path == "framework/automation/Yuruna.Requirement.yml":
             collector.requirements(path, text)
         if path == "framework/automation/yuruna-versions.sh":

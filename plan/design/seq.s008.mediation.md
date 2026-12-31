@@ -2,7 +2,7 @@
 
 # s008.mediation sequence — The dispute
 
-> One sentence: a delivery dispute resolves on metadata plus one minimal, time-boxed, consented disclosure, the refund lands as compensating entries referencing the case -- and the buyer stays anonymous throughout.
+> A delivery dispute resolves on metadata plus one minimal, time-boxed, consented disclosure. The refund lands as compensating entries referencing the case -- and the buyer stays anonymous throughout.
 
 See [../design.md](../design.md#9-diagrams) - [s008.mediation](../scenarios.md#s008mediation-zero-knowledge-dispute-mediation-and-settlement-adjustment). The buyer's report is designed, not built (dashed) -- the scenario opens the case as Sam. Elena and seller-svc are left out: the POC refunds through platform-svc with no seller acceptance step (see [07-platform.md](07-platform.md)).
 

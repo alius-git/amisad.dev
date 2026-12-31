@@ -2,10 +2,10 @@
   "schema": "yuruna.sbom-inventory/v1",
   "generator": "tools/Sync-Sbom.py",
   "name": "amisad.dev",
-  "source_inputs_sha256": "306c4cd8fd8edcd24029dbc500bd0b59faf97d646a3b72d422b42582267aaf8e",
+  "source_inputs_sha256": "fdb931f89aa741d8f0c37d6f7546df25ea66d6995b4a23edc29b8bd991593170",
   "source_files": {
-    ".gitattributes": "343f5b71ac1659a3bf05ecd9d43443b4cecf28d2fa4de05bf4e985fcce2bee92",
-    ".gitignore": "06fed03f8ea5580fe49ec391fa6ef43935090193a347207acd856816b2d2c1e1",
+    ".gitattributes": "8313fda7d87c2eea59b89e7db4fea2dcd06cb3ba7925eb90524248bcc64f6bef",
+    ".gitignore": "b9ffe35f7cbd6a4fb234502c05b6a2c286d62af4c513117ed450281fa36ccac3",
     "AGENTS.md": "c200e7fd8e2c5738a2cbe63202759a3ee14f6d6872788b86c0ca72453adc2b61",
     "CLAUDE.md": "550d6a0fafe427f8622c8aaffe12aa7b9243c3a8d33ae0a7a1f53d53408118fc",
     "LICENSE.md": "2ced2f0853c5827f0de74a0a887195b399d7b5b8a55bc819b0619e8e0fc06a23",
@@ -14,55 +14,55 @@
     "VERSION": "20e7b95fb5ff4f7079afcedeb2c9a2240c379fe0b3cfb789e3e497349b7fe1b9",
     "docs/CHANGELOG.md": "4737992a7a03138bedc995d67bb04d6d3fe57b11334222bbd2fb26590a37f36e",
     "docs/pt-BR/index.md": "ed27e0285d3632c219c701e1db1c7e0c0658c72ea10f60086fcdf8535907f092",
-    "docs/pt-BR/poc/test.md": "4197c8002eb0bf9bb36103431459d5b9f29d302d19c1721e4e9ef6c16d61d9ad",
-    "docs/pt-BR/poc/usernames.md": "0be997f27e4888ee086a255a06ffcda1ef3a2c2485deefde2066e76e4cd5a4fd",
-    "globalization/manifests/doc-translations.json": "12b1c82605a9638bde27ebb32027c2e22ff214590f79785633ab7e210ba55258",
-    "plan/applications.md": "f9fe1af80ffbaeeee6d49784f41ec1ddca30647cad1bca1534948c79e80a5943",
-    "plan/design.md": "d418f69f7ba35ee6e47d68e78a4b8d59af73f9c9d6dd9dd021f09b7724d6e939",
-    "plan/design/01-overview.md": "372a46b0c795e5b64090ceb1711b0a25406e2fcf863d438a77b757c269ee34dc",
-    "plan/design/02-buyer.md": "0d5f16fee2ebe9898bac93db8f101fb8ff75ac6d5889eee733fbbaa1816c445d",
-    "plan/design/03-seller.md": "b8759d2856b74a5c3c6ac883c41d6aa3958afa3c2e8d13ca4f15d8c42d92a684",
-    "plan/design/04-resource.md": "965b43bb3b35d3d4e3147420a45e7ae1acd54e98bdd565adcdec80436b604705",
-    "plan/design/05-ads.md": "1e85d1f357b773b6a0b20c7d2b8e530accfb118bba26a0550508034549c7b5a7",
-    "plan/design/06-insights.md": "b2e5783dc6d441d9ec5748635e41fd648a8a63183085ab2943ea843777a4c928",
-    "plan/design/07-platform.md": "44c37d90fded8da03d289fd0e05ae5c50ce1214aefaf733d935c435a6ecf7f28",
-    "plan/design/08-audit.md": "479666e4e90b1945202fff63523897da03d448a621aae5a7158b84bf6ffa1b4e",
-    "plan/design/09-connect.md": "150f3578d6824ee1c1f5241b3638c6675876bedb30eeed956fdf836c3e299191",
+    "docs/pt-BR/poc/test.md": "ca8fabec0299cf19a66a721b076d3a2b91e3021658f8967ad62982f2c8178529",
+    "docs/pt-BR/poc/usernames.md": "980069b1837b5a52361bc7a5a2ff9e0c9ee65bc5867c554d5e7975dbc0a9902b",
+    "globalization/manifests/doc-translations.json": "bfe5eec90f2d3ecba9333d5ebc68a6eb911509336f4ffbb0644521e147cae9d6",
+    "plan/applications.md": "2dbb63db9e395ff7b94ec4d63ec63ad322540296c671362326288a710c02f808",
+    "plan/design.md": "613d1f3850da2d3d1b20b9a021e1bb342caf31ddc671dfcbad5a5dd5d428e2c7",
+    "plan/design/01-overview.md": "50a3a0b9e017dd809ae1a81b60bab19c56f4b19169854af76739030190f1a990",
+    "plan/design/02-buyer.md": "8d288211feddc4b8827bc4a6514f1a9b9d0575950438e66427adf77474abd36e",
+    "plan/design/03-seller.md": "49160496ab64c091b1a068dbae863307fc43ca892dc0e50ab9c3bca222e10c7e",
+    "plan/design/04-resource.md": "d2666f68253196a329e79dc7986a69546f0b0ad05ae45b51b5a5a1fb18cb0761",
+    "plan/design/05-ads.md": "c31960853ab5b7beef739b8872b87302638bcf19c2c7ee34bde3af923e36087b",
+    "plan/design/06-insights.md": "d2453acfeb28f41f95cce759b0698a1d0754b92fb62bd7975af206ff9541b323",
+    "plan/design/07-platform.md": "318c049e88476041e75cf5a1a1d0b3c2bfdef619cd67dd91a9db17f44f7f2aa9",
+    "plan/design/08-audit.md": "ca8654707502c939a4e7261d931107926d076181db071f1a17195df189201a76",
+    "plan/design/09-connect.md": "e0a25bd493cbfe17c1db3c52f2cc1a813ed2349b51f2a553ec56301108796054",
     "plan/design/README.md": "675c604863277ff57b9f80a22ca463eb5b8b91093699647ab3d2a78f07031bea",
-    "plan/design/read.more.md": "a5082693912047ecb4c39a5371db27a2e961e10d4cdceed3f6c13ecdc96dcc85",
+    "plan/design/read.more.md": "47040b2c7366636696d5a64369b836013caf24be66618d0a8cd55b89ca8bd2e2",
     "plan/design/seq.s001.fulfillment.md": "9452b9fced2530220ed521fe749ff8d7f21f0e6a66fcbf1e4885c82c378c9394",
-    "plan/design/seq.s002.fitting.md": "4c31919400a65757ffc5d4648673e9541d2c4a7138d042e4180536625c18d64a",
-    "plan/design/seq.s003.silence.md": "b50daa778ace3abebfa4acb5b67b765b8ce8a0188ea8f7b9dc02dd845a60e5bc",
-    "plan/design/seq.s004.failover.md": "a4afd514fa6980483447a4575bbb17b83c9c06dc9db387a5ec3a1d020a867ad6",
-    "plan/design/seq.s005.attribution.md": "32eef0b1d54e7be4c616309b49dd64858886c81915a0278c71986a39a464952f",
-    "plan/design/seq.s006.mandate.md": "dc047ca7765fec3c39249ffe5a59497e533675d21879986e3999bbd49790ce04",
-    "plan/design/seq.s007.inventory.md": "6b89ea5de973e41b5bfe8c21bd8c3057f28ebbe03347eabe4e26f5cf85ab92e5",
-    "plan/design/seq.s008.mediation.md": "70b24b4474fc39b6f468f60d5d824fadac078c837398d2eb8fec287b81bf9111",
-    "plan/design/seq.s009.suppression.md": "d5b18f9aa81fc3c788a9b477a2e38c35a28a2a75f053b3bf88f0c01f5579ff39",
-    "plan/design/seq.s010.certification.md": "27a8bbe11fb8fb3113208c414a06ad952869afcbf60c1d180219040ff9219534",
-    "plan/personas.md": "27230eeb3d2a93557216e154f5e2088907de2e3237c665133d2d51fb9b7a8b15",
+    "plan/design/seq.s002.fitting.md": "5935ff52f08026a10f827468abbb8af758a035878de38ed9445109b435820e64",
+    "plan/design/seq.s003.silence.md": "01cb9a40dd57a85749128443b9460ac7808846adcfdb227a3419946b4cae3d31",
+    "plan/design/seq.s004.failover.md": "ba2b0e017e764b40cc19c418f0d5e046e3394b6105f397648df4eb6d0cb0dc6c",
+    "plan/design/seq.s005.attribution.md": "38649f7c4f1af6fe4cb2b97b138306a6105434d72cc77734e2c9afa41633c809",
+    "plan/design/seq.s006.mandate.md": "eee3a173a5588c8611a058e09a4cd45a2c29b7025a135fb3a4c342962f1573df",
+    "plan/design/seq.s007.inventory.md": "0f791814258acf975bd297f682dfad4bda425e645f0613c4fed62a23668c92bc",
+    "plan/design/seq.s008.mediation.md": "2a95111d88f1609d0aa2afe56db254770d706a43a226910875c4fae897a963eb",
+    "plan/design/seq.s009.suppression.md": "50c3c4a78e12bd85d6406706b62d3ade9a2cdba9ad28ae9342323c9e6c2490c7",
+    "plan/design/seq.s010.certification.md": "ea21b86bbed32bf9755419248480451d965bca66955191cc872c38698e408bf6",
+    "plan/personas.md": "a3be00cbebba0e83f89436f7e4294fc6fc1e56efbcea2bf6876fb6d5cd42e99f",
     "plan/prompts.txt": "5eaf4944c67eb10a426e5b160ed35111fdac1d7c14dd2ab26a34c423ef491393",
-    "plan/scenarios.md": "2f7f5989bbac0e1b669245ddf7d41e56fb4517e6e36bca01835e5ec325f64a4e",
-    "poc/.bazelrc": "cdf41772f403272271a926b340e80dafb54413dcaeed7620f11ca74acf0aa822",
+    "plan/scenarios.md": "fd67614572ae50e7325a1c7a991df273b2e811d8097496fd669074eb945c4903",
+    "poc/.bazelrc": "edc5ded78da649a6eeee3eaf78028e75ea70878861007b08161759ff9be3015c",
     "poc/.bazelversion": "4d9dfd02f463b487bd0bff68cf9292b3626b31c81febb54e8911e493f64793d0",
-    "poc/.dockerignore": "6c3aa38c25893c8008c339a577cd8dff854769fffb1e183ccc044e8d05bdfe05",
-    "poc/.gitignore": "96be5462d0193b7f7550fd82821252288b03c40e37fc7efb9f4ee4024a973b9f",
-    "poc/BUILD.bazel": "3a1c1c1b75314fa26017983ec358b8eba8952ed618b70391c759d7a2e4a066cc",
+    "poc/.dockerignore": "acace16bf339cff96d8c7cea6da042766ed8552f1fe0b158b3767d03d1337ecc",
+    "poc/.gitignore": "3140bf021638518b2fd634a33c0a5c26bffeafef8743603b1a073987908d4065",
+    "poc/BUILD.bazel": "518bb7fe95c85543f473d9dab8bdb14e6793397799470e811d4dbcaabc58fb2a",
     "poc/Cargo.lock": "d3ec902def739fed7c0eb3767723d71bb0616bb985d22901f8734cab92e54103",
     "poc/Cargo.toml": "ba65f4eda640fd76201b80937e1abd4ca40728c27ffccf62bc82e92b88781afb",
-    "poc/MODULE.bazel": "6e88496b1a5e87419a1d17136f17779281d2487bc0f4574f4edfa62d709d8964",
-    "poc/README.md": "7ba28dc547822959ad3e09f51f911a417c0abce30dfae113a2dd2b7f1ee79e60",
+    "poc/MODULE.bazel": "32f0e455bae4c8ad7af3f21bbf564b4ac51dbeedbb13242ab2b7a6a2dc9e3ecb",
+    "poc/README.md": "a8b8ba1f9afbf6857d47f8528b74773cbf712c3ef55e86506c80fe8cad02b303",
     "poc/STATUS.s001.fulfillment.md": "f2ed625d88ad080e5907b4c7cc03f60f04e707d2b8cec0c2c6b19614f33f6552",
-    "poc/build/Invoke-AmisAdBuild.ps1": "8a97e90f49dcb3e2272c319d1cfbed7f01386e45359bedb85ebe8717529f4791",
-    "poc/build/Invoke-AmisAdScenarioSuite.ps1": "6d598cf733f60129369be4ae5b143df75071ccaaf422ca4c20e3b6874307a644",
-    "poc/build/New-AmisAdContainerImage.ps1": "7ba6304f8b82a0236f87176518c900263570fb3cd27ab0ecae381e1ad29e9ce1",
-    "poc/build/Publish-ProjectArchive.ps1": "158fbd1eef1a97f31704273f5be04d6ec884d0e86e949e7f2148f858604c6bb2",
-    "poc/build/Test-AmisAdToolchain.ps1": "6cba7a06ba7ddc447cf60b681a028f2d3b723f25faca0efc54f40632e4efe3e6",
+    "poc/build/Invoke-AmisAdBuild.ps1": "ebf653b935fb3b94887bc62004f5a001f61f09e6dda7d5834cf363aa58c22ca4",
+    "poc/build/Invoke-AmisAdScenarioSuite.ps1": "89087b25aa62afc015931b431624be873fb7dfdfd1d47158c72b7f9607c34568",
+    "poc/build/New-AmisAdContainerImage.ps1": "34a84c438eccdc92806c51f38264b9e9242b911d3a06af219991fb2cbbd3fa00",
+    "poc/build/Publish-ProjectArchive.ps1": "1db0c82d8ef3a2926623eda816181e26e5f797f0dfd5579876b7937753633509",
+    "poc/build/Test-AmisAdToolchain.ps1": "0886c1ebc1e9f63113a92f21488a567d8b29f02d29b76f6d7cc4e23712d62fe8",
     "poc/components/apps/buyer-client/BUILD.bazel": "d5044d4086178dfdacb316366d4fd05be38ca9ad10350efacca9e5fc059bdc57",
     "poc/components/apps/buyer-client/Cargo.toml": "998a6be46e0556b2bf8d11207b3e79634e3ae6ad84bda3d6b9c4be4f15da0b76",
-    "poc/components/apps/buyer-client/src/main.rs": "51a2f0f213e340c99ddaa254cd4a654b33c3accd982f258fdd79d3868e1cc1e6",
-    "poc/components/apps/buyer-flutter/BUILD.bazel": "34a1d43372e987fe8f5abe19e344cb3763ecc44a836fd110a30889c849e77e5a",
-    "poc/components/apps/buyer-flutter/README.md": "dbdebe228cf5a2a88367cd5c5be70d9592fee06b11e420ff997432b42468ad01",
+    "poc/components/apps/buyer-client/src/main.rs": "8989eb31c16207a94ff574baca9a42335440ab8d94fc98fae3a94a98a46d9a91",
+    "poc/components/apps/buyer-flutter/BUILD.bazel": "450daaaf87bdbe551133ce8984e2e4789b5e2dbf821483766bc0a6474d18ca63",
+    "poc/components/apps/buyer-flutter/README.md": "f0eebf358659ff60f06c325ae529d4734cf77d2a4cf629b7004902e42e6829e5",
     "poc/components/apps/buyer-flutter/analysis_options.yaml": "7de9c7a5aa0a773de5fe8ad99d056400cc4dcf41952d47a60f5d96783ad4d290",
     "poc/components/apps/buyer-flutter/assets/icon-64.png": "56dc53a5ce9210e8fba09db3f06f11bc5d16a82adfc40582305fc5b2e3194235",
     "poc/components/apps/buyer-flutter/build.sh": "54422487136e838f3b832cd2b6ecf15a188128246786d68a59febc76f3fa75fd",
@@ -71,15 +71,15 @@
     "poc/components/apps/buyer-flutter/test/http_deadline_test.dart": "2355abc26d4d15b2545ad5aaef9108f3212b5d1014b70928525ef667d46cbc71",
     "poc/components/apps/buyer-flutter/test/request_lifecycle_test.dart": "43dc23c35d964bc2966d055ee59992cbe8bd9aadd5283aac31e49a6a24ed508e",
     "poc/components/apps/buyer-flutter/test/widget_test.dart": "87b6ba50175ce5cbe68ae9db1c4f9e65dffe09415e870fff458de3c711b81136",
-    "poc/components/apps/web-spa/BUILD.bazel": "8e413a4789ff5172bbd8842c6bf29eb17dc57439ba3e3e7d837812cb568fa449",
-    "poc/components/apps/web-spa/build.sh": "497f6926db52ab391e28a672fa7d81207430565a67c085050b2973d64ac0ca32",
+    "poc/components/apps/web-spa/BUILD.bazel": "c30043e9001635389ef187d3049459003c8ea724747ddda9b9cf975ad90b6aee",
+    "poc/components/apps/web-spa/build.sh": "890bf1780254dcdc0ce7dac1b7bc8844c8d41b95555d12e0679d7c79ce430fdf",
     "poc/components/apps/web-spa/index.html": "0da0187948b808e47417ecd469c1b4be2df00dcd627d08080c0b4c227cbfb8c7",
     "poc/components/apps/web-spa/package-lock.json": "da89853a8ed4e70facde55252505d229e6d310beab66f07c64bc667e7b7495a2",
     "poc/components/apps/web-spa/package.json": "5e271a85d18e1c31c2aec59e7d6a020eb1d49f0ee488f63fc296880ece0a6b81",
     "poc/components/apps/web-spa/public/icon-64.png": "56dc53a5ce9210e8fba09db3f06f11bc5d16a82adfc40582305fc5b2e3194235",
     "poc/components/apps/web-spa/public/icon.svg": "6b53376e4edc35047511cf9a9b4d4c5d17952a9b26a61ea5b3837bb727405200",
     "poc/components/apps/web-spa/src/App.tsx": "e792df4b0cc949cd0b0450b72d428a61f2f7f73ea725e33b3a638612921279a1",
-    "poc/components/apps/web-spa/src/brand.css": "893a2fb08a7923fe162a19add1df4e2ef2e85d61c8634445082d304f4eb2591a",
+    "poc/components/apps/web-spa/src/brand.css": "fc6ed3eed36f17537f449402ead7fa0c9e8d904669f6dadddf9bd3961f91da46",
     "poc/components/apps/web-spa/src/main.tsx": "e832bb2104d484a258cbe0170518afe822e355736f0ea7bb8818540d0772b3d9",
     "poc/components/apps/web-spa/src/messages.provenance.json": "6dbccb4bf3af50f9cceb2dc12266c8fb3a8697f0cdda35136a21f48fab3cc2ed",
     "poc/components/apps/web-spa/src/messages.ts": "7d33731dbc7f89a8466e56b69afb75aaa411286036f133baa33e91a4e5469aec",
@@ -89,159 +89,159 @@
     "poc/components/art/README.md": "d03c0289cc5ff8b45264aeea75fc54d04439d62403b21951d387e235e293fd1a",
     "poc/components/art/icon-64.png": "56dc53a5ce9210e8fba09db3f06f11bc5d16a82adfc40582305fc5b2e3194235",
     "poc/components/art/icon.svg": "6b53376e4edc35047511cf9a9b4d4c5d17952a9b26a61ea5b3837bb727405200",
-    "poc/components/art/palette.css": "596a8078395018a93095bf3e7a57eb0173e9c33d887b9c055eecde4da1c085b5",
+    "poc/components/art/palette.css": "03cb741f38fb2089c317b89724974cd9ecf18f39ff772a5897737fe2ae729df4",
     "poc/components/art/palette.json": "bf0c47959c7a90e3d48eeca71ad9bd815206c209bda5bad5443274cc109fabbd",
     "poc/components/edge/slice-runtime/BUILD.bazel": "780580fbf8800ac688c6a442c94e0350df6f10e76019b210e70b9a8327238984",
     "poc/components/edge/slice-runtime/Cargo.toml": "2c4bef7c71c8c482512dc28ee773ecc0b86c06cff2fbfa7d51c51b5d1479c2af",
     "poc/components/edge/slice-runtime/Dockerfile": "39d59494ad9e6c3bfea04dd88b3be7b5a44492beb536331643463da33cb550be",
-    "poc/components/edge/slice-runtime/src/main.rs": "568d9ceaea6ed3145de1975332ada840bfc9224cb29b9d3917d871e08924cd30",
+    "poc/components/edge/slice-runtime/src/main.rs": "87bc2386b7958bf98c98bd121eca647743a198bab13dc7985b6ab58b3e8e0881",
     "poc/components/lib/amisad-common/BUILD.bazel": "429c98ba645e8ab3196e3f01f24ac3a2fd237c174de30a15ac55a1a7787ac6d0",
     "poc/components/lib/amisad-common/Cargo.toml": "0d113444f7dff08035450fedeca9fa99566bd49a7011eac7c34b08b37cc2df87",
-    "poc/components/lib/amisad-common/locales/en-US.json": "feb3860c6518fc3cdedfba1bc3439b98bec843f0f7958a47c68f7b9362643496",
-    "poc/components/lib/amisad-common/locales/he-IL.json": "bd325c026128a2051d7a324a87b646868acbd835ec187f0b73177e4929831a9c",
-    "poc/components/lib/amisad-common/locales/pt-BR.json": "798e2c2ff3c2dfe398e18f489274c74d7aee94a5d1a2abe6fdb267dd5885aab5",
-    "poc/components/lib/amisad-common/locales/zh-CN.json": "31205692888482e9b3239d76644921c689e954c019d170098c722d7735748914",
-    "poc/components/lib/amisad-common/src/database.rs": "77a73d33775e0688c7cb4cd0ea69e2976f2c5bbea69b6466296011ef39a66c3c",
-    "poc/components/lib/amisad-common/src/i18n.rs": "fde2e9cc7c009091ec3033f61e3882650ea7a381a7eef150374257fb3c3a5311",
-    "poc/components/lib/amisad-common/src/lib.rs": "1ceac36947ab9133d1c4c4a84173480f6dd7ee419ccb3238852523beed30f124",
-    "poc/components/lib/amisad-common/src/shutdown.rs": "9e6f244915835829c4e8c712fb6f37c1f8c3f54f9a0e75fbaebdec3deabb9a82",
+    "poc/components/lib/amisad-common/locales/en-US.json": "f2a5494c7f076066bfbe1b04e89fdfb4c1a7c83a306188e925ec2ff5592cd882",
+    "poc/components/lib/amisad-common/locales/he-IL.json": "3f29d8682e9c5bc9ab310ec8db1d173cd3da0df2c23a6c5a7a15d64f7987cce2",
+    "poc/components/lib/amisad-common/locales/pt-BR.json": "34d772954b753f5bcb6f2923ad88129356e3ee00f5e7c3bddfef8313aba5acf1",
+    "poc/components/lib/amisad-common/locales/zh-CN.json": "1d8993fd9d0be0a5754ad7dc4a4f435b85ce7f7862639908b0b0b85630c69f4a",
+    "poc/components/lib/amisad-common/src/database.rs": "46f5a0fd4047a784036c5d9e2b4f28499ba039bbbdaa7fea4e52ffa075b79a9a",
+    "poc/components/lib/amisad-common/src/i18n.rs": "792f942fadda14218ecb89a56de9d7b70e787f35135c1bb2d35ab29f6a7c08ef",
+    "poc/components/lib/amisad-common/src/lib.rs": "726c7f253c8aed43cab8a6ebba65208daed8cadc867f4bb21872140059cb5e90",
+    "poc/components/lib/amisad-common/src/shutdown.rs": "24f9760090dc760fb8c1a5621b0e8960301bad2e9a8fae6dc4e79ac515918032",
     "poc/components/services/ads-svc/BUILD.bazel": "bbc57f779b1fd23bdf7c67913a469ec248dbc595b443ef8ec53f975c0bd9c5b6",
     "poc/components/services/ads-svc/Cargo.toml": "1af08a5b7f29027b5ab075640ce2594eb1e977045d42705e07a6de1b57cc6664",
     "poc/components/services/ads-svc/Dockerfile": "e9266065e6e8a378bcfbac5c6928f3d7c7f5804b612b7f678a9a3876cc7953d8",
-    "poc/components/services/ads-svc/src/main.rs": "9719292e319d3d959db1890b24ea60dc3dba613dd191a4a49fe7aef17aa95a4f",
+    "poc/components/services/ads-svc/src/main.rs": "b6a96447e9f5ca774ead2388fff2e653e97cc11a611fa6c68de86211e194bc54",
     "poc/components/services/audit-svc/BUILD.bazel": "db158833d553ea4f49a5716d05e6eedd1b676bf2bd74fa5952352b0fe25f4fe7",
     "poc/components/services/audit-svc/Cargo.toml": "461d68e8f0e009b420a2fdf220c587a49ceca560dfd348d7603dc64acb9b4244",
     "poc/components/services/audit-svc/Dockerfile": "43284a09815cc6daabe8d9a9a7f224a18d9b9a8a7651f8599edea4ac3481dd24",
-    "poc/components/services/audit-svc/src/main.rs": "3f17954d7e1b1fc8b3c6eb4eab4ab9eb3fd6716758f767bddfd83660d42172a0",
+    "poc/components/services/audit-svc/src/main.rs": "6991d1db10a42fa18b6e9ece10ffc9cf1e4e59a1d0426e4c9574bd710c283bef",
     "poc/components/services/connect-svc/BUILD.bazel": "66e5dfd6a71c55f52628c19541e4cce6c3c1587ec8fb4fd616b084bafa668bff",
     "poc/components/services/connect-svc/Cargo.toml": "d5470d4fca580b75322aa047787b8f801b65b0b45f4e76baf57dba6777a32229",
     "poc/components/services/connect-svc/Dockerfile": "74dfcac6be8e002c38c751e8583115243e1dff12762b4ee425d5cd4783f8f482",
-    "poc/components/services/connect-svc/src/main.rs": "79b67fb5d7a10bf5dd6def8982ceae7e290c3192e52246e25e70401476bfcbc1",
+    "poc/components/services/connect-svc/src/main.rs": "beb16805d5bf54d83eea1d1f28ee5c019d7305410d2e060372cfaebecc76abdc",
     "poc/components/services/fabric-coordinator/BUILD.bazel": "f984c878802412c64110ab5cc153da7689f13bd6fa9820160089d608f388c001",
     "poc/components/services/fabric-coordinator/Cargo.toml": "dcb533df12107d081a6ebcd192f5cf63b2d2ead338a8ec14acadf2e64d342284",
     "poc/components/services/fabric-coordinator/Dockerfile": "eb7be262b4f456f34e7f8a1fe9715b4025bf7ed4d1eaa3eaaaecee69e9ea4944",
-    "poc/components/services/fabric-coordinator/src/main.rs": "10935d89dbacfc664f6270cf43f2cccaf56f127b33fe5a94eaad9ed679aaf44a",
+    "poc/components/services/fabric-coordinator/src/main.rs": "b25fb34d05c7ccf00e442279f160c70b114d7d7f3898c03dfef5966e02604789",
     "poc/components/services/identity-mock/BUILD.bazel": "24f06f3293a2fababb3c0cb9fa87ddeaf96487df073233e262cb3d68e606f172",
     "poc/components/services/identity-mock/Cargo.toml": "b487c41cb12d3a393c51b17ae9157f298e6c1828eec9df6397cf3149212f6d2c",
     "poc/components/services/identity-mock/Dockerfile": "1bf9315e5c32485dbf642e3666faba79aa212cc93de4a281cc79297711136e19",
-    "poc/components/services/identity-mock/src/main.rs": "0b1759df39bba55802c484b8ecbe710c2358211c25705e360970a61ea27d159c",
+    "poc/components/services/identity-mock/src/main.rs": "c5a7b259ac871e8e37eb61a1eb69ae1b4ee144bd7e7903c367402a6653b2d5b2",
     "poc/components/services/insights-svc/BUILD.bazel": "4b39b6c89d25e07240bafa7ef8a04e850b17406ffa98c6afe527c1e5b163bd24",
     "poc/components/services/insights-svc/Cargo.toml": "49f2f295fab7ec2bb2291e8ffb5d623f888932188fc23b4c7e873f10f2d90865",
     "poc/components/services/insights-svc/Dockerfile": "5f1a0ab46a7e8a0da790026ccae71da81bd9ad9fbed8267348aa7b3c8a02c56c",
-    "poc/components/services/insights-svc/src/main.rs": "8b701139937a1854e8a9c0e9fe76d5b205c53b648f2553f948aa64c0eed104fd",
+    "poc/components/services/insights-svc/src/main.rs": "5a19717e3fc1837350687c5881b91ad724a2412adb876f030074707c667e5d8c",
     "poc/components/services/ledger-svc/BUILD.bazel": "f3078359c9de5ba6e0bb47de1bed3a2135cf6a0ff78f832bf027900409148c5f",
-    "poc/components/services/ledger-svc/Cargo.toml": "79376569bd9e3e5f698bd35e45874fb3b000b3f342629a4a2c5b2c651d2cfa46",
+    "poc/components/services/ledger-svc/Cargo.toml": "bd552b681bf1b073bf3597cfb9d30563e84968731d1acafec94fa50d30cca2b7",
     "poc/components/services/ledger-svc/Dockerfile": "022c408f8d252bc59df25d62b66f247f44ae089aa0634aa24e69ceba354c6ffc",
-    "poc/components/services/ledger-svc/src/main.rs": "16a113b92ce2e6e113b723d76bc8164531d56e81d5e4e0147a2b19363e119f50",
+    "poc/components/services/ledger-svc/src/main.rs": "794d3793b273c9da08f7e9ed3c2ee31dcf42982eacd1f70bd6e942259d90359a",
     "poc/components/services/platform-svc/BUILD.bazel": "200c910659fcf49161c64f453f853c27672090c1c38d54f807b6f0caf82beef5",
     "poc/components/services/platform-svc/Cargo.toml": "c7bcb47b602a7c0375342304214ac1615971d0375f99acf2bd970f547cf2dcf5",
     "poc/components/services/platform-svc/Dockerfile": "f9cc9236bd17c868c0a621abc251b6354778449923ae2dc1151eaaa233ed5276",
-    "poc/components/services/platform-svc/src/main.rs": "a83e06c4c81b1eb09a2479442f5244099f47b4e941e30008ea6746311cd3d4e7",
+    "poc/components/services/platform-svc/src/main.rs": "8652b8e6863871213a0d6ff94f96078a6fd6aede45771edd012a416c3ec43d22",
     "poc/components/services/resource-svc/BUILD.bazel": "bccaac75e2ba83375bee9ba22a79ce771ed267fb7ed28f8bc694d55e30ecb19c",
-    "poc/components/services/resource-svc/Cargo.toml": "65775e1865ce673ee9e0f359fcbeee2f45baf1c4755cbb6fd36c3307ecaeca99",
+    "poc/components/services/resource-svc/Cargo.toml": "2d18c41c0329354fba9f562ff99760e6901a321341377839a3c46e19b5a273a1",
     "poc/components/services/resource-svc/Dockerfile": "5d12bae9b832b2a5365cbf02ee93e4b7846c627061781f76991f83e47d57d749",
-    "poc/components/services/resource-svc/src/main.rs": "408773a2ac0a2c5d20bc5c56e3ab8bb3f0008e459c0f2419bd95c5587fa0220b",
+    "poc/components/services/resource-svc/src/main.rs": "7e753df8d55a26967431273f45f3b99f693fe522f5fe0c9bed5c0f846904dd4b",
     "poc/components/services/seller-svc/BUILD.bazel": "675de42ac971876de777556e36693b261f1907e9e0a2b4ad38d1a9d660404614",
-    "poc/components/services/seller-svc/Cargo.toml": "661e7ff4eb79e18f39eb8e6631e3c46c3d03b647f3988ffc9bd1a696ae260cba",
+    "poc/components/services/seller-svc/Cargo.toml": "a4e4f3535312dc2032871be2c6f5d35c4b6ad4b5f6a895263361cc80ff8ff0c7",
     "poc/components/services/seller-svc/Dockerfile": "860a525baeb4b3536be3faea886b5961782cca717d150f557bb59aaff19094cd",
-    "poc/components/services/seller-svc/src/main.rs": "9e55dfd421ce01e2706c2ebbc602a5497f54f5d9ace15e40c320986b0c039b88",
+    "poc/components/services/seller-svc/src/main.rs": "c010d19b9c4786afbf37d7901b7240fb62359daadc3342a65d6665e2827396eb",
     "poc/config/localhost/components.yml": "600d6139bc8bff227d0aa0c904cae6717b2a3b722ad44166121c54177f0dcdb4",
     "poc/config/localhost/resources.yml": "5c7224a21c06ac59bb1b77e506100824bee61f0d468526db170c31651bf44b4f",
     "poc/config/localhost/workloads.yml": "346d81cb90d744b2e85444c6218d744ae5b6dad8dd33300b702533271d5e8147",
     "poc/contracts/events/README.md": "ff26085eb2242e061cabea09e0ca6a4acc3b813433caebb698b1c22f0d60292d",
-    "poc/contracts/openapi/ads-svc.yaml": "7cd8cdeee46518ff7a423c9632a040689b231983a2d879b40a617c948c7d2b09",
-    "poc/contracts/openapi/audit-svc.yaml": "5f179e212fc5c4949bb72bb0e16015bb0b5f1ab04db3d2fc0105af47df83f7f2",
+    "poc/contracts/openapi/ads-svc.yaml": "cef330d386f1c7a7554022190cdf810d549d5d9140a8b0e92b348b42304af692",
+    "poc/contracts/openapi/audit-svc.yaml": "b74fe996e755280de1e13122198046a78ddc117221cc3bdb04455aca5459c7f4",
     "poc/contracts/openapi/connect-svc.yaml": "601a6f8360d9172d6573a6263f2403517ef9f23b5b6acc7ba9c5f7ea5f8dc7af",
-    "poc/contracts/openapi/fabric-coordinator.yaml": "1aa71ac76d3f495910ac95af2ed7d8022610e95cea1077f1d4edcbca29b115bc",
+    "poc/contracts/openapi/fabric-coordinator.yaml": "45db921ac1daff0e97e91da70312e64e88e26b3281d40dc9fbf68e1355580db8",
     "poc/contracts/openapi/identity-mock.yaml": "fa55934b3fd2c5a1852b9676983fff84478c281c423bcff081f829f0be134f4f",
-    "poc/contracts/openapi/insights-svc.yaml": "e7eeb0fa8aa17f35a0aab35559f0e66258d9989feb873256b2109a568de6d037",
-    "poc/contracts/openapi/ledger-svc.yaml": "04e1e2b33220c49541b232c550f4b4088ff2562b65b0ecdb821e2c009c775030",
-    "poc/contracts/openapi/platform-svc.yaml": "659c3b1cdbbe8479849d03336053f3ceed88c58937fe1f6d649b0dc272b232a8",
-    "poc/contracts/openapi/resource-svc.yaml": "8b6d479144b3100b5e4043f8943bcd6f5524ec068cd4ef2fb9dd857de6c6b809",
-    "poc/contracts/openapi/seller-svc.yaml": "1ed613a86f4a98ad8beda503860a0b86249328d0ff662a58de8c1066928ca6fa",
-    "poc/contracts/openapi/slice-runtime.yaml": "37d1b8ccc26dedbed5300c86f145682c7f8fa317e014393bbff1e1989d89aa24",
-    "poc/contracts/service-behavior.md": "51b8464f8f8504616f6d856f9f61dad6cab5c9be9bc64b5396acdbb683825e55",
-    "poc/db/schema.sql": "f788efcd220c0cc9fde797f29f95e49a44b51fa2f047847ad7d15149e1da6630",
-    "poc/db/seed/s001.fulfillment.sql": "362560c3a423810389f56e6eb98acf4147020ac2aea2bdf96257d467f75b383b",
-    "poc/db/seed/s002.fitting.sql": "5986f47b893a5fe0cf7d1559e0a8e237df4670575b4d6b243854da16397b40d4",
-    "poc/db/seed/s003.silence.sql": "227476d5aab945faf2ec13520291eea19dabd7a216234fd3287d0b7632ab3fdd",
+    "poc/contracts/openapi/insights-svc.yaml": "43516c5aaf184a313ed120117defb6e9ef53184117ec3f3a3cbce397f6dfe843",
+    "poc/contracts/openapi/ledger-svc.yaml": "887a8f6a6aec904e1e133b52612129866f09a09d3752390a74005452c909c420",
+    "poc/contracts/openapi/platform-svc.yaml": "d3501227de49612ad9a9f2cc4320eb8b8c485488d62e09ffd78ec254cc7df622",
+    "poc/contracts/openapi/resource-svc.yaml": "ae4a6101e41402f66b2e6da3a37616c87622cfc6ec2c97d04747372a4d1c54cf",
+    "poc/contracts/openapi/seller-svc.yaml": "af3f2aeb12acdad678f88c9517d903e24171b126002e10bbc1bea1be3c3bfb1d",
+    "poc/contracts/openapi/slice-runtime.yaml": "250a3944eb32e9db03e0be8bd34f358bc120e8d7165d954afadd2e07bd42288c",
+    "poc/contracts/service-behavior.md": "69dd985cc8c41a15fd5c15564ea4dc0bd596d61a1ee96eea6839bef71dce5c68",
+    "poc/db/schema.sql": "81878ef37bd6618fc26325d03a802dfa3a6a2bcd2c73c109dad3ae332de0ff0f",
+    "poc/db/seed/s001.fulfillment.sql": "454127a8a3cac86db12724b9b54118b3fd46b597163c743e6a00788c58efd561",
+    "poc/db/seed/s002.fitting.sql": "255f6a123d954fd83644070db18a074704ac0b720f8c4a0a68884f4063a38209",
+    "poc/db/seed/s003.silence.sql": "0be35832002069628f618c664402e785268d6dcdd9bd2de4ba806f27d2c8f389",
     "poc/db/seed/s004.failover.sql": "f29b5ab15bfee879cd94b2448547f0cafcd6536603587e28fecb74434a258a77",
-    "poc/db/seed/s005.attribution.sql": "964b734addf44d786604fec185131d0eaab75737ea7072c746468563a5f9d7eb",
-    "poc/db/seed/s006.mandate.sql": "f944aa7bbe7c923dd5438d7f89dc5f61aaf8e416ff1740033cac97606e6b9b45",
-    "poc/db/seed/s007.inventory.sql": "cf1791f522a4f99b7a3f799a9fdd236ffc68b6339e76ec599df65ac964b93825",
+    "poc/db/seed/s005.attribution.sql": "a1876a24d313ec0a01fa196cf12a5fdf989970fa240a7d58641a6ad3cbf22bf0",
+    "poc/db/seed/s006.mandate.sql": "ff58f3cbbd255bfba3c5143710e9e4d925defdff5ffbf7f1a9258aaf1f94801e",
+    "poc/db/seed/s007.inventory.sql": "606ab25b913df51dd9829a9db364ca8471d07931790df52f05096c251d71084c",
     "poc/db/seed/s008.mediation.sql": "f5846a305288418519dec8e6d85ff2c5a6f8d5a69edbbc5ace91b360bccaf5ab",
-    "poc/db/seed/s009.suppression.sql": "648ce761055e97b0d2e8a474a78044df6b3d037eeb54cf3ccc2c1e5806be48c5",
-    "poc/db/seed/s010.certification.sql": "69be6f896b8a1cd48ea0410552d955b5590b07ae44c40e57becb14ff907f8702",
-    "poc/demo.md": "b1ec7a27b87617739200d4c5eaac0e1b33e01f5a99a63e306cdf715460bc91ab",
-    "poc/demo/AmisAd.DemoHost.psm1": "8589d70f1a5e098a0285546e851188df0ce1a00124d826362621cafc16221d87",
+    "poc/db/seed/s009.suppression.sql": "68a78d2bcd5debbd7dde8d26be856103a71108ba56e091fdb75988f764026983",
+    "poc/db/seed/s010.certification.sql": "d2c19a23f7d765791e26fb0706f46599fe7c71cc9286e8939250a9857734ad29",
+    "poc/demo.md": "10b5060652ea089ab7479e35c3cb63f62e8da909b3777b6300660bbed0362a88",
+    "poc/demo/AmisAd.DemoHost.psm1": "3a461452d7ef412e6c0e371d21071183c743058664707012a46703f35734e9d0",
     "poc/demo/README.md": "3266d0220089f351414c0a14cb5d2db7871fd55c6dd626df203cb03098399bfe",
     "poc/demo/by-act/README.md": "571c3c11cde51f505945e895c8f413d379605a156e67986ac61d0c814d6a60b7",
-    "poc/demo/by-act/Start-AmisAdByActDemo.ps1": "8bd051c6c1e2b03532adbb2bf34580581be647f0bbfffa540ec4699c671f0e46",
-    "poc/demo/by-act/read.more.md": "0037b8850160bbde51d4beafba1304ed1472fa6db0da48e21146b0a6330f58e0",
-    "poc/demo/by-act/slides.html": "8316a0a02ec0cad232bfe705674627856703819121c7b4678dec83144777d6c1",
-    "poc/demo/by-act/ui/app.js": "cbe2c2033beb3231ffde3c6f846dc3aca5af30fd7d9d8be5d84d54f0edbebf2d",
-    "poc/demo/by-act/ui/index.html": "9564bb71fd0fe4f5460713ce050777dd306b082279664e3bd5ba800581238e89",
-    "poc/demo/by-act/ui/style.css": "55a257655778251ffd24816db76c1c52d03c1456f4c4e20ce8d1764a8112bc5f",
+    "poc/demo/by-act/Start-AmisAdByActDemo.ps1": "1dafe03bc33ca314735585004465a9088436b4b364f8ba2faba789b54c4e34a2",
+    "poc/demo/by-act/read.more.md": "dcbaf2c380d66603f005185c495988c261baa40a3e5ccaa9589d183a4f22d6c1",
+    "poc/demo/by-act/slides.html": "b745d905edeca574419908f54661b98a632d21b7aa862ae61340eb6715c232b0",
+    "poc/demo/by-act/ui/app.js": "316aa9e2fa552335a2cca09f9813bf4dcc70a86dc30e8673371226c765b1d54f",
+    "poc/demo/by-act/ui/index.html": "c4ecc637bdbbdd29b9caccdb01e112a3613473cf092bff5bc7604c16d40afd23",
+    "poc/demo/by-act/ui/style.css": "e1adb56b4dff880652c9297d4e7c4d613403e7917c44c8f8a40c5271303f7566",
     "poc/demo/common/question.js": "148da0309da1447d4ed95c5ff522f0904853410105577b0e556d4cfa37bf72fb",
-    "poc/demo/common/scenario-script.js": "9dca3465be6c93c13c747a30112be5e16edc297c28b60a952a667e718a08a4c4",
-    "poc/demo/data-view/PLAN.md": "49e8d38d8876c6ca2767260ef94795fffc6d538be063256bea484779f676e8e2",
+    "poc/demo/common/scenario-script.js": "cbddcf3f7c175c2c3e989660c961d72000bbabc477bdeecc2b024182961f381a",
+    "poc/demo/data-view/PLAN.md": "73d74711447a827f54c4b6f4953397fee8e5dcd004ced77856ffb9311e69973d",
     "poc/demo/data-view/README.md": "3f735d970414885d73d43d8a0ae386c84d9750c5e954d2322e068e89ddc3832f",
-    "poc/demo/data-view/Start-AmisAdDataViewDemo.ps1": "6ca91209140e9b5294b2349d4b4f2a082df4236fe4d306ff61cee0f9b19617c9",
-    "poc/demo/data-view/read.more.md": "25c2405aaad7152670bf5b4d2c63213bbc22232fb7ebbe1400921b7389a3f32c",
-    "poc/demo/data-view/slides.html": "4d873438952b917d87b91392bfbe72db45200ba7695f5bdcaca63dac0c4085a1",
-    "poc/demo/data-view/ui/actions.html": "169f698f3884a032f4033dac1bce4d6b65cfec6c325f2b2a2192742a7017450e",
-    "poc/demo/data-view/ui/actions.js": "64efea7567a423854c411a83a3cf56439b928a53ac631427e61fa8b6ae284baa",
-    "poc/demo/data-view/ui/data.html": "b640e5283e0b360f3b263576e4fba56bcd1d3b7f72b1c7f0b8e24bcdcee9305c",
-    "poc/demo/data-view/ui/data.js": "f55a7c2454ddb3bac4422c9f0d7c02026271a276cd32821065b5abba645e90fb",
-    "poc/demo/data-view/ui/shared.css": "c2e401416deeb5ca51ee7ab1ccfe71995c7c9636841bd3515d2e16204114080c",
-    "poc/demo/data-view/ui/shared.js": "c6b9c8403ec433c6b0a4c21117a45350fe87e9dc8110564fa155ca1ad00cf94a",
-    "poc/demo/read.more.md": "23de0b43bbea1c4090f1aced672695dd12ffd83af9b31d96f49ec8a604372118",
-    "poc/read.more.md": "a292783dd253dc87a993549e0ab9651008cea171df8929470af2a577b7a7a523",
-    "poc/test.md": "940838677e4ffd6af3515f60ce6fc3fffc7331d48fa89a0fce58753a38adf76b",
-    "poc/test/Invoke-AmisAdHostContractTest.ps1": "d40b41b454a23b12ea683d14ecf879b3c346c5e7da2b575afbeaa5862e7d5f89",
-    "poc/test/amisad-scenario.sh": "d1d7c058baf2ffa8bd11a86c1aa52b207fc769bc6d04db7f929839e668da5400",
-    "poc/test/bash_contract_support.py": "a4c3dc11134a4f19257968af08cd576d73b7ad4828d9cc6232bea5b783f75f9b",
+    "poc/demo/data-view/Start-AmisAdDataViewDemo.ps1": "89e8b375943356a6ec5141c2274bccfcf17a4d6329dd938cc443ef2ff14f55c8",
+    "poc/demo/data-view/read.more.md": "ebfbd6acecf60b512932a025c159f5b8263ba6c0c304bb5a00e363db560b1765",
+    "poc/demo/data-view/slides.html": "7dc8197f6fae7eeaaf9ea3510fcbdbe2bdb293183a69198fce427ea02a4b0c79",
+    "poc/demo/data-view/ui/actions.html": "5aa80f3503f57107cd619bbaeae551691f29f2be99bc3614d7135b41624e941c",
+    "poc/demo/data-view/ui/actions.js": "45b250ac337d5ba755b09649dc61bc8b5453d1d092d7f004c7cca5407ed767c1",
+    "poc/demo/data-view/ui/data.html": "f0b824f515da134a58f91c9ede76db315b0cb19802c609b53c129dfffdb53bde",
+    "poc/demo/data-view/ui/data.js": "077e4a08efd824feec72a726b595399bd4f353b54d328086eaaa036b5e4c5acf",
+    "poc/demo/data-view/ui/shared.css": "d34c2c6fc5190cd715aee0f1df05190739563b1236368f6d8ee939d2b6bcd0ce",
+    "poc/demo/data-view/ui/shared.js": "c4d516a87301d69843d24f61b7ec5ffa9b3559a47fbec1f5cfc5f83ccfef9497",
+    "poc/demo/read.more.md": "2533a4387589f91505f2787465a8fcc51d9e85c9cdb144b8a44c7151724178df",
+    "poc/read.more.md": "cd4ebcb0e01e4b1f50d768a50e2f837c621a6bfbca253f0481219b5eebb2f7f0",
+    "poc/test.md": "ea6d7aabd738ab3617c279028b7593513c2dc2a67d19ebd98e91ab149013fc49",
+    "poc/test/Invoke-AmisAdHostContractTest.ps1": "a88c6632ee8e151d85b65cea1f2e59bb0cb27c8c9a5967707b3e1e8a72a86e20",
+    "poc/test/amisad-scenario.sh": "8676829fd2e4f8e15eef682f0cd6fef4c9f6710daa5736fa3ffc44f9e92e6f12",
+    "poc/test/bash_contract_support.py": "6d29dca2bc383df563fb1b4343f5a92bf37225af3eec6522abc123024de15a7a",
     "poc/test/bash_contracts.py": "8565f910762ec5d8f44e3f29298c73df81512814ea2462b5756ba01a3bad7650",
     "poc/test/build_contracts.py": "a911fe9d47a08509814e88cda72281a8a0585b163482c6f085df66ff3152ca39",
-    "poc/test/check_messages.py": "4f03dfc53d835da40bf6a9b43b4a28e6fbfa0936850f9742e2a7d0f860270728",
-    "poc/test/cluster_ready_contracts.py": "9ef5e15dc2bc2c4c38b1b301e5492efafb65070f187a31c03e21fde98a975a78",
-    "poc/test/database_policy_contracts.py": "b60329e9c08db2da1f7ca0f22c918fa0414113b91fd93213e687c657780939b2",
-    "poc/test/database_secret_contracts.py": "5c50c77ca896298107a181f24814ef3b1a4a8701539ac25b70df6f8c4cd0623e",
-    "poc/test/deep_find_contracts.cjs": "2113fadcc68e6feae21cf3d694d854de2f16f7bca7f6279a761027626ff80448",
-    "poc/test/demo_polling_contracts.cjs": "71d93eea198f31db740828cac340f9492084155fe01f56b9e292f9d96955b1ea",
-    "poc/test/demo_script_contracts.cjs": "eaf3c6cd6791daf5d4d6d846b1d097d081e0b6fa32c0d5c5d8196fd752a1c85a",
-    "poc/test/download_contracts.py": "1776cad664e5eddc3d98908344a61d804e0bf45a48d35ba90e00be86e4bcc87b",
+    "poc/test/check_messages.py": "5568b698521e31665327d9ffa3ea20bbb7dcebcc08c938eee7e8489ce11f55af",
+    "poc/test/cluster_ready_contracts.py": "13635e77084ae82effe8427bdad31ba7f96e36e279294b23881b8cdf2c8ba7dc",
+    "poc/test/database_policy_contracts.py": "18e31d1ec0502ce74cb5ae127979d6637edd7f62f1635b5d2e7531d9e5ef4acb",
+    "poc/test/database_secret_contracts.py": "450eec00403901b84af216e52beec0ca6a8430ae7829308e3a3794e0ae6e2685",
+    "poc/test/deep_find_contracts.cjs": "5564ea789c9332317d6553aed1376f44ce227cfd553e789a26a949c5285376d6",
+    "poc/test/demo_polling_contracts.cjs": "95f214b5857cc918aff2d6e2973bd013a6486ad3493831aca2c2f8681c68b828",
+    "poc/test/demo_script_contracts.cjs": "db5ceb8a4a517035c64c1fbbd0ec542d8aceb6cf4184f1bb28bd8888481fe2af",
+    "poc/test/download_contracts.py": "28a6304eef551025fd8b99bdea480037c37bf14967b0e1ea34b3eba78bc9fc57",
     "poc/test/fixtures/http_lifecycle.rs": "c2276a9380e53a8ac9b2d19bbcd63df483b38366f4265b659a1227060c918a23",
-    "poc/test/http_shutdown_contracts.py": "91117cf8417e2e35f5bee80694b4989e9fb3669bcab98565e50c868f4944825b",
-    "poc/test/image_import_contracts.py": "f68d1c2f36dc1e4c893206ff61f82a6f4809f4e5a8e736d1a21f4ce9ac888300",
-    "poc/test/low_browser_contracts.cjs": "5ae0b954cf96e80dd2b115621fda2dc7c33f35e14f2860b9fa590d333d2d8975",
-    "poc/test/nats_installer_contracts.py": "9391e38949d1f67b553a7fb6d6056af41f4d9033b8f822d2a1f11dc48e10dcfd",
-    "poc/test/service_contracts.py": "76eab5e0b2f18df3d410c6a22849726786ff5e1a0a5faede376bfa92e2fc21af",
-    "poc/test/slice_runtime_http_contracts.py": "0adf768fea792e732fc0c3b5b02f6d78181183ff8b90ac1a8e4ad1175da176a0",
-    "poc/test/slice_runtime_stop_contracts.py": "956857006e294c071f7736058c8ca88bbb695405c794889c8bc0b7b515810135",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh": "35d78c12fe50d50329039d7d8e493681cacb63516f868c8ad8c953df135f2952",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh": "b0d310e589bb4b6a16addcc9ef59be7595d34ca18157e95a0380121b73ae4d24",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.db.sh": "b0e3f1e2465fc962df0607f5ae884fd3f7d169b70defe327932bd24efbb00850",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh": "d841f8862fa16bbd95654cc0824dc50dce0c7e6acbc3968153be02afa268cabb",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.nats.sh": "1210252e9a00489d4a851501c62259fab0b5a91813a80b26bbe8e3d90f99f9cb",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.ready.sh": "9e00a6328dc534a48216e0d79e7c5ca2e4320479980e5354bf5281467f0ab925",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s001.fulfillment.sh": "846fbc33c3af0ffe84bf9e883ccb03d1bc695da70952491e31be8ba2b2d5dde8",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s002.fitting.sh": "8d82daa34b9547cd5a91c70ed70abf2d903ded0e908dcd60a97c227f71e1e9f9",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s003.silence.sh": "d1c61110c0df0c2ca4821147514d733a9a347946ab237b9df57e80db7e5d9a7c",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s004.failover.sh": "4375329edbbc75339ba61216c2eea506c11b11d4d15d14636754f17c5f26df88",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s005.attribution.sh": "e9fe1aed18de36c01951310b05f7a75d40508fad621dda87cf416770a9def995",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s006.mandate.sh": "053ac17f769ac7b303f5d7757eee8b030fa4e0cfea69bd6f5ac78743cd9e388e",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s007.inventory.sh": "ceb1ec9783454f8af0359d617d6d08caa2f5ecf92fec4cf7ad81cc76964a7932",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s008.mediation.sh": "7b4c0b8b956d223cb943fee393e4205836bcfb712a3bdfb95e5083a8c23a7a6e",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s009.suppression.sh": "20dc48fa362b5da6e0ef3d1307c0d79dae0014fbc08653265c66a5678256d704",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s010.certification.sh": "48380827aa6198b7b4e300963361bff2e9f53c13d427f4cefbd4e7862313d664",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.users.sh": "0829770c037b5db6d2a28f8a6c69361a0f54d3a047c92bdfe5569ceec30ae12e",
-    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-edge.setup.sh": "2c02a818f36f4edb217aeef582b59d7d22c4234da4aa4e8c101ebc79536d19ca",
+    "poc/test/http_shutdown_contracts.py": "245fbacab8a9e6c865982b0728d982ca051b82e15e3a01d477f7b387237f5fef",
+    "poc/test/image_import_contracts.py": "259b558b3dd62ea0ff80e56d6bb68966399a32f56230db857ea304d48afa8d8d",
+    "poc/test/low_browser_contracts.cjs": "f0ef36e6347ff6dbdcfca50b8ed97ac2f2fd43b37d9a86ec4723cea2821f10a0",
+    "poc/test/nats_installer_contracts.py": "d62eee4d7a8af53478d269c7c2ad32ccb88d8a3471e64aed13255c3bfd4bf2a2",
+    "poc/test/service_contracts.py": "641ece2c9bba3bf12528190dfc9d7d997fd4caf40cd5e45e785287e73df586e1",
+    "poc/test/slice_runtime_http_contracts.py": "c689bc0d8d2ee74c9c94ecbcbc473485e194c2ac2951616f011fd3b8f3353b0e",
+    "poc/test/slice_runtime_stop_contracts.py": "55c3d9ceac1082d20ced08b8fb756165de8e1ec971248f9c00c401b70bb3f464",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh": "dc854435acb6a57bfcca8405fc31bdd270d23d44f16249825049520cc9f84858",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh": "2d460c31fc76216d1e7d9330c23c7a720ee5d6c7a00d59dc3ccc314522807f76",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.db.sh": "c99f5ee7aa8b55f74f1a07198f56ea290a06cd9295f75d486fdcbbd5af304faf",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh": "5e8829418e01e9d6c219f7511052fd12d8dbd53daf3fdd5ebc11ca2c696767d6",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.nats.sh": "2f9128340fcaea28e68687c1360bf3f8337e3a3eac60eb66a55b3d89cade27e6",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.ready.sh": "ab1dd634bfa5a0c07b0ac42cd1341ab576085fa1eb7e0a289f4c5006c496c87c",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s001.fulfillment.sh": "2904f617179c220c5a2bf7ca74822a171056400387c97e10c1c440577212498c",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s002.fitting.sh": "c28aeb758a1ab9ecdc9f4c64bc25338ee62e544d408eced205d47c21dbc042fa",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s003.silence.sh": "3c757cc0706c91db5fba089047c0e38126e28de63c50ea0bd08a64f6576e30a7",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s004.failover.sh": "f86e476425cad882623d12ad667ceca0ee0c856e64057de40b512f95b12498f8",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s005.attribution.sh": "18dd78d843f3db3bbe5386824e21959693a09b1c9c1a865ca2ba823503d37496",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s006.mandate.sh": "9dd98eb88be8d86bb1c791038b5b9c2ea72387012b97b1e94d323212bd3b25e8",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s007.inventory.sh": "2af3fca9bd3048d849a1f0fd7bad04724451ab19d9a5ef989ea1136d5e0d1783",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s008.mediation.sh": "d33a9735baeab8590436561c0079d2243e029c51c754194413dd7af71f8856ee",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s009.suppression.sh": "0e5e8f38c341f34a3d9dde84f9e3152fedb6a8227a90a4a1e87a325165f37734",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.s010.certification.sh": "d7157a429fdc0748e180280a3adb9c9e5e3b0ae03a78ae54a32fac41a3b4d7dc",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.users.sh": "f17f618ac2af026b8291c0714a4d9d3e800ec83e5bc24e4d9d9743c550a22198",
+    "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-edge.setup.sh": "6d28020ef5abbe8260657565e06054eec1a1cf0eeb0690b77fef9ea19bd68176",
     "poc/test/ubuntu.server.24/ubuntu.server.24.workload.k8s.amisad.sh": "f42a77c6bde2629fc1de047af0231e9c520554781084df99e910d9e64621b0c1",
-    "poc/test/workload.guest.ubuntu.server.24.amisad-build.baseline.yml": "960e5b63e733c644578955b204abfab85731ccaac870822a002a23ed8f890185",
-    "poc/test/workload.guest.ubuntu.server.24.amisad-build.compile.yml": "0840241c7fcbb7d86e8f3a0258962a600d25ed5a27c92dd8480d86b13d1dfc15",
-    "poc/test/workload.guest.ubuntu.server.24.amisad-core.deploy.yml": "6e426d8b1dec27ab32886db71b7a56884f7d071d288d735e428614e8f2c86518",
-    "poc/test/workload.guest.ubuntu.server.24.amisad-core.k8s.yml": "951f619342039549b0cd17f6ff263b43a6d5ec0f2df11df4a335c0567108ddaa",
+    "poc/test/workload.guest.ubuntu.server.24.amisad-build.baseline.yml": "ca7ed70476c4722c8a9de36c42d959cccf96c9ce4ad6b34efa41ff06962ebfe5",
+    "poc/test/workload.guest.ubuntu.server.24.amisad-build.compile.yml": "a99e0a4eefd1efbd7fa2ac136d0c908d7f93e999cd35c52a1eaf6d07c9ee2118",
+    "poc/test/workload.guest.ubuntu.server.24.amisad-core.deploy.yml": "936f6769dae174d0a547d131fde83b4ff601aef717add9cf657cc6863d02c483",
+    "poc/test/workload.guest.ubuntu.server.24.amisad-core.k8s.yml": "74406f64138616cf94547207d69ae901640293d316ea8432387f7f04332a1a12",
     "poc/test/workload.guest.ubuntu.server.24.amisad-core.s001.fulfillment.yml": "73e7ad79987eab4ab29b5daf765cc4540122e4ebc42b58e0e568acd088f1d1b0",
     "poc/test/workload.guest.ubuntu.server.24.amisad-core.s002.fitting.yml": "fe5ecb7b48743cfca112668415489a464bfb4264d06b90072f1a3de27224c810",
     "poc/test/workload.guest.ubuntu.server.24.amisad-core.s003.silence.yml": "56b03388ddb104b0fd6255525604f40ddc0255cac554a6096af9792864dd6cb8",
@@ -254,8 +254,8 @@
     "poc/test/workload.guest.ubuntu.server.24.amisad-core.s010.certification.yml": "f237a413ef3775251898317468442f9c68906b403113676d60ff1b2519000755",
     "poc/test/workload.guest.ubuntu.server.24.amisad-edge-a.baseline.yml": "9d6eede398d9b8334644163745cd0d11b25dfca5c6ee1fba7b1d0ea7e8f694c8",
     "poc/test/workload.guest.ubuntu.server.24.amisad-edge-b.baseline.yml": "bbc856f6b878adcef3f412ba80423603d0dc26af8550e7675d71f8b53da0206f",
-    "poc/test/workload_contracts.py": "2070373aee124d54cbecf127e3cca8c38108695a091e05596f0bd681e26135af",
-    "poc/usernames.md": "462f804691c59815b8c9a2b50a80a4ca696056f40ca8cb3ea063dc21bb06f83a",
+    "poc/test/workload_contracts.py": "e696bd2962a37d603bd7ae209b5039b755df78cc86f0bde6f5ef038c09654311",
+    "poc/usernames.md": "e6e3f0d5289f0a8653216c7a59e808ddea5c57f6bf562ea4a3f35d7281befaf0",
     "poc/workloads/services/ads-svc/Chart.yaml": "e9d1c5f5be4ceed676516da1ad0af21d97433989dc529f4e2dac866ae7e3fdad",
     "poc/workloads/services/ads-svc/templates/01-ads-svc.yml": "70da7c75e11236695142cb4b6ab423a22b4401ff74209cda1107a9af0e3346ce",
     "poc/workloads/services/ads-svc/values.yaml": "8bec13ece6aa7d65eaebc56c2edd7053713e8abb3fb48bea46320761c97e2391",
@@ -266,8 +266,8 @@
     "poc/workloads/services/connect-svc/templates/01-connect-svc.yml": "d3ee170d3440aa212bb632777d93931e74d498733f15c2a431cd108fbdde0fe5",
     "poc/workloads/services/connect-svc/values.yaml": "6f4f8c354965d7eda4ac074639b471cff1f0fec1230f787a1e60917a0650f220",
     "poc/workloads/services/fabric-coordinator/Chart.yaml": "5fc9ae9d59aa6e86dc94f9ec041502ecd75e672186a853909adab9f063509f08",
-    "poc/workloads/services/fabric-coordinator/templates/01-fabric-coordinator.yml": "a78bc655c64c065446ed3609f49546e92334104fc46c4f2bb28aad3ae2236bf5",
-    "poc/workloads/services/fabric-coordinator/values.yaml": "e62b0f3e373fb3e42181345185f024fb4438a54d9a1155915125d10864cffbd0",
+    "poc/workloads/services/fabric-coordinator/templates/01-fabric-coordinator.yml": "77ff5283d7be491f0f6ed8ab7e056a1f8182d98173a90cfe853fbf7e6db8d186",
+    "poc/workloads/services/fabric-coordinator/values.yaml": "2603130da524514c87487cbcc50b14966268d687760b1872728bb4676435be2c",
     "poc/workloads/services/identity-mock/Chart.yaml": "cacbf4b7f62a5b067b2f32d9fb0894e467a39b5e1ddf03684b4bbbadf3c446d8",
     "poc/workloads/services/identity-mock/templates/01-identity-mock.yml": "3ed3d91da03a0751873d1858e1989c19d64451f7aac70b44b9c580324f133766",
     "poc/workloads/services/identity-mock/values.yaml": "7c338fc7df28bf0700a169e969aa20238406779bb1ab1b915e83c90e97d95cb6",
@@ -275,36 +275,36 @@
     "poc/workloads/services/insights-svc/templates/01-insights-svc.yml": "9c4f14f90f4230c7db3cdba826a7b502ccc8c3521c38f3f10cb40c4cdae6593f",
     "poc/workloads/services/insights-svc/values.yaml": "9648aeee64b14ec30311d929ebc00d263710126ef0235199594971d0effd5cee",
     "poc/workloads/services/ledger-svc/Chart.yaml": "24bd18d6c06785997bf26233a5ba96adeac4a2852e1da835964eb17362439c94",
-    "poc/workloads/services/ledger-svc/templates/01-ledger-svc.yml": "6d97aa1a6acf04ffae4bb150c389bedd241967cecb5d49c2ed96ac8336478286",
-    "poc/workloads/services/ledger-svc/values.yaml": "4560ca474d9f877517228652ab996ebf133bd269eb76c12b8dff581a5cbc4f42",
+    "poc/workloads/services/ledger-svc/templates/01-ledger-svc.yml": "c714d71184369766065c8be59f54c5bc3e2b66425772448f5b1e43a4ceaeff76",
+    "poc/workloads/services/ledger-svc/values.yaml": "f4986a1933644ae3b9624766820d5171e2fd8712886096fc7943dc3a9ea2376c",
     "poc/workloads/services/platform-svc/Chart.yaml": "3ee8cadba722543f56a7f7ff041fdff5200a21b6520683833c6b64691c439532",
-    "poc/workloads/services/platform-svc/templates/01-platform-svc.yml": "45fe7ac255e72b2f9b2e0a36bc6857ccaa780f0745c35ced64a6911bb316384b",
-    "poc/workloads/services/platform-svc/values.yaml": "4ca3d53079aaf3fbef49fd897f07f556eef3b6964c8f32d1c8e4f3de454b32f4",
+    "poc/workloads/services/platform-svc/templates/01-platform-svc.yml": "34c595fa2c0dbae6b9b239d8f154a9fab0de0589d2ee98e7d18acdcb36dbd7a4",
+    "poc/workloads/services/platform-svc/values.yaml": "69e6b5b3ad2056b8c318c42e735a49b44b0b4c8460e0d198219f198299b8d78c",
     "poc/workloads/services/resource-svc/Chart.yaml": "0ccc4f391f6b07a825817789e850904d3478ce58abf606b365c9837967a43b74",
-    "poc/workloads/services/resource-svc/templates/01-resource-svc.yml": "7f667a8f78cedcfca35d529398594304e20a9df823bfa654d20b0a3b26ec7b9a",
-    "poc/workloads/services/resource-svc/values.yaml": "bfc6f875a0bab04b6b4db205dcfa2de58839b52088f563fc01199c3bf55b06ca",
+    "poc/workloads/services/resource-svc/templates/01-resource-svc.yml": "7fb15031f59b5a7c36f685301d0ce1a450d47d9bee7ddb0fcbaf6f74cb741f62",
+    "poc/workloads/services/resource-svc/values.yaml": "3402ce2c2d7d1da4019dc7591af706c4f374e4c683a663fa6695538cbcbee032",
     "poc/workloads/services/seller-svc/Chart.yaml": "9ba54537f00884316396579b964a12232c3093ac67a0b16372e70e54b9daed74",
-    "poc/workloads/services/seller-svc/templates/01-seller-svc.yml": "d5904f105a8a902acc63188f21ac9504de0082191963a3ceebb967db0e797064",
-    "poc/workloads/services/seller-svc/values.yaml": "9b2044e8ef7c33d52e5d10d9fe3519a8722f46e20de9146b0a728293ca2150a1",
-    "read.more.md": "5dc653533af8eae3c3a3504dc3c91a1b06a8aa736fd9f061ef73dba518d0af32",
-    "test/AmisAd.Lab.psm1": "69be13e79c41d38e1d849f8f24a79012b35fc29b8adb7e5074328525c0321af5",
-    "test/AmisAd.Regression.Tests.ps1": "84dde2214fa676eebffda9ac20002528d0af7839b1676c1c69a9460f7dc2c7a1",
-    "test/AmisAd.StashService.psm1": "d58ebb735d436dda42d89d6824f43dbce68efd2aaa2931030555f4020910e3a4",
-    "test/Clear-AmisAdLab.ps1": "884f473a184b68df0d8a4faf79328172670ad69504cfd0aa937164c79bddc2a6",
-    "test/Import-AmisAdHostHelper.ps1": "4871ff6bd5e29a7f654c0fe97aa7eefe954307a2ed17c32da9ba20b52b06b032",
-    "test/Initialize-AmisAdLab.ps1": "daab08a57f4272fa4170386960a74113b9134f5fb1f9d3283be12b87c2030185",
-    "test/amisad.end-to-end.yml": "d30e209abb540f8c4060e57ca53a2fd70fdb466afda80091dbc564dbc54d212d",
+    "poc/workloads/services/seller-svc/templates/01-seller-svc.yml": "a7fcb57e822226ce325dc77e5d112726e2ebf16e08af8614c0847a18268b6593",
+    "poc/workloads/services/seller-svc/values.yaml": "da7715b9a488c875890a228b29bc07287ad1b2aec2ebe9656b23eed4d1ea92e9",
+    "read.more.md": "451db98b7a1502894f8122fd9dbeb08ecadb5d2d6935d16f3a72112d0a9d5627",
+    "test/AmisAd.Lab.psm1": "383914b4b9b61b6e3a867080972b76e585a1a6b550f00b0ed09c934b06044f78",
+    "test/AmisAd.Regression.Tests.ps1": "5b3ce04ddb7dbf14f5f3081b997ca93c856b195f475adbd008a1828c8ea347d9",
+    "test/AmisAd.StashService.psm1": "520f06010a37edc1b55e0e586f389efad0d981be11b121065a2cd6e47e71167a",
+    "test/Clear-AmisAdLab.ps1": "a28234cb978268070a6d2c4eed00d4f6fd78145bd3bf82b3b3e77a7fde3aa820",
+    "test/Import-AmisAdHostHelper.ps1": "90b8399f5467f27e89ec5fd7097744bc82cbb564e2c46a58b76e0379388d4644",
+    "test/Initialize-AmisAdLab.ps1": "ad052e0296c1ac2afb69f8ad50c815bb3449f6f2502e8f1fbb6f05b57bb86c81",
+    "test/amisad.end-to-end.yml": "db45256bf131d0ec59f66aea49ca0cc8497869cc0c5c7a8be54144955f6a1d8c",
     "test/host-storage.requirements.json": "7fedaaec74f32f46dbb5ce635a46eb402d2830faac7579f1cdd78ed1c0537f36",
-    "test/initialize-lab.yml": "37c569ea9827c2bf0f7b98477e734ea505a833df6abf9ac72aa55d296db8ccb9",
+    "test/initialize-lab.yml": "a03eb5db2b60ca3776855d2adc32b8e0d619c6f3a7b213c60191401719e466db",
     "test/test.runner.yml": "9f036da14cdb1fab60970b33c643b0f0915928a7b246c4d1d25ed21eab88ef6c",
-    "tools/Analyzer.SilentCatch.psm1": "409c5fe4f2ee7e03b65f640afeff96aa82685f064617f88f8d4db54e87aedb6c",
-    "tools/Sync-Sbom.py": "d8821ac954e4847f09e2e72507d7ab99772ce2b2222552de512d60762dfb0d35",
-    "tools/Test-DocTranslation.py": "b1ff0b71cb62f2435da764e1571711f93ab6eaf3d91822d50571d9a821c814a7",
-    "tools/githooks/commit-msg": "a03cee6693b8972bdcaba9f8beca66cdac7366ab09da53492e1d2793b6577bd1",
-    "tools/githooks/pre-commit": "742e246ce65351efac375a18df0f01dea18629adb36045eed9c25bf4832fcbb2",
+    "tools/Analyzer.SilentCatch.psm1": "7d1d031af800bd568e8c73e1ec22fde0a1794b780a4348038abe41d922b7b7f6",
+    "tools/Sync-Sbom.py": "5499fd73a3401faa992e96c4f159c2759953f465feb391c087ed3666ab22b3dd",
+    "tools/Test-DocTranslation.py": "5df6b2971a42b3e496954ae490cfb52635547cb063e4c7e421af8b8c0681bd22",
+    "tools/githooks/commit-msg": "96bc09ad076e8083a67f05bd829145bb2469c316d94cbfb6d5266cf14131a6a6",
+    "tools/githooks/pre-commit": "bdeb996c897ba5c3426084600b8620fc82169c321e89087fe7409cdf0c623d31",
     "tools/sbom-policy.json": "cc46875247a0025215b8a7d189f6cdb5c22b76a71275fdb0cf0fb70ababe8ea2",
-    "tools/sbom_dependencies.py": "405277adcdc92f7382c4ad591f36efa35e969db26606ee1e6366d5fac50c51e7",
-    "tools/sbom_provisioning.py": "8cc11c0109eb87faaaf9303d2efbba372fa0fdf82f81c6016a0fdea18e5793cf"
+    "tools/sbom_dependencies.py": "45ac24276c59861d80b33238871eab1b15749ac18a6db4ba9b610bce3eae54d4",
+    "tools/sbom_provisioning.py": "4d51f1eadf2fc82f180450000a22565e04cb3e9b88792b37304d8c39908521a0"
   },
   "counts": {
     "repository": 189,
@@ -3212,7 +3212,7 @@
         "dependencies": [],
         "completeness": "declared",
         "notes": [
-          "Container OS/package contents were not scanned; tag-only images are mutable."
+          "Container OS/package contents were not scanned. Tag-only images are mutable."
         ],
         "version_constraint": "bookworm-slim"
       },
@@ -3282,7 +3282,7 @@
         "dependencies": [],
         "completeness": "declared",
         "notes": [
-          "Container OS/package contents were not scanned; tag-only images are mutable."
+          "Container OS/package contents were not scanned. Tag-only images are mutable."
         ],
         "version_constraint": "1.99-slim-bookworm"
       },
@@ -5685,7 +5685,7 @@
         ],
         "completeness": "declared",
         "notes": [
-          "Pub/Gradle transitive packages are unresolved; platform scaffolding is generated."
+          "Pub/Gradle transitive packages are unresolved. Platform scaffolding is generated."
         ],
         "version": "0.1.0",
         "purl": "pkg:pub/amisad_buyer@0.1.0"
@@ -5747,7 +5747,7 @@
           }
         ],
         "notes": [
-          "No Python package installation is required."
+          "No Python package installation is necessary."
         ]
       },
       {
@@ -5776,7 +5776,7 @@
         "evidence": [
           {
             "path": "poc/MODULE.bazel",
-            "line": 23,
+            "line": 24,
             "detail": "Bazel Rust toolchain pin"
           }
         ],
@@ -5799,14 +5799,14 @@
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
             "line": 25,
-            "detail": "target=ubuntu-server-24; action=apt-get install; requested=build-essential; conditional provisioning input; installed version and transitive dependencies unresolved"
+            "detail": "target=ubuntu-server-24; action=apt-get install; requested=build-essential (conditional provisioning input). The installed version and the transitive dependencies are unresolved"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ]
       },
       {
@@ -5818,15 +5818,15 @@
         "evidence": [
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.compile.sh",
-            "line": 164,
-            "detail": "target=ubuntu-server-24; action=apt-get install; requested=ca-certificates-java; conditional provisioning input; installed version and transitive dependencies unresolved"
+            "line": 166,
+            "detail": "target=ubuntu-server-24; action=apt-get install; requested=ca-certificates-java (conditional provisioning input). The installed version and the transitive dependencies are unresolved"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ]
       },
       {
@@ -5839,19 +5839,19 @@
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
             "line": 25,
-            "detail": "target=ubuntu-server-24; action=apt-get install; requested=curl; conditional provisioning input; installed version and transitive dependencies unresolved"
+            "detail": "target=ubuntu-server-24; action=apt-get install; requested=curl (conditional provisioning input). The installed version and the transitive dependencies are unresolved"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh",
             "line": 30,
-            "detail": "target=ubuntu-server-24; action=apt-get install; requested=curl; conditional provisioning input; installed version and transitive dependencies unresolved"
+            "detail": "target=ubuntu-server-24; action=apt-get install; requested=curl (conditional provisioning input). The installed version and the transitive dependencies are unresolved"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ]
       },
       {
@@ -5864,14 +5864,14 @@
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
             "line": 25,
-            "detail": "target=ubuntu-server-24; action=apt-get install; requested=git; conditional provisioning input; installed version and transitive dependencies unresolved"
+            "detail": "target=ubuntu-server-24; action=apt-get install; requested=git (conditional provisioning input). The installed version and the transitive dependencies are unresolved"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ]
       },
       {
@@ -5884,14 +5884,14 @@
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
             "line": 25,
-            "detail": "target=ubuntu-server-24; action=apt-get install; requested=pkg-config; conditional provisioning input; installed version and transitive dependencies unresolved"
+            "detail": "target=ubuntu-server-24; action=apt-get install; requested=pkg-config (conditional provisioning input). The installed version and the transitive dependencies are unresolved"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ]
       },
       {
@@ -5903,15 +5903,15 @@
         "evidence": [
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.db.sh",
-            "line": 137,
-            "detail": "target=ubuntu-server-24; action=apt-get install; requested=postgresql; conditional provisioning input; installed version and transitive dependencies unresolved"
+            "line": 138,
+            "detail": "target=ubuntu-server-24; action=apt-get install; requested=postgresql (conditional provisioning input). The installed version and the transitive dependencies are unresolved"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ]
       },
       {
@@ -5924,19 +5924,19 @@
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
             "line": 25,
-            "detail": "target=ubuntu-server-24; action=apt-get install; requested=python3; conditional provisioning input; installed version and transitive dependencies unresolved"
+            "detail": "target=ubuntu-server-24; action=apt-get install; requested=python3 (conditional provisioning input). The installed version and the transitive dependencies are unresolved"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh",
             "line": 30,
-            "detail": "target=ubuntu-server-24; action=apt-get install; requested=python3; conditional provisioning input; installed version and transitive dependencies unresolved"
+            "detail": "target=ubuntu-server-24; action=apt-get install; requested=python3 (conditional provisioning input). The installed version and the transitive dependencies are unresolved"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ]
       },
       {
@@ -5948,20 +5948,20 @@
         "evidence": [
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
-            "line": 128,
-            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/bazelbuild/bazelisk/releases/download/v1.30.0/bazelisk-linux-amd64; installed payload dependencies unresolved"
+            "line": 129,
+            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/bazelbuild/bazelisk/releases/download/v1.30.0/bazelisk-linux-amd64 (installed payload dependencies unresolved)"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
-            "line": 128,
-            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/bazelbuild/bazelisk/releases/download/v1.30.0/bazelisk-linux-arm64; installed payload dependencies unresolved"
+            "line": 129,
+            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/bazelbuild/bazelisk/releases/download/v1.30.0/bazelisk-linux-arm64 (installed payload dependencies unresolved)"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ],
         "version": "1.30.0"
       },
@@ -5974,30 +5974,30 @@
         "evidence": [
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.nats.sh",
-            "line": 64,
-            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/nats-io/nats-server/releases/download/v2.15.4/nats-server-v2.15.4-linux-amd64.tar.gz; installed payload dependencies unresolved"
+            "line": 65,
+            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/nats-io/nats-server/releases/download/v2.15.4/nats-server-v2.15.4-linux-amd64.tar.gz (installed payload dependencies unresolved)"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.nats.sh",
-            "line": 66,
-            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/nats-io/nats-server/releases/download/v2.15.4/nats-server-v2.15.4-linux-amd64.tar.gz; installed payload dependencies unresolved"
+            "line": 67,
+            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/nats-io/nats-server/releases/download/v2.15.4/nats-server-v2.15.4-linux-amd64.tar.gz (installed payload dependencies unresolved)"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.nats.sh",
-            "line": 64,
-            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/nats-io/nats-server/releases/download/v2.15.4/nats-server-v2.15.4-linux-arm64.tar.gz; installed payload dependencies unresolved"
+            "line": 65,
+            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/nats-io/nats-server/releases/download/v2.15.4/nats-server-v2.15.4-linux-arm64.tar.gz (installed payload dependencies unresolved)"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.nats.sh",
-            "line": 66,
-            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/nats-io/nats-server/releases/download/v2.15.4/nats-server-v2.15.4-linux-arm64.tar.gz; installed payload dependencies unresolved"
+            "line": 67,
+            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://github.com/nats-io/nats-server/releases/download/v2.15.4/nats-server-v2.15.4-linux-arm64.tar.gz (installed payload dependencies unresolved)"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ],
         "version": "2.15.4"
       },
@@ -6011,19 +6011,19 @@
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
             "line": 82,
-            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://static.rust-lang.org/rustup/archive/1.29.3/aarch64-unknown-linux-gnu/rustup-init; installed payload dependencies unresolved"
+            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://static.rust-lang.org/rustup/archive/1.29.3/aarch64-unknown-linux-gnu/rustup-init (installed payload dependencies unresolved)"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
             "line": 82,
-            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-unknown-linux-gnu/rustup-init; installed payload dependencies unresolved"
+            "detail": "target=ubuntu-server-24; action=downloaded provisioning artifact; source=https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-unknown-linux-gnu/rustup-init (installed payload dependencies unresolved)"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ],
         "version": "1.29.3"
       },
@@ -6037,64 +6037,64 @@
           {
             "path": "poc/components/edge/slice-runtime/Dockerfile",
             "line": 12,
-            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/ads-svc/Dockerfile",
             "line": 12,
-            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/audit-svc/Dockerfile",
             "line": 12,
-            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/connect-svc/Dockerfile",
             "line": 12,
-            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/fabric-coordinator/Dockerfile",
             "line": 12,
-            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/identity-mock/Dockerfile",
             "line": 12,
-            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/insights-svc/Dockerfile",
             "line": 12,
-            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/ledger-svc/Dockerfile",
             "line": 12,
-            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/platform-svc/Dockerfile",
             "line": 12,
-            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/resource-svc/Dockerfile",
             "line": 12,
-            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/seller-svc/Dockerfile",
             "line": 12,
-            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=debian:bookworm-slim (the tags can move, and the transitive image contents are unresolved)"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ],
         "version_constraint": "bookworm-slim"
       },
@@ -6108,14 +6108,14 @@
           {
             "path": "poc/workloads/services/ads-svc/values.yaml",
             "line": 5,
-            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/ads-svc:latest; tags may move; transitive image contents unresolved"
+            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/ads-svc:latest (the tags can move, and the transitive image contents are unresolved)"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ],
         "version_constraint": "latest"
       },
@@ -6129,14 +6129,14 @@
           {
             "path": "poc/workloads/services/audit-svc/values.yaml",
             "line": 5,
-            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/audit-svc:latest; tags may move; transitive image contents unresolved"
+            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/audit-svc:latest (the tags can move, and the transitive image contents are unresolved)"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ],
         "version_constraint": "latest"
       },
@@ -6150,14 +6150,14 @@
           {
             "path": "poc/workloads/services/connect-svc/values.yaml",
             "line": 5,
-            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/connect-svc:latest; tags may move; transitive image contents unresolved"
+            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/connect-svc:latest (the tags can move, and the transitive image contents are unresolved)"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ],
         "version_constraint": "latest"
       },
@@ -6171,14 +6171,14 @@
           {
             "path": "poc/workloads/services/fabric-coordinator/values.yaml",
             "line": 5,
-            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/fabric-coordinator:latest; tags may move; transitive image contents unresolved"
+            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/fabric-coordinator:latest (the tags can move, and the transitive image contents are unresolved)"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ],
         "version_constraint": "latest"
       },
@@ -6192,14 +6192,14 @@
           {
             "path": "poc/workloads/services/identity-mock/values.yaml",
             "line": 5,
-            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/identity-mock:latest; tags may move; transitive image contents unresolved"
+            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/identity-mock:latest (the tags can move, and the transitive image contents are unresolved)"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ],
         "version_constraint": "latest"
       },
@@ -6213,14 +6213,14 @@
           {
             "path": "poc/workloads/services/insights-svc/values.yaml",
             "line": 5,
-            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/insights-svc:latest; tags may move; transitive image contents unresolved"
+            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/insights-svc:latest (the tags can move, and the transitive image contents are unresolved)"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ],
         "version_constraint": "latest"
       },
@@ -6234,14 +6234,14 @@
           {
             "path": "poc/workloads/services/ledger-svc/values.yaml",
             "line": 5,
-            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/ledger-svc:latest; tags may move; transitive image contents unresolved"
+            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/ledger-svc:latest (the tags can move, and the transitive image contents are unresolved)"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ],
         "version_constraint": "latest"
       },
@@ -6255,14 +6255,14 @@
           {
             "path": "poc/workloads/services/platform-svc/values.yaml",
             "line": 5,
-            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/platform-svc:latest; tags may move; transitive image contents unresolved"
+            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/platform-svc:latest (the tags can move, and the transitive image contents are unresolved)"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ],
         "version_constraint": "latest"
       },
@@ -6276,14 +6276,14 @@
           {
             "path": "poc/workloads/services/resource-svc/values.yaml",
             "line": 5,
-            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/resource-svc:latest; tags may move; transitive image contents unresolved"
+            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/resource-svc:latest (the tags can move, and the transitive image contents are unresolved)"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ],
         "version_constraint": "latest"
       },
@@ -6297,14 +6297,14 @@
           {
             "path": "poc/workloads/services/seller-svc/values.yaml",
             "line": 5,
-            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/seller-svc:latest; tags may move; transitive image contents unresolved"
+            "detail": "target=shared-or-configured; action=container image declaration; reference=localhost:5000/amisad/seller-svc:latest (the tags can move, and the transitive image contents are unresolved)"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ],
         "version_constraint": "latest"
       },
@@ -6318,12 +6318,12 @@
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.workload.k8s.amisad.sh",
             "line": 120,
-            "detail": "target=ubuntu-server-24; action=container create; reference=registry:3.1.5); tags may move; transitive image contents unresolved"
+            "detail": "target=ubuntu-server-24; action=container create; reference=registry:3.1.5) (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.workload.k8s.amisad.sh",
             "line": 113,
-            "detail": "target=ubuntu-server-24; action=container pull; reference=registry@sha256:4462e9291b968e7103f505f94c7613450e6939a5e74809470b3984353f116e8e; tags may move; transitive image contents unresolved"
+            "detail": "target=ubuntu-server-24; action=container pull; reference=registry@sha256:4462e9291b968e7103f505f94c7613450e6939a5e74809470b3984353f116e8e (the tags can move, and the transitive image contents are unresolved)"
           }
         ],
         "hashes": [
@@ -6335,7 +6335,7 @@
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ]
       },
       {
@@ -6348,64 +6348,64 @@
           {
             "path": "poc/components/edge/slice-runtime/Dockerfile",
             "line": 6,
-            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/ads-svc/Dockerfile",
             "line": 6,
-            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/audit-svc/Dockerfile",
             "line": 6,
-            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/connect-svc/Dockerfile",
             "line": 6,
-            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/fabric-coordinator/Dockerfile",
             "line": 6,
-            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/identity-mock/Dockerfile",
             "line": 6,
-            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/insights-svc/Dockerfile",
             "line": 6,
-            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/ledger-svc/Dockerfile",
             "line": 6,
-            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/platform-svc/Dockerfile",
             "line": 6,
-            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/resource-svc/Dockerfile",
             "line": 6,
-            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm (the tags can move, and the transitive image contents are unresolved)"
           },
           {
             "path": "poc/components/services/seller-svc/Dockerfile",
             "line": 6,
-            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm; tags may move; transitive image contents unresolved"
+            "detail": "target=container; action=Dockerfile FROM; reference=rust:1.99-slim-bookworm (the tags can move, and the transitive image contents are unresolved)"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ],
         "version_constraint": "1.99-slim-bookworm"
       },
@@ -6418,20 +6418,20 @@
         "evidence": [
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
-            "line": 109,
-            "detail": "target=ubuntu-server-24; action=rustup toolchain install; requested=1.99.1; release channel may be floating"
+            "line": 110,
+            "detail": "target=ubuntu-server-24; action=rustup toolchain install; requested=1.99.1 (the release channel can be floating)"
           },
           {
             "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
             "line": 91,
-            "detail": "target=ubuntu-server-24; action=rustup-init --default-toolchain; compiler/toolchain declaration"
+            "detail": "target=ubuntu-server-24; action=rustup-init --default-toolchain (compiler/toolchain declaration)"
           }
         ],
         "hashes": [],
         "dependencies": [],
         "completeness": "source-declared",
         "notes": [
-          "Conditional source declaration; installed state and transitive dependencies are not resolved."
+          "Conditional source declaration. Installed state and transitive dependencies are not resolved."
         ],
         "version": "1.99.1"
       }
@@ -6441,36 +6441,36 @@
     {
       "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
       "line": 82,
-      "detail": "installer/action requires source or artifact resolution: curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout 15 --max-time 600 -o \"$work/rustup-init\"  \"https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/${target}/rustup-init\" || rc=$?",
+      "detail": "source or artifact resolution is necessary for the installer/action: curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout 15 --max-time 600 -o \"$work/rustup-init\"  \"https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/${target}/rustup-init\" || rc=$?",
       "status": "unresolved"
     },
     {
       "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
       "line": 85,
-      "detail": "installer/action requires source or artifact resolution: amisad_verify_pinned \"$work/rustup-init\" \"$sha\" \"rustup-init ${RUSTUP_VERSION} (${target})\" || rc=1",
+      "detail": "source or artifact resolution is necessary for the installer/action: amisad_verify_pinned \"$work/rustup-init\" \"$sha\" \"rustup-init ${RUSTUP_VERSION} (${target})\" || rc=1",
       "status": "unresolved"
     },
     {
       "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
       "line": 88,
-      "detail": "installer/action requires source or artifact resolution: chmod 0755 \"$work/rustup-init\"",
+      "detail": "source or artifact resolution is necessary for the installer/action: chmod 0755 \"$work/rustup-init\"",
       "status": "unresolved"
     },
     {
       "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-build.tools.sh",
       "line": 91,
-      "detail": "installer/action requires source or artifact resolution: \"$work/rustup-init\" -y --default-toolchain 1.99.1 || rc=$?",
+      "detail": "source or artifact resolution is necessary for the installer/action: \"$work/rustup-init\" -y --default-toolchain 1.99.1 || rc=$?",
       "status": "unresolved"
     },
     {
       "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh",
-      "line": 139,
+      "line": 140,
       "detail": "download action has no literal software-artifact URL: links=$(curl -fsS --noproxy '*'  \"${stash}/api/stashes?username=amisad-poc&filename=${label}&limit=10\"  | grep -o '\"permalink\":\"[^\"]*\"' | cut -d'\"' -f4 || true)",
       "status": "unresolved"
     },
     {
       "path": "poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh",
-      "line": 154,
+      "line": 155,
       "detail": "download action has no literal software-artifact URL: if ! curl -fsS --noproxy '*' \"$url\" -o \"$dest\"; then",
       "status": "unresolved"
     },
@@ -6550,6 +6550,6 @@
   "limitations": [
     "Inventories describe repository declarations, not installed machines.",
     "No package restores, external resolution, vulnerability scan, or inferred licenses.",
-    "Floating versions and transitives absent from existing manifests/locks remain unresolved."
+    "Floating versions and transitives that are not in the manifests/locks stay unresolved."
   ]
 }

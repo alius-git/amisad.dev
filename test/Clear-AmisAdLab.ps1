@@ -18,9 +18,9 @@
 
 <#
 .SYNOPSIS
-    Tear down the AmisAd POC lab to a known-clean host: remove every amisad-*
-    VM (and its storage), then sweep orphaned VM files. Runs on any Yuruna
-    host platform (Hyper-V, KVM, UTM).
+    Clean the host of the AmisAd POC lab: remove all amisad-* VMs (and their
+    storage), then sweep orphaned VM files. Runs on all host platforms
+    (Hyper-V, KVM, UTM).
 .DESCRIPTION
     See https://yuruna.link/42010605-00b0.
 .PARAMETER yuruna_root
@@ -54,10 +54,10 @@ Write-Information -MessageData "Lab teardown on '$host_platform' (framework: $yu
 # operation stops with a hypervisor message that does not give the correction.
 if (-not (Test-HostRequirement -host_platform $host_platform)) { exit 1 }
 
-# Every lab VM is named amisad-<role> (amisad-build, amisad-core,
-# amisad-edge-a/b, and the amisad-core-k8s intermediate), so one prefix
-# selects the whole topology -- including a remnant from a renamed or
-# half-created VM that no hard-coded name list would know about.
+# Each lab VM has the name amisad-<role> (amisad-build, amisad-core,
+# amisad-edge-a/b, and the amisad-core-k8s intermediate). Thus one prefix
+# selects the full topology, also the parts of a renamed or incomplete VM that
+# a hard-coded name list does not contain.
 $lab_vm_prefix = 'amisad-'
 
 # --- REGION: Refuse concurrent runner
@@ -68,7 +68,7 @@ if (-not $env:YURUNA_CYCLE_CONTEXT) {
         $runner_pid = 0
         try { $runner_pid = [int]((Get-Content -LiteralPath $runner_pid_file -Raw).Trim()) } catch { $runner_pid = 0 }
         if ($runner_pid -gt 0 -and (Get-Process -Id $runner_pid -ErrorAction SilentlyContinue)) {
-            throw "A Yuruna test runner (PID $runner_pid) is active; stop it before clearing the lab."
+            throw "A Yuruna test runner (PID $runner_pid) is active. Stop it before you clear the lab."
         }
     }
 }
@@ -76,11 +76,11 @@ if (-not $env:YURUNA_CYCLE_CONTEXT) {
 Stop-LabConsole -host_platform $host_platform
 
 # --- REGION: Clean start
-# Remove-TestVM.ps1 already force-stops and removes each matching VM
-# through the host contract and finishes with the orphaned-file sweep, so
-# this is the whole teardown. Its non-zero exit means a VM survived; that
-# is propagated rather than swallowed, because the next stage would then be
-# building on top of a stale VM whose disk no longer matches its definition.
+# Remove-TestVM.ps1 is the full teardown. It force-stops and removes each
+# matching VM through the host contract and then sweeps the orphaned files.
+# Its non-zero exit shows that a VM stayed. This script forwards that exit,
+# because the next stage must not build on a previous VM with a disk that does
+# not match its definition.
 $sweep_script = Join-Path $yuruna_root 'operate/Remove-TestVM.ps1'
 if (-not (Test-Path -LiteralPath $sweep_script)) {
     throw "Remove-TestVM.ps1 not found at '$sweep_script' (set -yuruna_root)."
@@ -88,8 +88,8 @@ if (-not (Test-Path -LiteralPath $sweep_script)) {
 
 $exit_code = 0
 if ($PSCmdlet.ShouldProcess("VMs named $lab_vm_prefix*", 'Stop, remove, and sweep files')) {
-    # Child process isolates the framework script's own `exit`; elevation is
-    # inherited from this (already elevated) session.
+    # The child process isolates the `exit` of the framework script. It
+    # inherits the elevation of this (elevated) session.
     pwsh -NoProfile -File $sweep_script -Prefix $lab_vm_prefix
     $exit_code = $LASTEXITCODE
 }

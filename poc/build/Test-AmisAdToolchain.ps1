@@ -15,8 +15,8 @@
 #>
 
 # AmisAd POC toolchain check. All three toolchains are REQUIRED (plus Bazel):
-# fails fast with a clear message before any build starts.
-# Optional tools (docker, helm, kubectl) are reported but do not fail the check.
+# stops with a clear message before a build starts. Optional tools (docker,
+# helm, kubectl) are reported but do not stop the check.
 [CmdletBinding()]
 param()
 
@@ -63,15 +63,15 @@ function Test-Tool {
 
 $InformationPreference = 'Continue'
 Write-Information "AmisAd POC toolchain check - required toolchains:"
-Test-Tool -Name 'bazel'   -Candidates @('bazelisk', 'bazel') -version_args '--version' -Required $true  -Hint 'install bazelisk (https://github.com/bazelbuild/bazelisk); .bazelversion pins Bazel'
+Test-Tool -Name 'bazel'   -Candidates @('bazelisk', 'bazel') -version_args '--version' -Required $true  -Hint 'install bazelisk (https://github.com/bazelbuild/bazelisk). The file .bazelversion pins Bazel'
 Test-Tool -Name 'rust'    -Candidates @('cargo')             -version_args '--version' -Required $true  -Hint 'install rustup (https://rustup.rs)'
 Test-Tool -Name 'node'    -Candidates @('node')              -version_args '--version' -Required $true  -Hint 'install Node.js LTS (https://nodejs.org)'
 Test-Tool -Name 'npm'     -Candidates @('npm')               -version_args '--version' -Required $true  -Hint 'ships with Node.js'
 Test-Tool -Name 'flutter' -Candidates @('flutter')           -version_args '--version' -Required $true  -Hint 'install the Flutter SDK (https://flutter.dev)'
-Write-Information 'Optional (needed for images/deploys, not for bazel build):'
+Write-Information 'Optional (necessary for images/deploys, not for bazel build):'
 Test-Tool -Name 'docker'  -Candidates @('docker')            -version_args '--version' -Required $false -Hint 'needed by build/New-AmisAdContainerImage.ps1'
-Test-Tool -Name 'helm'    -Candidates @('helm')              -version_args 'version --short' -Required $false -Hint 'needed to lint/deploy workloads/'
-Test-Tool -Name 'kubectl' -Candidates @('kubectl')           -version_args 'version --client' -Required $false -Hint 'needed for cluster deploys'
+Test-Tool -Name 'helm'    -Candidates @('helm')              -version_args 'version --short' -Required $false -Hint 'necessary to lint/deploy workloads/'
+Test-Tool -Name 'kubectl' -Candidates @('kubectl')           -version_args 'version --client' -Required $false -Hint 'necessary for cluster deploys'
 
 if ($failures.Count -gt 0) {
     Write-Error ("Test-AmisAdToolchain FAILED - missing or unusable required toolchains: {0}" -f ($failures -join ', '))

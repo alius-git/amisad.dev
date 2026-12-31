@@ -4,10 +4,10 @@
 # Copyright (c) 2026-2027 by Alisson Sol et al.
 # GUID: 42e12e08-2154-4d94-bc8c-0b468677317c
 #
-# Orchestration sequence: InvokeTestSequence steps run under one status.json
-# cycle (one dashboard row per inner sequence). initialize-lab is a HOST action
-# (lab teardown + topology build) run before the guest scenarios; s004 is the
-# only scenario that needs both edges live.
+# Orchestration sequence: InvokeTestSequence steps run in one status.json cycle
+# (one dashboard row for each inner sequence). initialize-lab is a HOST action
+# (lab teardown + topology build) that runs before the guest scenarios. Only
+# scenario s004 must have the two edges in operation.
 
 name: amisad.end-to-end
 description: Tear down, rebuild, and start the AmisAd lab, then run scenarios s001 through s010 in order.

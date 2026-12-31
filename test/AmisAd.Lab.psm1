@@ -18,9 +18,9 @@ function Invoke-AmisAdScript {
     .SYNOPSIS
         Run a child PowerShell script, preserve scalar arguments, and stream its logs to disk.
     .DESCRIPTION
-        The child isolates scripts that use exit. ArgumentList preserves spaces and empty
-        arguments without shell quoting. Both pipes drain concurrently, so verbose stages
-        cannot deadlock or accumulate their entire output in memory.
+        The child isolates scripts that use exit. ArgumentList keeps spaces and empty
+        arguments without shell quoting. The two pipes drain concurrently. Thus verbose
+        stages cannot deadlock or collect their full output in memory.
     #>
     [CmdletBinding()]
     [OutputType([int])]
@@ -130,10 +130,10 @@ function Get-AmisAdStorageAdmission {
     .SYNOPSIS
         Check the topology's actual storage volumes and retain the admission evidence.
     .DESCRIPTION
-        The optional driver helper allows this project to run with older frameworks.
-        An unavailable probe is recorded explicitly; a measured shortage stops the
-        stage. Disk growth is reserved before provisioning, not charged again after
-        the disks and checkpoints already exist.
+        The driver helper is optional, thus this project can run with previous
+        frameworks. An unavailable probe is recorded, but a measured shortage stops
+        the stage. Disk growth is reserved before provisioning, and is not counted
+        again when the disks and checkpoints are there.
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
@@ -212,12 +212,13 @@ function Remove-InstallMedia {
 function Set-EdgeVMRam {
     <#
     .SYNOPSIS
-        Shrink Hyper-V edges before checkpointing; KVM/UTM memory is set during provisioning.
+        Decrease the memory of Hyper-V edges before checkpoints. Provisioning sets KVM/UTM
+        memory.
     #>
     [CmdletBinding(SupportsShouldProcess)]
     param([string]$name, [Parameter(Mandatory)][string]$host_platform)
     if ($host_platform -ne 'host.windows.hyper-v') {
-        Write-Verbose "Set-EdgeVMRam: guest memory is a provisioning-time property on '$host_platform'; leaving $name as built."
+        Write-Verbose "Set-EdgeVMRam: provisioning sets the guest memory on '$host_platform', thus $name stays as it was built."
         return
     }
     if (-not $PSCmdlet.ShouldProcess($name, 'Set static memory to 4GB')) { return }
@@ -229,7 +230,8 @@ function Set-EdgeVMRam {
 function Start-AmisAdVM {
     <#
     .SYNOPSIS
-        Start through the host contract and confirm that the VM reached running state.
+        Start through the host contract and make sure that the VM is in the running
+        state.
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([hashtable])]
@@ -243,9 +245,10 @@ function Start-AmisAdVM {
         return @{ started = $false; vm_startup_error = $_.Exception.Message; kind = 'error'; control_hung = $false; vm_name = $name }
     }
     if ($record -isnot [hashtable]) { return @{ started = $false; vm_startup_error = 'Start-YurunaVM returned no status record'; kind = 'error'; control_hung = $false; vm_name = $name } }
-    # The host contract's record may name the failure kind and whether the
-    # hypervisor's control channel stopped acting; a driver that does not
-    # report them reads as 'none', so the caller's retry policy is unchanged.
+    # The host contract record can give the failure kind and tell if the
+    # control channel of the hypervisor stopped. If a driver does not report
+    # them, the kind is 'none' and the retry policy of the caller does not
+    # change.
     $kind = if ($record.Contains('kind') -and -not [string]::IsNullOrWhiteSpace("$($record['kind'])")) { [string]$record['kind'] } else { 'none' }
     $control_hung = $record.Contains('control_hung') -and [bool]$record['control_hung']
     $result = @{ started = $false; vm_startup_error = "$($record.error_message)"; kind = $kind; control_hung = $control_hung; vm_name = $name }
@@ -276,7 +279,8 @@ function Start-AmisAdVM {
 function Start-AmisAdEdge {
     <#
     .SYNOPSIS
-        Start all region edges, then require a fresh valid address from each.
+        Start all region edges, which must then each report a new valid
+        address.
     .DESCRIPTION
         See https://yuruna.link/42010605-0006.
     #>
@@ -292,17 +296,17 @@ function Start-AmisAdEdge {
     $address = @{}
     $reported_at = @{}
     $lines = [System.Collections.Generic.List[string]]::new()
-    # Once a start reports that the hypervisor's control channel stopped
-    # acting, every further start would wait out the same timeout against the
-    # same hung channel: the remaining attempts and edges are skipped, and the
-    # verdict names the edge that saw it.
+    # If a start reports that the control channel of the hypervisor stopped,
+    # each subsequent start waits for the same timeout on the same channel.
+    # Thus the other attempts and edges are skipped, and the verdict names the
+    # edge that reported it.
     $control_hung = $false
     $hung_edge = ''
     $storage_blocked = ''
     foreach ($edge in $name) {
         $report = Join-Path $log_root "handoff/$edge.ip.txt"
         $state[$edge] = @{ ip_address_file = $report; start = (Get-Date); started = $false; ready = $false; vm_startup_error = 'not attempted'; kind = 'none'; attempts = 0 }
-        if (-not $PSCmdlet.ShouldProcess($edge, 'Remove stale IP address file and start VM')) { continue }
+        if (-not $PSCmdlet.ShouldProcess($edge, 'Remove previous IP address file and start VM')) { continue }
         if ($control_hung) {
             $state[$edge].vm_startup_error = "not attempted: the hypervisor control channel stopped acting on start requests (reported for $hung_edge)"
             $state[$edge].kind = 'apple-event'
@@ -310,7 +314,7 @@ function Start-AmisAdEdge {
             continue
         }
         if ($storage_blocked) {
-            $state[$edge].vm_startup_error = "not attempted: storage capacity must improve before further starts (reported for $storage_blocked)"
+            $state[$edge].vm_startup_error = "not attempted: storage capacity must improve before more starts (reported for $storage_blocked)"
             $state[$edge].kind = 'storage-capacity'
             $lines.Add("Start-YurunaVM $edge skipped: $($state[$edge].vm_startup_error)")
             continue
@@ -332,13 +336,13 @@ function Start-AmisAdEdge {
             $lines.Add("Start-YurunaVM $edge attempt ${attempt}/3 failed: $($started.vm_startup_error)")
             if ($state[$edge].kind -eq 'storage-capacity' -or ($started.Contains('error_code') -and $started.error_code -in @('0x80070070', '0x80070027'))) {
                 $storage_blocked = $edge
-                $lines.Add("Start-YurunaVM $edge`: storage capacity must improve before retrying; no further start is attempted.")
+                $lines.Add("Start-YurunaVM ${edge}: more storage capacity is necessary before a retry, thus no further start is attempted.")
                 break
             }
             if ($started.Contains('control_hung') -and [bool]$started.control_hung) {
                 $control_hung = $true
                 $hung_edge = $edge
-                $lines.Add("Start-YurunaVM $edge`: the hypervisor control channel is not acting on start requests; no further start is attempted.")
+                $lines.Add("Start-YurunaVM ${edge}: the hypervisor control channel does not process start requests, thus no further start is attempted.")
                 break
             }
             if ($attempt -lt 3) { Start-Sleep -Seconds $poll_seconds }
@@ -355,9 +359,9 @@ function Start-AmisAdEdge {
                 $parsed = $null
                 if ($reported -and [Net.IPAddress]::TryParse($reported.Trim(), [ref]$parsed)) {
                     $address[$edge] = $reported.Trim()
-                    # When the report was written is what later evidence is
-                    # read against: an address can be fresh at the report and
-                    # still not be one the host's own discovery can find.
+                    # Subsequent evidence is compared with the time of the
+                    # report. An address can be new at the report although the
+                    # discovery of the host cannot find it.
                     $reported_at[$edge] = $written.ToUniversalTime().ToString('o')
                     $lines.Add("$edge reported $($address[$edge]) at $($reported_at[$edge]).")
                     $state[$edge].ready = $true
@@ -368,29 +372,28 @@ function Start-AmisAdEdge {
             if ((Get-Date) -ge $deadline) { break }
             Start-Sleep -Seconds $poll_seconds
         } while ((Get-Date) -lt $deadline)
-        if (-not $state[$edge].ready) { $state[$edge].vm_startup_error = 'started but never reported a fresh valid IP address' }
+        if (-not $state[$edge].ready) { $state[$edge].vm_startup_error = 'started but did not report a new valid IP address' }
     }
     $missing = @($name | Where-Object { -not $state[$_].ready })
-    return @{ Ok = $missing.Count -eq 0; State = $state; Address = $address; reported_at = $reported_at; Missing = $missing
-              Lines = [string[]]$lines; control_hung = $control_hung; hung_edge = $hung_edge }
+    return @{ ok = $missing.Count -eq 0; state = $state; address = $address; reported_at = $reported_at; missing = $missing
+              lines = [string[]]$lines; control_hung = $control_hung; hung_edge = $hung_edge }
 }
 
 # --- REGION: Get-AmisAdEdgeFailure
 function Get-AmisAdEdgeFailure {
     <#
     .SYNOPSIS
-        Turn a failed Start-AmisAdEdge result into the classified failure the
-        cycle record and the remediation loop can route on.
+        Change an unsuccessful Start-AmisAdEdge result into the classified
+        failure for the cycle record and the remediation loop.
     .DESCRIPTION
-        A hypervisor whose control channel stopped acting on start requests is
-        `hypervisor_unresponsive`: nothing about the edges is wrong, retrying
-        waits out the same timeouts, and only restarting the hypervisor
-        application repairs it. Every other way an edge fails to come up --
-        a refused start, a VM that never reached running, a boot that never
-        reported its address -- is `provisioning_failure`, the class the
-        framework's own Start-YurunaVM stage uses. One row per missing edge carries
-        what was observed, so the record names the edge and its VM startup error rather
-        than only the stage.
+        If the control channel of a hypervisor does not act on start requests, the
+        class is `hypervisor_unresponsive`. The edges are correct, retries wait for the
+        same timeouts, and only a restart of the hypervisor application repairs it. All
+        other edge startup failures are `provisioning_failure`, the class of the
+        Start-YurunaVM stage of the framework (a rejected start, a VM that did not get
+        to running, a boot that did not report its address). Each missing edge has one
+        row with the observed data, thus the record names the edge and its VM startup
+        error, not only the stage.
     .OUTPUTS
         [hashtable] failure_class, error_message, dependency_failures ([hashtable[]]).
     #>
@@ -399,8 +402,8 @@ function Get-AmisAdEdgeFailure {
     param([Parameter(Mandatory)][hashtable]$edge_startup)
     $control_hung = $edge_startup.Contains('control_hung') -and [bool]$edge_startup['control_hung']
     $rows = [System.Collections.Generic.List[hashtable]]::new()
-    foreach ($edge in @($edge_startup['Missing'])) {
-        $edge_state = $edge_startup['State'][$edge]
+    foreach ($edge in @($edge_startup['missing'])) {
+        $edge_state = $edge_startup['state'][$edge]
         $kind = if ($edge_state -and $edge_state.Contains('kind')) { [string]$edge_state['kind'] } else { 'none' }
         $outcome = if ($edge_state -and $edge_state['started']) { 'no-ip-report' }
                    elseif ($kind -eq 'apple-event') { 'start-not-acted' }
@@ -418,7 +421,7 @@ function Get-AmisAdEdgeFailure {
         }
         $rows.Add($row)
     }
-    $detail = (@($edge_startup['Missing'] | ForEach-Object { "$_ ($($edge_startup['State'][$_]['vm_startup_error']))" })) -join '; '
+    $detail = (@($edge_startup['missing'] | ForEach-Object { "$_ ($($edge_startup['state'][$_]['vm_startup_error']))" })) -join '; '
     $failure_class = if ($control_hung) { 'hypervisor_unresponsive' } else { 'provisioning_failure' }
     $message = if ($control_hung) {
         "The hypervisor control channel stopped acting on start requests while bringing up the region edges (first seen on $($edge_startup['hung_edge'])): $detail"
@@ -432,21 +435,21 @@ function Get-AmisAdEdgeFailure {
 function Write-AmisAdLabFailure {
     <#
     .SYNOPSIS
-        Preserve a failed warm-up stage as a classified cycle failure record.
+        Record a warm-up stage failure as a classified cycle failure.
     .DESCRIPTION
-        Initialize-AmisAdLab runs as a host action in a child process: its exit code
-        reaches the orchestrator, its Write-Error text reaches only the
-        transcript, and the cycle's failure record would otherwise say no more
-        than "exited 1". The framework's infra-stage writer puts a schema-v2
-        last_failure.json and a step_failure event in place, and the
-        orchestrator inherits the class and description from that file. The
-        same path the stash preflight uses; nothing here can fail the stage.
+        Initialize-AmisAdLab runs as a host action in a child process. The
+        orchestrator gets only its exit code, and its Write-Error text goes only to
+        the transcript. Without more data, the failure record of the cycle shows
+        only "exited 1". Thus the infra-stage writer of the framework writes a
+        step_failure event and a schema-v2 last_failure.json, which gives the
+        orchestrator the class and description. The stash preflight uses the same
+        path, and an error here does not stop the stage.
     .PARAMETER yuruna_root
         Framework checkout providing the shared failure record writer.
     .PARAMETER host_platform
         Detected host platform for the failure record.
     .PARAMETER Stage
-        The warm-up stage that failed, recorded as the action.
+        The warm-up stage with the failure, recorded as the action.
     .PARAMETER failure_class
         A canonical class from the framework's failure taxonomy.
     .PARAMETER error_message
@@ -454,20 +457,21 @@ function Write-AmisAdLabFailure {
     .PARAMETER dependency_failures
         Per-item evidence rows, kept under context.dependency_failures.
     .PARAMETER vm_name
-        The VM whose startup or guest operation failed.
+        The VM with the startup error or guest operation error.
     .PARAMETER startup_failure
         Structured driver evidence retained through the startup wrappers.
     .PARAMETER Address
-        The address used by a failed SSH readiness probe.
+        The address of the unsuccessful SSH readiness probe.
     .PARAMETER probe_failure
-        The result of a failed SSH readiness probe running only 'true'.
+        The result of an unsuccessful SSH readiness probe that runs only
+        'true'.
     .OUTPUTS
-        [bool] $true when the record was handed to the framework writer.
+        [bool] $true if the framework writer got the record.
     #>
     [CmdletBinding()]
     [OutputType([bool])]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Writes diagnostic evidence for a stage that has already failed; no lab resource is modified.')]
+        Justification = 'Writes diagnostic evidence for a failed stage. It does not change a lab resource.')]
     param(
         [Parameter(Mandatory)][string]$yuruna_root,
         [Parameter(Mandatory)][string]$host_platform,
@@ -482,8 +486,8 @@ function Write-AmisAdLabFailure {
     )
     if ([string]::IsNullOrWhiteSpace($env:YURUNA_LOG_DIR)) { return $false }
     try {
-        # Host actions run in a child process, so the parent's loaded builders
-        # are not inherited even though its log directory is.
+        # Host actions run in a child process. The child gets the log
+        # directory of the parent, but not its loaded builders.
         foreach ($module_name in 'Test.SequenceFailureState.psm1', 'Test.StateFile.psm1', 'Test.InnerRunner.psm1') {
             Import-Module (Join-Path $yuruna_root "framework/runner/modules/$module_name") -Global -DisableNameChecking -ErrorAction Stop
         }
@@ -500,7 +504,7 @@ function Write-AmisAdLabFailure {
             $rows += @{ area = 'guest-ssh'; vm_name = $vm_name; address = $address; outcome = 'probe-failed';
                 exit_code = $probe_failure.exit_code; output = $probe_failure.output }
         }
-        $write_args = @{ Stage = $stage; failure_class = $failure_class; Severity = 'hard'; guest_key = '(orchestration)';
+        $write_args = @{ stage = $stage; failure_class = $failure_class; severity = 'hard'; guest_key = '(orchestration)';
             vm_name = $vm_name; error_message = $error_message; host_platform = $host_platform; dependency_failures = [hashtable[]]$rows }
         $writer = Get-Command Write-CycleInfraFailure -ErrorAction Stop
         foreach ($field in 'host_memory', 'host_storage') {
@@ -518,29 +522,29 @@ function Write-AmisAdLabFailure {
 function Save-AmisAdControlSnapshot {
     <#
     .SYNOPSIS
-        Record the hypervisor's control-channel state beside the stage logs
-        when the edges failed to come up, on a host whose driver can.
+        If the edges do not start, and if the host driver can, record the
+        hypervisor control-channel state with the stage logs.
     .DESCRIPTION
-        The macOS driver records UTM's process census, its listing, recent
-        crash reports and a unified-log excerpt; the screenshot is of the edge
-        that was started but never reported, the one whose console is the
-        only remaining witness. Drivers without the verb record nothing, and
-        nothing here can fail the stage.
+        The macOS driver records the UTM process census, its listing, recent
+        crash reports and a unified-log excerpt. The screenshot shows the edge
+        that started but did not report, because its console is the only
+        evidence. Drivers without the verb record no data, and an error here
+        does not stop the stage.
     .OUTPUTS
-        The driver's snapshot result, or $null when no driver verb exists.
+        The driver's snapshot result, or $null when there is no driver verb.
     #>
     [CmdletBinding()]
     [OutputType([object])]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Writes diagnostic evidence for a stage that has already failed; no lab resource is modified.')]
+        Justification = 'Writes diagnostic evidence for a failed stage. It does not change a lab resource.')]
     param(
         [Parameter(Mandatory)][hashtable]$edge_startup,
         [Parameter(Mandatory)][string]$log_dir
     )
     if (-not (Get-Command -Name Save-UtmControlSnapshot -ErrorAction SilentlyContinue)) { return $null }
     $witness = ''
-    foreach ($edge in @($edge_startup['Missing'])) {
-        $edge_state = $edge_startup['State'][$edge]
+    foreach ($edge in @($edge_startup['missing'])) {
+        $edge_state = $edge_startup['state'][$edge]
         if ($edge_state -and $edge_state['started'] -and -not $edge_state['ready']) { $witness = [string]$edge; break }
     }
     try {
@@ -555,20 +559,21 @@ function Save-AmisAdControlSnapshot {
 function Save-AmisAdEdgeAddressEvidence {
     <#
     .SYNOPSIS
-        Record, beside the stage logs, which address each edge was reached at
-        and what the host's own discovery says about it now, when the demo key
-        hand-off failed.
+        After an unsuccessful demo key hand-off, records the address used for
+        each edge and the current host discovery result, beside the stage
+        logs.
     .DESCRIPTION
-        A failed hand-off is read against three facts that are gone a minute
-        later: the address the edge reported and when, what the host driver's
-        discovery returns at failure time (an empty answer is the case where
-        dialing the bare VM name fails in DNS), and the hypervisor's view of
-        the guest's network. edge-address-evidence.json keeps the first two;
-        a driver with Save-VMNetworkState (Hyper-V) adds its network-state
-        capture. Serial readers and passive console frames, where supported,
-        keep the guest's remaining evidence when it no longer answers SSH.
-        Each optional capture has an independent outcome; nothing here can
-        fail the stage.
+        Three facts explain an unsuccessful hand-off, but are gone a minute
+        after it. They are the address from the edge (with its time), the
+        discovery result of the host driver at failure time, and the network
+        state from the hypervisor. With an empty discovery result, a dial to
+        the bare VM name stops in DNS.
+
+        edge-address-evidence.json keeps the first two. A driver with
+        Save-VMNetworkState (Hyper-V) adds its network-state capture. If the
+        guest does not answer SSH, serial readers and passive console frames,
+        where supported, keep its other evidence. Each optional capture has an
+        independent result, and an error here does not stop the stage.
     .PARAMETER edge_vm
         The edge VM names.
     .PARAMETER edge_address
@@ -585,7 +590,7 @@ function Save-AmisAdEdgeAddressEvidence {
     [CmdletBinding()]
     [OutputType([pscustomobject])]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Writes diagnostic evidence for a stage that has already failed; no lab resource is modified.')]
+        Justification = 'Writes diagnostic evidence for a failed stage. It does not change a lab resource.')]
     param(
         [Parameter(Mandatory)][string[]]$edge_vm,
         [hashtable]$edge_address = @{},
@@ -601,8 +606,8 @@ function Save-AmisAdEdgeAddressEvidence {
     $can_save_frame = [bool](Get-Command -Name Get-VMScreenshot -ErrorAction SilentlyContinue)
     $diagnostics = @{}
     foreach ($vm in (@($edge_vm) + @($additional_vm) | Select-Object -Unique)) {
-        # Driver filenames are fixed. Each VM needs its own directory so a
-        # later snapshot cannot overwrite the machine that failed first.
+        # Driver filenames are constant. A separate directory for each VM
+        # keeps the first failure safe from subsequent snapshots.
         $directory = Join-Path $log_dir ([Uri]::EscapeDataString($vm))
         $captured = $null
         if ($can_capture) {
@@ -661,7 +666,7 @@ function Save-AmisAdEdgeAddressEvidence {
         $seen = if (-not $can_discover) { 'no discovery verb on this host' }
                 elseif ($discovery_error) { "discovery failed: $discovery_error" }
                 elseif ($discovered) { "discovery now returns $discovered" }
-                else { 'discovery now returns nothing' }
+                else { 'discovery now returns no address' }
         $lines.Add("${edge}: reported $(if ($reported) { $reported } else { 'no address' }); $seen.")
     }
     $path = Join-Path $log_dir 'edge-address-evidence.json'
@@ -670,10 +675,10 @@ function Save-AmisAdEdgeAddressEvidence {
         [ordered]@{ captured_at_utc = [DateTime]::UtcNow.ToString('o'); edges = $records.ToArray(); vm_diagnostics = $diagnostics } |
             ConvertTo-Json -Depth 15 | Set-Content -LiteralPath $path -Encoding utf8
         $lines.Add("Edge address evidence: $path")
-        return [pscustomobject]@{ Written = $true; Path = $path; Lines = [string[]]$lines }
+        return [pscustomobject]@{ written = $true; path = $path; lines = [string[]]$lines }
     } catch {
         Write-Verbose "Save-AmisAdEdgeAddressEvidence: $($_.Exception.Message)"
-        return [pscustomobject]@{ Written = $false; Path = $path; Lines = [string[]]$lines }
+        return [pscustomobject]@{ written = $false; path = $path; lines = [string[]]$lines }
     }
 }
 
@@ -681,15 +686,16 @@ function Save-AmisAdEdgeAddressEvidence {
 function ConvertTo-AmisAdDemoPublicKey {
     <#
     .SYNOPSIS
-        Reduce text read from a guest to one canonical ed25519 public-key line,
-        or refuse it.
+        Reduce the text from a guest to one canonical ed25519 public-key line,
+        or reject it.
     .DESCRIPTION
-        The text comes out of a VM and is about to be written into another VM's
-        authorized_keys through a shell command line, so it is not trusted:
-        exactly one OpenSSH ed25519 public key is accepted, rebuilt with the
-        fixed comment 'amisad-demo' (the marker an edge uses to replace an older
-        key). Anything else -- a private key block, several lines, another key
-        type, shell metacharacters -- throws, and nothing is built from it.
+        The text comes from a VM and goes into authorized_keys of a different VM
+        through a shell command line, thus it is not trusted. The function
+        accepts only one OpenSSH ed25519 public key and builds it again with the
+        constant comment 'amisad-demo' (the marker that an edge uses to replace
+        a previous key). All other text (a private key block, more than one
+        line, a different key type, shell metacharacters) causes a throw and no
+        output.
     .PARAMETER Text
         What 'cat ~/.ssh/amisad-demo-key.pub' printed.
     .OUTPUTS
@@ -704,7 +710,8 @@ function ConvertTo-AmisAdDemoPublicKey {
         throw "Expected exactly one public-key line from the core, got $($lines.Count)."
     }
     # AAAAC3NzaC1lZDI1NTE5AAAAI is the wire header of an ed25519 key (type
-    # string, then a 32-byte length); 43 characters finish its 68-character body.
+    # string, then a 32-byte length). 43 characters complete its 68-character
+    # body.
     $match = [regex]::Match($lines[0], '^ssh-ed25519 (AAAAC3NzaC1lZDI1NTE5AAAAI[A-Za-z0-9+/]{43})(?: .*)?$')
     if (-not $match.Success) {
         throw 'The core did not return an ssh-ed25519 public key (is amisad-demo-key.pub the file that was read?).'
@@ -737,13 +744,12 @@ function Get-AmisAdAuthorizeKeyCommand {
     .SYNOPSIS
         The shell command that makes an edge trust exactly one demo public key.
     .DESCRIPTION
-        Idempotent by construction: it rewrites authorized_keys without any line
-        whose last field is 'amisad-demo', then appends the given key, so a
-        re-run leaves one entry and a rotated key invalidates the previous one
-        instead of sitting beside it for good. Other keys (the harness's) are
-        kept. The new file is written beside the old one and moved over it, so
-        a failure part-way leaves the previous authorized_keys intact, and the
-        mode is 0600 throughout.
+        The command is idempotent. It writes authorized_keys again without the
+        lines that have 'amisad-demo' as the last field, and then appends the
+        given key. Thus a re-run keeps one entry, and a rotated key replaces the
+        previous one. Other keys (of the harness) stay. The new file is written
+        beside the previous one and then moved to its name. Thus a partial
+        failure does not change authorized_keys, and the mode is always 0600.
     .PARAMETER public_key
         A line from ConvertTo-AmisAdDemoPublicKey. It is validated again here:
         this is the only place it enters a command line.
@@ -794,28 +800,28 @@ function Sync-AmisAdDemoKey {
     .DESCRIPTION
         See https://yuruna.link/42010605-00aa.
     .PARAMETER yuruna_root
-        Yuruna framework checkout; supplies the SSH helper when -invoke_guest is
-        not given.
+        Yuruna framework checkout. It supplies the SSH helper if -invoke_guest
+        is not given.
     .PARAMETER core_vm
         The name of the cluster VM. Its administrator is <name>-admin.
     .PARAMETER edge_vm
         The edge VM names. Each administrator is <name>-admin.
     .PARAMETER edge_address
-        Optional name -> IP map of the addresses the edges just reported. Every
-        SSH call to an edge (readiness, key install) dials that address, and the
-        login proof targets it; an edge without an entry falls back to the host
-        driver's discovery. A fresh report is the stronger evidence: discovery
-        can come back empty while the guest is reachable at the address it
-        reported.
+        Optional name -> IP map of the addresses that the edges reported. All
+        SSH calls to an edge (readiness, key install) and the login proof use
+        that address. An edge without an entry uses the discovery of the host
+        driver. A new report is better evidence, because discovery can be empty
+        while the guest answers at its reported address.
     .PARAMETER invoke_guest
-        Test seam: a scriptblock taking (vm_name, User, Command, timeout_seconds,
-        Address) and returning @{ success; exit_code; output }. Address is empty
-        when no reported address is known. The default wraps the framework's
-        Invoke-GuestSsh, passing a known address as -resolved_address.
+        Test seam: a scriptblock that takes (vm_name, User, Command,
+        timeout_seconds, Address) and returns a hashtable with success, exit_code
+        and output. Address is empty if there is no reported address. The default
+        wraps Invoke-GuestSsh of the framework and passes a known address as
+        -resolved_address.
     .PARAMETER ready_seconds
-        How long to wait for the cluster VM's SSH after starting it, and for each
-        edge's SSH before the key is installed there (an address report proves
-        the network is up, not that sshd is accepting logins yet).
+        The maximum wait for SSH of the cluster VM after its start, and for SSH
+        of each edge before the key installation there. An address report shows
+        that the network is up, but not that sshd accepts logins.
     .PARAMETER poll_seconds
         Pause between attempts.
     .OUTPUTS
@@ -840,12 +846,12 @@ function Sync-AmisAdDemoKey {
         $label = if ($stage -eq 'Start-AmisAdCore') { "$vm_name startup failed" } else { 'Demo key hand-off failed' }
         $lines.Add("${label}: $reason")
         $failure_class = if ($startup_failure.Contains('control_hung') -and $startup_failure.control_hung) { 'hypervisor_unresponsive' } else { 'provisioning_failure' }
-        return [pscustomobject]@{ Ok = $false; Lines = [string[]]$lines; Fingerprint = ''; Reason = $reason;
-            Stage = $stage; vm_name = $vm_name; startup_failure = $startup_failure; failure_class = $failure_class;
-            Address = $address; probe_failure = $probe_failure }
+        return [pscustomobject]@{ ok = $false; lines = [string[]]$lines; fingerprint = ''; reason = $reason;
+            stage = $stage; vm_name = $vm_name; startup_failure = $startup_failure; failure_class = $failure_class;
+            address = $address; probe_failure = $probe_failure }
     }
     if (-not $PSCmdlet.ShouldProcess("$core_vm -> $($edge_vm -join ', ')", 'Authorize the demo public key on the edges')) {
-        return [pscustomobject]@{ Ok = $true; Lines = [string[]]@(); Fingerprint = ''; Reason = '' }
+        return [pscustomobject]@{ ok = $true; lines = [string[]]@(); fingerprint = ''; reason = '' }
     }
 
     if (-not $invoke_guest) {
@@ -881,7 +887,7 @@ function Sync-AmisAdDemoKey {
     # --- REGION: Read demo public key
     $read = & $invoke_guest $core_vm $core_user 'cat "$HOME/.ssh/amisad-demo-key.pub"' 60
     if (-not $read.success) {
-        return (& $fail "could not read $core_vm's demo public key (exit $($read.exit_code)); did the users step of the deploy run? $($read.output)" -vm_name $core_vm)
+        return (& $fail "cannot read the demo public key of $core_vm (exit $($read.exit_code)). Make sure that the users step of the deploy ran. $($read.output)" -vm_name $core_vm)
     }
     try { $public_key = ConvertTo-AmisAdDemoPublicKey -Text $read.output }
     catch { return (& $fail "$core_vm's demo public key is unusable: $($_.Exception.Message)" -vm_name $core_vm) }
@@ -894,8 +900,8 @@ function Sync-AmisAdDemoKey {
         $edge_user = "$edge-admin"
         $edge_target = if ($edge_address.ContainsKey($edge)) { ([string]$edge_address[$edge]).Trim() } else { '' }
         $where = if ($edge_target) { "at $edge_target" } else { "at its discovered address" }
-        if ($edge_target) { $lines.Add("Reaching $edge at $edge_target, the address it reported.") }
-        else { $lines.Add("No reported address for $edge; the host driver's discovery chooses one.") }
+        if ($edge_target) { $lines.Add("Connecting to $edge at $edge_target, the address that it reported.") }
+        else { $lines.Add("No reported address for $edge. The discovery of the host driver selects one.") }
         $edge_deadline = (Get-Date).AddSeconds($ready_seconds)
         $edge_probe = $null
         do {
@@ -913,7 +919,7 @@ function Sync-AmisAdDemoKey {
             if ($attempt -lt 3) { Start-Sleep -Seconds $poll_seconds }
         }
         if (-not $done.success) { return (& $fail "could not authorize the demo key on $edge $where (exit $($done.exit_code)): $($done.output)" -vm_name $edge -Address $edge_target) }
-        $lines.Add("$edge now trusts $fingerprint (any earlier amisad-demo entry replaced).")
+        $lines.Add("$edge now trusts $fingerprint (all previous amisad-demo entries replaced).")
     }
 
     # --- REGION: Verify core-to-edge login
@@ -922,7 +928,7 @@ function Sync-AmisAdDemoKey {
                    elseif (Get-Command Get-VMIP -ErrorAction SilentlyContinue) { [string](Get-VMIP -vm_name $edge) }
                    else { '' }
         if ([string]::IsNullOrWhiteSpace($address)) {
-            $lines.Add("Skipped the login check for ${edge}: no address is known for it yet.")
+            $lines.Add("Skipped the login check for ${edge}: no address is known for it.")
             continue
         }
         $login = Get-AmisAdEdgeLoginCommand -edge_user "$edge-admin" -edge_address $address.Trim()
@@ -938,7 +944,7 @@ function Sync-AmisAdDemoKey {
         $lines.Add("$core_vm logs in to $edge at $address with the demo key.")
     }
 
-    return [pscustomobject]@{ Ok = $true; Lines = [string[]]$lines; Fingerprint = $fingerprint; Reason = '' }
+    return [pscustomobject]@{ ok = $true; lines = [string[]]$lines; fingerprint = $fingerprint; reason = '' }
 }
 
 Export-ModuleMember -Function Invoke-AmisAdScript, Invoke-AmisAdStage, Invoke-AmisAdCleanup,

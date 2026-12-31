@@ -10,7 +10,7 @@ const vm = require('node:vm');
 
 function polling(boxes) {
   const raw = fs.readFileSync(path.join(__dirname, '../demo/data-view/ui/data.js'), 'utf8');
-  // Exercise the shipping polling functions without starting the browser's endless loop.
+  // Uses the released polling functions without the endless loop of the browser.
   const source = raw.replace('  boot();', `
   renderBoxes = function () {};
   renderStrip = function () {};
@@ -29,7 +29,7 @@ function polling(boxes) {
   return { api: context.polling, requests, setRows: value => { rows = value; }, setNow: value => { now = value; } };
 }
 
-test('unchanged polls do not flash; changed rows retain deltas and attribution', async () => {
+test('unchanged polls do not flash, and changed rows keep their deltas and attribution', async () => {
   const box = { id: 'fixture', url: 'fixture', pick: value => value };
   const { api, setRows: set_rows, setNow: set_now } = polling([box]);
   await api.pollBox(box);
@@ -48,8 +48,8 @@ test('unchanged polls do not flash; changed rows retain deltas and attribution',
   assert.equal(state.pending_attribution, null);
 });
 
-// The journal client as the data window runs it: every script data.html loads
-// ahead of data.js, in its order, with a fetch whose answers the test gives.
+// The journal client as in the data window: each script that data.html loads
+// before data.js, in the same sequence. The test gives the answers of fetch.
 function journalClient() {
   const demo = path.join(__dirname, '../demo');
   const page = fs.readFileSync(path.join(demo, 'data-view/ui/data.html'), 'utf8');
@@ -66,7 +66,7 @@ function journalClient() {
   };
   vm.createContext(context);
   for (const source of before) {
-    // The demo servers map /ui/ to the page's own folder and /common/ to poc/demo/common.
+    // The demo servers map /ui/ to the folder of the page and /common/ to poc/demo/common.
     const file = source.startsWith('/common/') ? path.join(demo, source) : path.join(demo, 'data-view', source);
     vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
   }
@@ -77,7 +77,7 @@ function journalClient() {
   journal.on_reset = why => resets.push(why);
   return {
     journal, requests, delivered, resets, boxes: context.AD.BOXES,
-    // Answers every request still waiting, then lets the client finish with it.
+    // Answers each open request and then lets the client process the answers.
     answer: async payload => {
       for (const request of waiting.splice(0)) request.resolve({ json: async () => payload });
       await new Promise(resolve => setImmediate(resolve));
@@ -111,7 +111,7 @@ test('a journal tick during a slow poll neither requests nor delivers twice', as
   await answer({ latest: 2, events: [{ seq: 1, kind: 'step' }, { seq: 2, kind: 'step' }] });
   await Promise.all([first, second]);
   assert.deepEqual({ requests, delivered }, { requests: ['/api/journal?since=0'], delivered: [1, 2] });
-  // The next tick asks again, from where the last answer left off.
+  // The next tick sends a request that continues after the last answer.
   const third = journal.poll();
   await answer({ latest: 2, events: [] });
   await third;
@@ -119,21 +119,21 @@ test('a journal tick during a slow poll neither requests nor delivers twice', as
 });
 
 test('events at or below the cursor are not delivered again', async () => {
-  // A late answer that overlaps what the window already took.
+  // A late answer that includes data that the window has.
   const steps = journalClient();
   steps.journal.cursor = 2;
   const late = steps.journal.poll();
   await steps.answer({ latest: 3, events: [{ seq: 1, kind: 'step' }, { seq: 2, kind: 'step' }, { seq: 3, kind: 'step' }] });
   await late;
-  // A reset the window already applied does not clear its views again.
+  // A reset that the window applied before does not clear its views again.
   const reset = journalClient();
   reset.journal.cursor = 2;
   const again = reset.journal.poll();
   await reset.answer({ latest: 3, events: [{ seq: 1, kind: 'step' }, { seq: 2, kind: 'reset' }, { seq: 3, kind: 'step' }] });
   await again;
   assert.deepEqual(
-    { delivered: steps.delivered, cursor: steps.journal.cursor, afterReset: reset.delivered, resets: reset.resets },
-    { delivered: [3], cursor: 3, afterReset: [3], resets: [] });
+    { delivered: steps.delivered, cursor: steps.journal.cursor, after_reset: reset.delivered, resets: reset.resets },
+    { delivered: [3], cursor: 3, after_reset: [3], resets: [] });
 });
 
 test('a latest below the cursor still rebuilds from zero', async () => {

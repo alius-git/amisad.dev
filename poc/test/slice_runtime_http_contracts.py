@@ -85,11 +85,11 @@ class SliceRuntimeHttp(unittest.TestCase):
         self.assert_abort_delivers_lifecycle(503)
 
     def test_runtime_registers_its_lease_when_advertised_and_renews_it(self):
-        # Only a runtime started with ADVERTISE_URL registers itself; the
-        # lifecycle cases above set none and see telemetry posts alone. The
-        # renewal comes 10 s after the first registration, so the case waits
-        # for a second one: a runtime that registered once would lapse 30 s
-        # after it started.
+        # Only a runtime started with ADVERTISE_URL registers itself. The
+        # lifecycle cases above do not set it and see only telemetry posts.
+        # The renewal comes 10 s after the first registration, thus the case
+        # waits for a second one. A runtime with only one registration lapses
+        # 30 s after its start.
         registrations = []
 
         def resource(path, body):

@@ -41,9 +41,9 @@ fn short(prefix: &str, seed: &str) -> String {
     format!("{prefix}-{}", &sha256::hex_digest(seed.as_bytes())[..16])
 }
 
-/// Lifecycle order for the ERP order replica. Events arrive from independent
-/// detached seller threads with no delivery order, so the mirror advances
-/// monotonically: a later-arriving earlier state never overwrites a newer one.
+/// Life cycle order for the ERP order replica. Events come from independent
+/// detached seller threads in no fixed order. Thus the mirror moves only
+/// forward: a late event with an earlier state does not replace a newer state.
 fn state_rank(s: &str) -> i64 {
     match s {
         "committed" => 1,
@@ -54,8 +54,8 @@ fn state_rank(s: &str) -> i64 {
     }
 }
 
-/// Apply a delivery to the ERP order replica if it is new, advancing state
-/// monotonically. Returns whether it was a duplicate.
+/// Apply a new delivery to the ERP order replica. The state moves only
+/// forward. Returns true for a duplicate.
 fn apply_delivery(state: &mut State, match_id: &str, order_state: &str) -> bool {
     let duplicate = state
         .deliveries
@@ -77,8 +77,9 @@ fn apply_delivery(state: &mut State, match_id: &str, order_state: &str) -> bool 
     duplicate
 }
 
-/// Resolve a credential to its grant. Err carries the response to return:
-/// 401 for unknown/revoked, 403 (logged) for an out-of-scope call.
+/// Finds the grant for a credential. Err contains the response to return:
+/// 401 for an unknown or revoked credential, 403 (with a log entry) for a
+/// call that is out of scope.
 fn authorize<'a>(
     state: &'a mut State,
     credential: &str,
@@ -102,8 +103,8 @@ fn authorize<'a>(
 
 fn handle(state: &mut State, req: &Request) -> Response {
     match (req.method.as_str(), req.path.as_str()) {
-        // Alex registers; the participant registry verifies and grants
-        // sandbox access only.
+        // Alex registers. A name is mandatory. The participant registry
+        // grants only sandbox access.
         ("POST", "/v1/partners") => {
             let body = match json::parse(&req.body) {
                 Ok(b) => b,
@@ -136,8 +137,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
             }
             Response::json(200, &json::obj(vec![("partner_id", json::s(&partner_id)), ("certified", json::b(true))]))
         }
-        // Elena grants scoped access; the credential ceiling is exactly the
-        // granted scopes.
+        // Elena grants scoped access. The credential has only the granted
+        // scopes.
         ("POST", "/v1/grants") => {
             let body = match json::parse(&req.body) {
                 Ok(b) => b,
@@ -264,8 +265,9 @@ fn handle(state: &mut State, req: &Request) -> Response {
             200,
             &json::obj(vec![("deltas", json::arr(state.deltas.clone()))]),
         ),
-        // Order webhook from seller-svc: mirror to the ERP. Idempotent
-        // by (match_id, state) - a replay produces no duplicate effect.
+        // Order webhook from seller-svc: a copy for the ERP. It is
+        // idempotent by (match_id, state). Thus a replay has no second
+        // effect.
         ("POST", "/v1/orders/events") => {
             let body = match json::parse(&req.body) {
                 Ok(b) => b,
@@ -288,13 +290,14 @@ fn handle(state: &mut State, req: &Request) -> Response {
             };
             let match_id = body.str_of("match_id").unwrap_or("").to_string();
             let order_state = body.str_of("state").unwrap_or("").to_string();
-            // A replay of a known delivery is a no-op; an unseen one applies
-            // monotonically, exactly like a first delivery.
+            // A replay of a known delivery has no effect. An unknown one
+            // applies monotonically, as a first delivery does.
             let duplicate = apply_delivery(state, &match_id, &order_state);
             Response::json(200, &json::obj(vec![("duplicate", json::b(duplicate))]))
         }
-        // A scoped query. Granted scope returns ok; anything else refuses and
-        // logs, returning no data.
+        // A scoped query. A granted scope returns ok. All others are rejected
+        // without data. The log gets only known credentials without the
+        // scope.
         ("POST", "/v1/query") => {
             let body = match json::parse(&req.body) {
                 Ok(b) => b,
@@ -401,8 +404,9 @@ mod tests {
         let replay = handle(&mut s, &req("POST", "/v1/webhooks/replay", "{\"match_id\":\"m1\",\"state\":\"settled\"}"));
         assert_eq!(json::parse(&replay.body).unwrap().bool_of("duplicate"), Some(true));
         assert_eq!(s.deliveries.len(), 2);
-        // Out-of-order delivery must NOT roll the mirror back: a late
-        // 'provisioning' after 'settled' leaves the mirror at settled.
+        // An out-of-order delivery must NOT move the mirror back.
+        // After a late 'provisioning' event, a 'settled' order stays
+        // settled.
         handle(&mut s, &req("POST", "/v1/orders/events", &ev("m1", "provisioning")));
         let mirror = handle(&mut s, &req("GET", "/v1/erp/orders/m1", ""));
         assert_eq!(json::parse(&mirror.body).unwrap().str_of("state"), Some("settled"));

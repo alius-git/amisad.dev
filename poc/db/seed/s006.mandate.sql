@@ -3,11 +3,11 @@
 -- GUID: 425329c5-e04e-422b-9003-a76a3f9c448b
 -- AmisAd POC - s006.mandate seed: Delegated Procurement Under a Scoped
 -- Mandate.
--- NOTE: the live sequence seeds via the APIs. The mandate grant/revoke is a
--- hash-chained consent-ledger append (grant_type 'mandate', pseudonymous
--- principal + delegate subjects) that cannot be seeded with plain INSERTs;
--- the coordinator's delegate state is in-memory. Only Elena's offers are
--- relational (a staple within the per-item limit, a premium item above it):
+-- NOTE: the live sequence seeds through the APIs. The mandate grant/revoke is
+-- a hash-chained consent-ledger append (grant_type 'mandate', pseudonymous
+-- principal + delegate subjects). Plain INSERTs cannot seed it. The
+-- coordinator keeps the delegate state in memory. Only Elena's offers are
+-- relational (a basic item in the per-item limit, a premium item above it):
 
 INSERT INTO seller.offers
     (offer_id, tenant, title, category, region, price_cents, deliver_by_days, auto_close)

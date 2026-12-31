@@ -161,7 +161,7 @@ class ClusterGates(unittest.TestCase):
             actions = (root / 'actions').read_text()
             self.assertNotIn('rollout', actions)
             self.assertNotIn('curl ', actions)
-            self.assertIn('flannel never wrote', result.stderr)
+            self.assertIn('flannel did not write', result.stderr)
 
     def test_empty_flannel_file_is_not_ready(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -350,8 +350,8 @@ class RealNodePortHttp(unittest.TestCase):
                 self.assertLess(elapsed, 3)
 
     def test_connection_refusal_has_bounded_retries(self):
-        # A closed port refuses connections. A bound socket without a
-        # listener can time out on macOS.
+        # A closed port rejects connections. A bound socket without a listener
+        # can time out on macOS.
         with socket.socket() as reserved:
             reserved.bind(('127.0.0.1', 0))
             port = reserved.getsockname()[1]
@@ -394,8 +394,9 @@ class RealApiHttp(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='amisad API ') as directory:
             root = Path(directory)
             (root / 'bin').mkdir()
-            # Native kubectl needs a URL path, not Git Bash's Windows path
-            # translation of --raw=/readyz. Limit the exclusion to that option.
+            # Native kubectl must get a URL path, but Git Bash changes
+            # --raw=/readyz into a Windows path. Limit the exclusion to that
+            # option.
             write_command(root, 'kubectl',
                           f'MSYS2_ARG_CONV_EXCL=--raw= exec {shlex.quote(Path(KUBECTL).as_posix())} "$@"')
             config = root / 'config'

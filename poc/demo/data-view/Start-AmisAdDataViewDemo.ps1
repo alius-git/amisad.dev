@@ -14,8 +14,9 @@
 .PRIVATEDATA
 #>
 
-# Both windows and the slides use the same server as the proxy for lab requests.
-# See read.more.md#how-it-works for the journal and the access to passwords.
+# The two windows and the slides use the same server as the proxy for lab
+# requests. See read.more.md#how-it-works for the journal and the access to
+# passwords.
 [CmdletBinding()]
 param(
     [int]$port = 8092,
@@ -23,19 +24,19 @@ param(
     [string]$core_ip = '',
     [string]$edge_aip = '',
     [string]$edge_bip = '',
-    # 'any' (default) for every interface, 'localhost' for this machine only,
-    # or one hostname/IP to bind a single NIC.
+    # 'any' (default) for all network interfaces, 'localhost' for this machine
+    # only, or one hostname/IP to bind a single NIC.
     [string]$bind_address = 'any',
     [switch]$share_persona_passwords,
     # Skip the inbound-port firewall rule (and, on Windows, the http.sys
-    # reservation) when the port is already open or policy forbids it.
+    # reservation) when the port is open or policy forbids it.
     [switch]$skip_firewall
 )
 $ErrorActionPreference = 'Stop'
 $demo_root = $PSScriptRoot
-# Forward slashes in every framework-relative path: a literal '..\components\art'
-# is one filename containing backslashes on Linux/macOS, and a 'c:\...' root is
-# read as a PSDrive name there ("Cannot find drive").
+# Use forward slashes in all framework-relative paths. On Linux/macOS, a literal
+# '..\components\art' is one filename with backslashes, and a 'c:\...' root reads
+# as a PSDrive name ("Cannot find drive").
 $art_root = [IO.Path]::GetFullPath((Join-Path $demo_root '../../components/art'))
 Import-Module ([IO.Path]::GetFullPath((Join-Path $demo_root '../AmisAd.DemoHost.psm1'))) -Force
 
@@ -47,15 +48,15 @@ Import-Module ([IO.Path]::GetFullPath((Join-Path $demo_root '../AmisAd.DemoHost.
 try {
     $yuruna_root = Resolve-YurunaRoot -Explicit $yuruna_root
 } catch {
-    # Not fatal: both windows, the deck and the proxy all work without the
-    # framework. Only the vault passwords, the VM power states and the
-    # IP address file fallback need it.
+    # Not fatal: the two windows, the deck and the proxy all work without the
+    # framework. Only the vault passwords, the VM power states and the IP
+    # address file fallback use it.
     Write-Warning "$($_.Exception.Message) Persona passwords will show as unavailable."
     $yuruna_root = ''
 }
 if ($yuruna_root) {
     try { $null = Initialize-AmisAdHost -yuruna_root $yuruna_root }
-    catch { Write-Warning "Host driver unavailable ($($_.Exception.Message)); VM IPs fall back to the IP address files." }
+    catch { Write-Warning "The host driver is not available ($($_.Exception.Message)). The VM IPs come from the IP address files." }
 }
 
 $vm_names = 'amisad-core', 'amisad-edge-a', 'amisad-edge-b'
@@ -67,10 +68,10 @@ if (-not $core_ip) { $core_ip = Resolve-DemoVMIP -Name 'amisad-core' -yuruna_roo
 if (-not $edge_aip) { $edge_aip = Resolve-DemoVMIP -Name 'amisad-edge-a' -yuruna_root $yuruna_root }
 if (-not $edge_bip) { $edge_bip = Resolve-DemoVMIP -Name 'amisad-edge-b' -yuruna_root $yuruna_root }
 
-# Power state comes from the host driver contract, which reports the same four
-# values (absent/stopped/running/unknown) on KVM, Hyper-V and UTM - so the VM
-# cards stay hypervisor-portable. Cached briefly because the browser polls it
-# and the IP fallback chain can be slow when a guest has no lease.
+# The power state comes from the host driver contract, which reports the same
+# four values (absent/stopped/running/unknown) on KVM, Hyper-V and UTM. Thus
+# the VM cards are hypervisor-portable. The cache time is short: the browser
+# polls, and the IP fallback chain can be slow if a guest has no lease.
 $script:vm_cache = $null
 $script:vm_cache_at = [DateTime]::MinValue
 # --- REGION: Get-VMReport
@@ -95,9 +96,9 @@ function Get-VMReport {
 
 # --- REGION: Get-ActorPseudonym
 # The coordinator derives a buyer's pseudonymous subject as
-# sha256("<actor>|<class>|subject") truncated to 16 hex chars. Computing it
-# here rather than in the browser keeps the Data window working over plain http
-# on a LAN address, where WebCrypto is unavailable outside a secure context.
+# sha256("<actor>|<class>|subject") truncated to 16 hex chars. Calculate it
+# here and not in the browser. Then the Data window works with plain http on a
+# LAN address, where WebCrypto is unavailable outside a secure context.
 function Get-ActorPseudonym([string]$actor) {
     $sha = [System.Security.Cryptography.SHA256]::Create()
     try {
@@ -107,12 +108,12 @@ function Get-ActorPseudonym([string]$actor) {
     } finally { $sha.Dispose() }
 }
 
-# Persona passwords come from the same vault the deploy chain rendered into
-# chpasswd. After a green end-to-end run every entry exists, so Get-Password is
-# a pure read here; a missing entry would mean the VM account never got that
-# password either.
+# Persona passwords come from the vault that the deploy chain rendered into
+# chpasswd. After a green end-to-end run, it has all entries, thus Get-Password
+# is a pure read here. If an entry is missing, the VM account also did not get
+# that password.
 $persona_users = 'maya', 'elena', 'tom', 'marcel', 'kai', 'priya', 'ingrid', 'dana', 'alex', 'sam', 'pat'
-# See https://yuruna.link/42010605-0009
+# See https://yuruna.link/42010605-00d5
 $script:journal = [System.Collections.Generic.List[object]]::new()
 $script:journal_seq = 0
 
@@ -126,10 +127,10 @@ $mime = @{
     '.md'   = 'text/plain; charset=utf-8'
     '.ico'  = 'image/x-icon'
 }
-# A connection gets 3 s of its own, which tells an address that answers
-# nothing apart from a slow reply. Every request's deadline is its own token in
-# Invoke-DemoProxyRequest, so the client itself never times out: a timeout in a failure
-# can then only be the connect timeout.
+# A connection has its own limit of 3 s, thus an address without an answer is different
+# from a slow reply. Each request's deadline is its own token in
+# Invoke-DemoProxyRequest, and the client has no timeout. Thus a timeout in a failure
+# can only be the connect timeout.
 $proxy_handler = [System.Net.Http.SocketsHttpHandler]::new()
 $proxy_handler.ConnectTimeout = [TimeSpan]::FromSeconds(3)
 $http = [System.Net.Http.HttpClient]::new($proxy_handler)
@@ -155,7 +156,7 @@ function Invoke-DemoProxyRequest($request, $response, [string]$target_base, [str
     $quiet_until = $proxy_down_until[$vm]
     if ($quiet_until -and $quiet_until -gt [DateTime]::UtcNow) {
         Write-DemoJsonResponse -Response $response -Status 502 -Object @{
-            error = "$vm did not answer a connection attempt; asking again after $($quiet_until.ToLocalTime().ToString('HH:mm:ss'))"
+            error = "$vm did not answer a connection attempt. The next attempt is after $($quiet_until.ToLocalTime().ToString('HH:mm:ss'))"
             target = $uri
         }
         return
@@ -180,7 +181,7 @@ function Invoke-DemoProxyRequest($request, $response, [string]$target_base, [str
     } catch {
         for ($cause = $_.Exception; $cause; $cause = $cause.InnerException) {
             if ($cause -is [TimeoutException] -or ($cause -is [System.Net.Sockets.SocketException] -and
-                    $cause.SocketErrorCode -in 'HostUnreachable', 'HostDown', 'NetworkUnreachable', 'timed_out')) {
+                    $cause.SocketErrorCode -in 'HostUnreachable', 'HostDown', 'NetworkUnreachable', 'TimedOut')) {
                 $proxy_down_until[$vm] = [DateTime]::UtcNow.AddSeconds(30)
                 break
             }
@@ -194,19 +195,21 @@ function Invoke-DemoProxyRequest($request, $response, [string]$target_base, [str
 }
 
 # --- REGION: Send-DemoStaticFile
-# '' serves the Actions window and '/data' the Data window; both are ordinary
-# files under ui/, so everything else resolves as a normal static path.
+# '' serves the Actions window and '/data' the Data window. The two are usual
+# files in ui/, thus all other paths resolve as normal static paths.
 function Send-DemoStaticFile($response, [string]$url_path) {
     $rel = $url_path.TrimStart('/')
     if ($rel -eq '') { $rel = 'ui/actions.html' }
     elseif ($rel -eq 'data') { $rel = 'ui/data.html' }
-    # common/ is the scenario script both demos run, beside this demo's folder.
+    # common/ is the scenario script of the two demos, adjacent to the folder
+    # of this demo.
     if ($rel -like 'art/*') { $root = $art_root; $rel = $rel.Substring(4) }
     elseif ($rel -like 'common/*') { $root = [IO.Path]::GetFullPath((Join-Path $demo_root '../common')); $rel = $rel.Substring(7) }
     else { $root = $demo_root }
     $full = [IO.Path]::GetFullPath((Join-Path $root $rel))
-    # Compare against the root plus a separator: a bare prefix would also admit
-    # a sibling whose name starts with the root's (common-x beside common).
+    # Compare with the root plus a separator: a bare prefix also admits a
+    # sibling whose name starts with that of the root (common-x adjacent to
+    # common).
     $inside = [IO.Path]::GetFullPath($root).TrimEnd([IO.Path]::DirectorySeparatorChar, [IO.Path]::AltDirectorySeparatorChar) +
         [IO.Path]::DirectorySeparatorChar
     if (-not $full.StartsWith($inside, [StringComparison]::OrdinalIgnoreCase) -or
@@ -225,9 +228,8 @@ if ($serves_network -and -not $skip_firewall) {
 }
 $listener = New-DemoListener -Port $port -bind_address $bind_address
 
-# Lead with the address someone can actually type on another machine: a
-# localhost URL is unusable on a projector or read out to a person holding a
-# tablet.
+# First show the address that a person can type on a different machine. A
+# localhost URL is of no use on a projector or to a person with a tablet.
 $host_ip = if ($serves_network) { Get-DemoHostAddress } else { 'localhost' }
 $base = "http://${host_ip}:$port"
 Write-Information 'AmisAd data-view demo' -InformationAction Continue
@@ -242,21 +244,20 @@ if ($serves_network) {
     Write-Information '  loopback only - drop -bind_address localhost to serve the network.' -InformationAction Continue
 }
 if ($serves_network -and $share_persona_passwords) {
-    Write-Warning "-share_persona_passwords: the vault passwords on /api/personas are served in the clear to ANY machine that can reach port $port."
+    Write-Warning "-share_persona_passwords: the vault passwords on /api/personas are served without encryption to ALL machines that can connect to port $port."
 }
 Write-Information "Topology: core=$(if ($core_ip) { $core_ip } else { '<unresolved>' })  edge-a=$(if ($edge_aip) { $edge_aip } else { '<unresolved>' })  edge-b=$(if ($edge_bip) { $edge_bip } else { '<unresolved>' })" -InformationAction Continue
 Write-Information "Framework: $(if ($yuruna_root) { $yuruna_root } else { '<not located>' })" -InformationAction Continue
 if (-not $core_ip) {
-    Write-Warning 'amisad-core IP not resolved (host driver and IP address file both empty) - pass -core_ip; API calls will fail until then.'
+    Write-Warning 'amisad-core IP not resolved (the host driver and the IP address file gave no address). Give -core_ip. Without it, API calls are not successful.'
 }
 $key_stop = Enable-DemoStopKey
 Write-Information $(if ($key_stop) { 'Press Ctrl+C, End or Q to stop.' } else { 'Press Ctrl+C to stop.' }) -InformationAction Continue
 try {
-    # GetContextAsync rather than GetContext: a thread parked in the blocking
-    # call cannot be interrupted, which is what makes a naive listener
-    # stoppable only by killing the terminal. Polling the task leaves room to
-    # notice a stop key - and lets PowerShell act on a real Ctrl+C - between
-    # requests.
+    # Use GetContextAsync and not GetContext. A thread in the blocking call
+    # cannot be interrupted, thus only a killed terminal stops such a
+    # listener. A poll of the task lets the loop find a stop key, and lets
+    # PowerShell act on Ctrl+C, between requests.
     $pending = $listener.GetContextAsync()
     while ($listener.IsListening) {
         if ($key_stop -and (Test-DemoStopKey)) {
@@ -275,7 +276,7 @@ try {
         try {
             $path = $req.Url.AbsolutePath
             if (-not (Test-DemoRequestHost -Request $req -bind_address $bind_address)) {
-                Write-DemoJsonResponse -Response $res -Status 421 -Object @{ error = 'this demo answers only to its own host names' }
+                Write-DemoJsonResponse -Response $res -Status 421 -Object @{ error = 'this demo answers only to its hostnames' }
             } elseif ($req.HttpMethod -notin @('GET', 'HEAD') -and -not (Test-DemoSameOrigin -Request $req)) {
                 Write-DemoJsonResponse -Response $res -Status 403 -Object @{ error = 'a page from another origin cannot change demo state' }
             } elseif ($path -eq '/api/personas') {
@@ -294,8 +295,9 @@ try {
             } elseif ($path -eq '/api/journal/reset' -and $req.HttpMethod -ne 'POST') {
                 Write-DemoJsonResponse -Response $res -Status 405 -Object @{ error = 'reset the journal with POST' }
             } elseif ($path -eq '/api/journal/reset') {
-                # The sequence keeps climbing so a client that missed the reset
-                # still sees its cursor overtaken rather than silently reused.
+                # The sequence continues to increase. Thus a client that missed
+                # the reset sees a sequence above its cursor, and not the same
+                # number again.
                 $script:journal.Clear()
                 $seq = ++$script:journal_seq
                 $entry = [ordered]@{
@@ -328,22 +330,22 @@ try {
                     Write-DemoJsonResponse -Response $res -Status 200 -Depth 12 -Object ([ordered]@{ latest = $script:journal_seq; events = $events })
                 }
             } elseif ($path -match '^/api/core/(3008[0-9])(/.*)$') {
-                # Only the ten service NodePorts the deploy step exposes; any other
-                # port of amisad-core (SSH, PostgreSQL, NATS monitoring) is not
-                # proxied: its path falls through to the static files, which answer 404.
+                # Only the ten service NodePorts that the deploy step exposes. Other
+                # ports of amisad-core (SSH, PostgreSQL, NATS monitoring) are not
+                # proxied. Their paths go to the static files, which answer 404.
                 if ($core_ip) { Invoke-DemoProxyRequest -Request $req -Response $res -target_base "http://${core_ip}:$($Matches[1])" -Rest $Matches[2] }
-                else { Write-DemoJsonResponse -Response $res -Status 503 -Object @{ error = 'amisad-core IP unresolved; restart with -core_ip <ip>' } }
+                else { Write-DemoJsonResponse -Response $res -Status 503 -Object @{ error = 'The IP address of amisad-core is unknown. Start the server again with -core_ip <ip>.' } }
             } elseif ($path -match '^/api/(edge-a|edge-b)(/.*)$') {
                 $ip = if ($Matches[1] -eq 'edge-a') { $edge_aip } else { $edge_bip }
                 if ($ip) { Invoke-DemoProxyRequest -Request $req -Response $res -target_base "http://${ip}:8080" -Rest $Matches[2] }
-                else { Write-DemoJsonResponse -Response $res -Status 503 -Object @{ error = "$($Matches[1]) IP unresolved; restart with -Edge$(($Matches[1][5]).ToString().ToUpper())IP <ip>" } }
+                else { Write-DemoJsonResponse -Response $res -Status 503 -Object @{ error = "The IP address of $($Matches[1]) is unknown. Start the server again with -edge_$($Matches[1][5])ip <ip>." } }
             } else {
                 Send-DemoStaticFile -Response $res -url_path $path
             }
         } catch {
-            # Best effort: a handler that already wrote (or closed) the response
-            # stream makes this second write throw, and losing the 500 must not
-            # take the listener loop down with it.
+            # This second write throws if the handler wrote (or closed) the
+            # response stream before. The loss of the 500 must not stop the
+            # listener loop.
             $failure = $_.Exception.Message
             try { Write-DemoJsonResponse -Response $res -Status 500 -Object @{ error = $failure } }
             catch { Write-Verbose "500 for $($req.Url.AbsolutePath) could not be sent: $($_.Exception.Message)" }

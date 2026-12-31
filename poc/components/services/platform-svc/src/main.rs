@@ -1,16 +1,19 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 4247c005-5d25-4bf6-b5de-8ab6b13da208
-// AmisAd POC platform-svc: marketplace stewardship. s004.failover: operations
-// cases linking environment lifecycles by ID. s008.mediation: the
-// support desk - a case opens carrying operational METADATA only (order state,
-// settlement) with no buyer identity; a scoped, time-boxed disclosure artifact
-// can be attached and read only until it expires, after which the access path
-// is gone. Nothing buyer-derived ever reaches this service. Sam's refund goes
-// through this desk to ledger-svc, which takes appends only with the write
-// token this service holds. Opening, advancing, refunding and resolving a
-// support case need Sam's identity-mock token; the coordinator's delivery of
-// a disclosure grant needs that same ledger write token as a bearer; reads stay open.
+// AmisAd POC platform-svc: marketplace stewardship. For s004.failover, it keeps
+// the operations cases with the IDs of the environment lifecycles.
+
+// For s008.mediation, it is the support desk. A new case has only operational
+// metadata (order state, settlement) and not the identity of the buyer. Only the
+// disclosure artifact has data from the buyer. Its scope is one case, and no read
+// is possible after it expires.
+
+// Sam sends a refund through this desk to ledger-svc. A new entry there must have
+// the ledger write token, which this service has. To open, advance, refund or
+// resolve a support case, a caller must have Sam's identity-mock token. To deliver
+// a disclosure grant, the coordinator must use the ledger write token as its
+// bearer token. No token is necessary for a read.
 
 use amisad_common::{bearer_matches, json, post_to_ledger, request, serve_app, Request, Response, ServiceInfo};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -28,7 +31,7 @@ struct SupportCase {
 struct State {
     operations_cases: Vec<json::Json>,
     support_cases: Vec<SupportCase>,
-    /// LEDGER_WRITE_TOKEN; None leaves the disclosure grant route open.
+    /// LEDGER_WRITE_TOKEN. None keeps the disclosure grant route open.
     ledger_write_token: Option<String>,
 }
 
@@ -43,11 +46,11 @@ fn identity_url() -> String {
 /// advances, refunds and resolves support cases.
 const SUPPORT_AGENT: &str = "sam";
 
-/// Verify the request's identity token with identity-mock, as
-/// fabric-coordinator does for buyers, and require the support agent as its
-/// actor: 401 when identity does not accept the token, 403 for another actor.
-/// A route that names a case answers 404 for an unknown one first: case
-/// records are readable without a token, so that answer reveals nothing.
+/// Examines the identity token of the request with identity-mock, as the
+/// coordinator does for buyers. The actor must be the support agent: 401 if
+/// identity does not accept the token, 403 for a different actor. For an
+/// unknown case, a route first answers 404. This reveals no data, because
+/// case records are readable without a token.
 fn verify_support_agent(body: &json::Json) -> Result<(), Response> {
     let verify_body = json::obj(vec![("token", json::s(body.str_of("token").unwrap_or("")))]).dump();
     match request("POST", &format!("{}/v1/verify", identity_url()), Some(&verify_body)) {
@@ -99,8 +102,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 .filter(|i| i.as_str().is_some())
                 .cloned()
                 .collect();
-            // All-or-nothing: silently under-linking evidence is worse than
-            // rejecting the escalation.
+            // All links or none. An incomplete list of links without a
+            // message is worse than a rejected escalation.
             if summary.is_empty()
                 || from.is_empty()
                 || environment_ids.is_empty()
@@ -126,7 +129,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             200,
             &json::obj(vec![("cases", json::arr(state.operations_cases.clone()))]),
         ),
-        // s008: a support case opens carrying operational metadata only.
+        // s008: a new support case contains only operational metadata.
         ("POST", "/v1/support/cases") => {
             let body = match json::parse(&req.body) {
                 Ok(b) => b,
@@ -173,12 +176,12 @@ fn handle(state: &mut State, req: &Request) -> Response {
             ]));
             Response::json(200, &json::obj(vec![("case_id", json::s(&case_id)), ("stage", json::s("disclosure-requested"))]))
         }
-        // Maya's grant delivers the artifact, scoped to this case and
-        // time-boxed. The coordinator posts it after recording the consent;
-        // that delivery acts for the buyer, not the support agent, so this
-        // route takes the per-build ledger write token both services hold, as a
-        // bearer, instead of Sam's token. Without a configured token (unit
-        // tests, hand runs) it stays open, like the ledger.
+        // Maya's grant delivers the artifact only for this case and with a time
+        // limit. The coordinator posts it after it records the consent, for the
+        // buyer and not for the support agent. Thus the bearer on this route is
+        // the per-build ledger write token of the two services and not Sam's
+        // token. Without a token (unit tests, manual runs), the route stays
+        // open, as the ledger does.
         ("POST", "/v1/support/cases/disclosure/grant") => {
             if let Some(token) = state.ledger_write_token.as_deref() {
                 if !bearer_matches(token, req.header("authorization")) {
@@ -203,11 +206,12 @@ fn handle(state: &mut State, req: &Request) -> Response {
             case.lifecycle.push(json::obj(vec![("stage", json::s("delivery")), ("ts", json::n(now_secs())), ("expiry_ts", json::n(expiry_ts))]));
             Response::json(200, &json::obj(vec![("case_id", json::s(&case_id)), ("stage", json::s("disclosed"))]))
         }
-        // Sam refunds the case's match: the ledger posts compensating entries
-        // referencing the case. The match is always the one recorded on the
-        // case, never one from the body, and only Sam's token reaches the
-        // ledger call, as for case creation. The ledger's answer is relayed as
-        // it came, so an identical replay answers 200 with the prior outcome.
+        // Sam refunds the match of the case: the ledger posts compensating
+        // entries that refer to the case. The match is always from the case
+        // record, not from the body. As for a new case, only a request with
+        // Sam's token gets to the ledger call. The route relays the ledger
+        // answer without a change, thus an identical replay gets 200 with the
+        // previous result.
         ("POST", "/v1/support/cases/refund") => {
             let body = match json::parse(&req.body) {
                 Ok(b) => b,
@@ -259,8 +263,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     None => Response::error(404, "unknown case"),
                 };
             }
-            // The disclosed artifact, read-only and gated on expiry: once the
-            // grant lapses, the access path is gone (s008 TVP).
+            // The disclosed artifact, read-only and with an expiry gate.
+            // After the grant expires, there is no access path (s008 TVP).
             if let ("GET", Some(rest)) =
                 (req.method.as_str(), req.path.strip_prefix("/v1/support/cases/"))
             {
@@ -353,7 +357,8 @@ mod tests {
     #[test]
     fn refund_needs_a_known_case() {
         let mut state = State { operations_cases: Vec::new(), support_cases: Vec::new(), ledger_write_token: None };
-        // Answered before any ledger call: nothing listens on the default ledger host here.
+        // The answer comes before a call to the ledger. No process listens on the default
+        // ledger host here.
         for body in ["{\"case_id\":\"support-0001\"}", "{}"] {
             assert_eq!(handle(&mut state, &req("POST", "/v1/support/cases/refund", body)).status, 404, "{body}");
         }

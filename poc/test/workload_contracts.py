@@ -4,7 +4,7 @@
 # GUID: 420eaac3-a0d5-4866-a81d-a8f95bd07f88
 """Each namespace deletion in a workload file has a timeout. Each curl command of a
 wait in a guest script has a time limit. Each scenario call that a service must
-accept shows the URL and the HTTP status if the service refuses it. Each Kubernetes
+accept shows the URL and the HTTP status if the service rejects it. Each Kubernetes
 manifest uses the field names of the Kubernetes API. Bash can read each command block
 of the demo guide."""
 import os
@@ -91,7 +91,8 @@ class ScenarioCall(unittest.TestCase):
     def test_a_refused_call_shows_the_url_and_the_status(self):
         script = SCENARIOS / 'ubuntu.server.24.amisad-core.s009.suppression.sh'
         calls = script.read_text(encoding='utf-8').split('for _ in $(seq 1 6); do\n', 1)[1].split('\ndone\n', 1)[0]
-        # As curl does, the stub gives no output for a refused request with -f.
+        # As curl does, the stub gives no output for a rejected request with
+        # -f.
         stub = 'curl() { case " $* " in *" -sf "*) return 22 ;; esac; printf \'{"error":"fixture"}\\n503\'; }\n'
         result = subprocess.run([BASH, '-c', f'set -euo pipefail\n{stub}. "$1"\n{calls}', 'fixture', HELPERS.as_posix()],
                                 env={**os.environ, 'INSIGHTS': 'http://192.0.2.20:30085'},

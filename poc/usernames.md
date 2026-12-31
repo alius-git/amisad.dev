@@ -1,6 +1,6 @@
 # AmisAd guest accounts
 
-The guest VMs use the lab topology in [plan/design/01-overview.md](../plan/design/01-overview.md).
+The guests use the lab topology in [plan/design/01-overview.md](../plan/design/01-overview.md).
 Yuruna supplies `hostname` and `username` to the provisioning steps in the sequence.
 The initial administrator for each VM is `<hostname>-admin`.
 The cluster VM uses `adduser` to create demonstration accounts without sudo access.
@@ -21,7 +21,7 @@ Set-Password -username $username -new_password (Read-Host -MaskInput 'Password')
 
 ## VMs and administrators
 
-| VM / host name | Node | Administrator | Function |
+| VM / hostname | Node | Administrator | Function |
 | --- | --- | --- | --- |
 | `amisad-build` | Build VM | `amisad-build-admin` | Runs Bazel and the tests. Compiles the Rust workspace and uploads the binaries for the architecture to the stash service. Then the VM stops. |
 | `amisad-core` | Cluster VM | `amisad-core-admin` | Runs Kubernetes, PostgreSQL, NATS and the ten services. Each scenario restores the `amisad-core` snapshot and uses SSH. |
@@ -31,7 +31,7 @@ Set-Password -username $username -new_password (Read-Host -MaskInput 'Password')
 Both edges stay in operation during the tests and demonstrations.
 The deployment sequence renames the temporary VM `amisad-core-k8s` to `amisad-core`.
 During provisioning, administrators get the test key for SSH and sudo access without a password.
-The first login in `start.guest` uses optical character recognition.
+The first login in `start.guest` uses OCR.
 Subsequent operations use SSH.
 
 ## Demo users (non-administrators, on `amisad-core`)
@@ -61,10 +61,7 @@ These accounts have no sudo permissions.
 | `amisad` | PostgreSQL role on `amisad-core` | The services ledger-svc, seller-svc and resource-svc use `DATABASE_URL`. Only SELECT and INSERT are available on the three append-only ledger tables. |
 | `amisad_audit_ro` | PostgreSQL role (NOLOGIN) | Reserved for independent read access to the ledgers by audit-svc. |
 
-The database script creates the application role without a password.
-For each build, the deployment script supplies a new password of 48 hexadecimal characters to psql on standard input.
-This length permits use in a URL.
-The pods use the Kubernetes Secret `amisad-database` to make `DATABASE_URL`.
+The application role gets a new password for each build (see [lab deployment secrets](contracts/service-behavior.md#lab-deployment-secrets)).
 Only services on `amisad-core` use this role.
 The vault does not manage it.
 
@@ -87,7 +84,6 @@ Each machine with access to the port can read the available files.
 This includes `framework/runner/status`, the mounts `runtime/` and `log/` and the checkout at `yuruna-repo/`.
 The listener also rejects file names for private keys.
 
-The public key goes through SSH.
 The cluster VM can get the edge addresses without DNS.
 It reads `<hostname>.ip.txt` from `log/handoff/` on the host service.
 

@@ -37,7 +37,7 @@ flowchart TD
 | Application services | Seven Rust services, one Cargo workspace | docs 3-9 |
 | Foundation services | Coordinator, mock token issuer, three hash-chained ledgers | [../design.md](../design.md) section 4 |
 | Edge runtime | On each edge VM, `slice-runtime` simulates attestation for one match environment for each correct request. | [../design.md](../design.md) section 2 |
-| Data plane | One PostgreSQL (schema per service) for the ledgers, the seller store and the resource-svc allocation policies; NATS JetStream provisioned, its subjects still carried as direct HTTP notifies | [../design.md](../design.md) section 1 |
+| Data plane | One PostgreSQL (schema per service) for the ledgers, the seller store and the resource-svc allocation policies. NATS JetStream is provisioned, but its subjects are still carried as direct HTTP notifies. | [../design.md](../design.md) section 1 |
 | Yuruna test runner | VM provisioning, deployment, s001...s010 as sequences | [../scenarios.md](../scenarios.md) |
 
 ## Deployment topology
@@ -73,13 +73,13 @@ The number in the other region is below it.
 If a test uses an edge VM, the script copies `slice-runtime` to that VM with SSH.
 After a restart, `slice-runtime` has no records of previous matches in memory.
 
-**The build VM compiles the code. The cluster VM runs it.** Only the build VM holds a Rust toolchain: it produces the release binaries once per run and publishes them to the lab's stash service, and the cluster VM downloads that tarball, builds thin images from it, and deploys the ten services. The cluster VM therefore never carries a compiler, which is what keeps it shaped like a production node.
+**The build VM compiles the code. The cluster VM runs it.** Only the build VM holds a Rust toolchain. It produces the release binaries once per run and publishes them to the lab's stash service. The cluster VM downloads that tarball, builds thin images from it, and deploys the ten services. The cluster VM therefore never carries a compiler, which is what keeps it shaped like a production node.
 
-Each lab node is one box; the stash service runs on its own VM -- started on this host, shared by a pool, or at an address the operator states -- so it is drawn as a seventh box. What runs on each node:
+Each lab node is one box. The stash service runs on its own VM, so it is drawn as a seventh box. That VM is started on this host, shared by a pool, or at an address the operator states. What runs on each node:
 
 - Dev host: the Yuruna test runner and the host service.
 - Build VM: the Rust toolchain and Bazel, running the Bazel gate, `cargo test` and `cargo build --release`.
-- Cluster VM: a kubeadm cluster with the 7 app services plus fabric-coordinator, identity-mock and ledger-svc; PostgreSQL and NATS JetStream (idle) run there as host services.
+- Cluster VM: a kubeadm cluster with the 7 app services plus fabric-coordinator, identity-mock and ledger-svc. PostgreSQL and NATS JetStream (idle) run there as host services.
 - Region A edge VM and region B edge VM: `slice-runtime` plus the attestation simulator, one region each.
 - Test mobile device: the side-loaded Android buyer app.
 

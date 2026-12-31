@@ -1,13 +1,16 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 42fdd0e9-e7b7-4707-98ea-3190d3c1165d
-// AmisAd POC seller-svc: offer catalog with standing auto-close deals and the
-// order state machine (committed -> provisioning -> fulfilled; a closed match
-// creates the order already committed). Advancing to fulfilled confirms
-// settlement on the ledger. Order records structurally contain no buyer
-// identity - there is no such field. With DATABASE_URL set, offers and orders
-// write through to PostgreSQL first and reload on start (catalog and order
-// board survive pod restarts); without it the store is in-memory.
+// AmisAd POC seller-svc: the offer catalog with standing auto-close deals,
+// and the order state machine (committed -> provisioning -> fulfilled). A
+// closed match makes an order in the committed state. The step to fulfilled
+// confirms the settlement on the ledger. Order records have no buyer identity
+// field.
+//
+// With DATABASE_URL set, offers and orders go to PostgreSQL first
+// (write-through) and reload at startup. Thus the catalog and the order
+// board stay available after pod restarts. Without it, the store is in
+// memory.
 
 use amisad_common::{json, post_to_ledger, request, serve_app, Request, Response, ServiceInfo};
 use postgres::Client;
@@ -30,9 +33,10 @@ struct Order {
 struct State {
     offers: Vec<json::Json>,
     orders: Vec<Order>,
-    // s007.inventory: per-offer stock. Absent = not inventory-tracked
-    // (available); 0 = out of stock and NOT matchable. Each value carries
-    // a monotonic source timestamp and is durable when DATABASE_URL is set.
+    // s007.inventory: the stock of each offer. An untracked offer has no
+    // value and is available. An offer with 0 is out of stock and cannot
+    // match. Each value has a monotonic source timestamp and is durable with
+    // DATABASE_URL set.
     stock: Vec<(String, i64, i64)>,
     db: Option<Client>,
 }
@@ -146,11 +150,11 @@ fn deliver_event(
     }
 }
 
-/// Order webhook to the integration gateway (s007.inventory): every
-/// order state transition is mirrored to the connector's ERP feed. Detached,
-/// like the offer-published event - the seller never blocks on connect - and
-/// sent by deliver_event, which resends it only after a transport error or a
-/// 5xx, at most 5 attempts in all.
+/// Order webhook to the integration gateway (s007.inventory): copies each
+/// order state transition to the connector ERP feed. A detached thread sends
+/// it, as for the offer-published event, thus the seller does not wait for
+/// connect. deliver_event repeats it only after a transport error or a 5xx,
+/// with a maximum of 5 attempts.
 fn send_order_webhook(match_id: String, tenant: String, state: String) {
     std::thread::spawn(move || {
         let body = json::obj(vec![
@@ -184,8 +188,8 @@ fn notify_offer_published(offer: String) {
     });
 }
 
-/// The only legal explicit advances. Fulfilled -> settled happens internally
-/// on settlement confirmation, never by request.
+/// The only permitted explicit advances. Fulfilled -> settled occurs
+/// internally at the settlement confirmation, and not by request.
 fn next_state(current: &str, requested: &str) -> bool {
     matches!(
         (current, requested),
@@ -291,8 +295,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 }
                 return Response::error(409, "order exists for match_id");
             }
-            // Validated here so both storage modes agree; the database FK
-            // would otherwise misreport this client error as a 503 outage.
+            // With this check, the two storage modes agree. Without it, the
+            // database FK reports this client error as a 503 outage.
             if !state
                 .offers
                 .iter()
@@ -339,8 +343,9 @@ fn handle(state: &mut State, req: &Request) -> Response {
             )
         }
         ("GET", "/v1/orders") => {
-            // The order board: everything on it, appointment included. Also
-            // how the harness asserts "zero commitments before the buyer acts".
+            // The order board with all its entries, which include the
+            // appointment. The harness also uses it to prove "zero commitments
+            // before the buyer acts".
             let orders: Vec<json::Json> = state.orders.iter().map(order_json).collect();
             Response::json(
                 200,
@@ -371,10 +376,10 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     &format!("illegal transition {} -> {requested}", state.orders[index].state),
                 );
             }
-            // Resolve the FINAL state first, then persist it as one write and
-            // apply to memory last - so a store failure (503, memory
-            // untouched) is always retryable, and a crash never leaves the
-            // database mid-transition.
+            // Find the final state first, store it in one write, and change
+            // the memory last. Thus a store failure (503, memory not changed)
+            // always permits a retry, and a crash cannot stop the database
+            // mid-transition.
             let mut final_state = requested.clone();
             if requested == "fulfilled" {
                 let confirm_body =
@@ -584,8 +589,8 @@ mod tests {
         }
     }
 
-    /// Runs deliver_event against scripted answers; returns whether it
-    /// delivered, how many sends it made and the waits it asked for.
+    /// Runs deliver_event with scripted answers. Returns if it delivered, the
+    /// number of sends and the waits that it requested.
     fn deliver_with(answers: Vec<Result<(u16, String), String>>) -> (bool, usize, Vec<u64>) {
         let mut answers = answers.into_iter();
         let mut sends = 0;

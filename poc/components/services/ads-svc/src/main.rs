@@ -2,14 +2,14 @@
 // Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 4288ea6d-de63-4e0f-860a-162ae3ff28de
 // AmisAd POC ads-svc: campaign administration and creative studio marketplace
-// (s005.attribution). Marcel (ad agency administrator) creates a campaign and issues a creative
-// brief; Kai (creator) accepts it and produces an approved asset; Marcel
-// activates the campaign with that asset. Active campaigns are fetched by the
-// fabric for the region and, inside the match environment, boost a qualifying
-// offer with the creative. A closed boosted match records attribution here
-// (ad partner credit, campaign and asset IDs) and decrements the campaign
-// budget by the cost per boosted match - never by impressions. Every view is
-// aggregate: no buyer signal ever reaches this service. In-memory (POC).
+// (s005.attribution). Marcel (ad agency administrator) makes a campaign and gives a creative
+// brief. Kai (creator) accepts it and makes an approved asset. Marcel activates the campaign
+// with that asset. The fabric gets the active campaigns of the region, which boost a qualifying
+// offer with the creative in the match environment.
+//
+// A closed boosted match records attribution here (ad partner credit, campaign and asset IDs).
+// It decreases the campaign budget by the cost per boosted match and not by impressions. Each
+// view is aggregate, and no buyer signal gets to this service. In-memory (POC).
 
 use amisad_common::{ad_partner_credit_split, json, request, serve_app, sha256, Request, Response, ServiceInfo};
 
@@ -132,8 +132,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 .collect();
             Response::json(200, &json::obj(vec![("briefs", json::arr(open))]))
         }
-        // Kai produces the asset; revision->approval is collapsed to an
-        // approved submission for the POC.
+        // Kai makes the asset. For the POC, revision->approval is only one
+        // approved submission.
         ("POST", "/v1/assets") => {
             let body = match json::parse(&req.body) {
                 Ok(b) => b,
@@ -206,8 +206,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Some(i) => (i, state.campaigns[i].cost_per_boosted_match_cents),
                 None => return Response::error(404, "no active campaign"),
             };
-            // Pacing is a hard cap here, not just at feed time: never book a
-            // commitment the budget cannot fund.
+            // Pacing is also a hard limit here, and not only at feed time.
+            // Do not book a commitment that is larger than the budget.
             if state.campaigns[index].spent_cents + cost_cents > state.campaigns[index].budget_cents {
                 return Response::error(409, "campaign budget exhausted");
             }

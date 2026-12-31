@@ -12,14 +12,14 @@ Use npm and Flutter to build the applications.
 
 1. From `poc/`, run `pwsh build/Test-AmisAdToolchain.ps1`.
 2. Run `pwsh build/Invoke-AmisAdBuild.ps1`.
-3. If you need local Docker images, start Docker.
+3. If local Docker images are necessary, start Docker.
    Run `pwsh build/New-AmisAdContainerImage.ps1`.
 
 ## Tests and demonstrations
 
 - [Prepare the lab and run the tests](test.md).
 - [Run a demonstration in a browser](demo/README.md) or [use the command line](demo.md).
-- See the [accounts](usernames.md) for the 4 virtual machines.
+- See the [accounts](usernames.md) for the 4 VMs.
 
 For the folders, build options and results of each scenario, see [the technical details](read.more.md).
 The [software inventories](../docs/sbom/README.md) list the dependencies.

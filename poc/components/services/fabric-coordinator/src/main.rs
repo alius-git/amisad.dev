@@ -1,30 +1,32 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 423c095d-8b10-4f4b-bba6-9a8738d083e8
-// AmisAd POC fabric-coordinator: routes need envelopes to match
-// environments and relays results. By construction this service NEVER parses
-// the envelope - it is carried as an opaque string from the buyer to the
-// environment; only the slice-runtime opens it. Manual-policy needs
-// (s002.fitting) come back as a shortlist: nothing commits until the buyer
-// books, and the coordinator is the buyer's only surface, so it also keeps
-// the per-handle notification log the scenarios assert on.
-// s003.silence: a need with no fitting offer stays OPEN; every execution is
-// gated on the subject's participation consent (checked against ledger-svc
-// at execution time, absent history = granted). Pause revokes only
-// participation. A matching cycle re-serves open needs when a seller publishes
-// an offer or the buyer uses Resume to grant participation again.
-// s010.certification: every match records a consent-ledger "use" entry
-// naming the consent it relied on (participation for a buyer's own match, the
-// mandate for a delegated one) before the coordinator commits anything for
-// it, and a disclosure records its use once delivered, so the auditor can
-// replay the chain and prove each one was allowed at the moment it executed.
+// AmisAd POC fabric-coordinator: routes need envelopes to match environments
+// and relays the results. By construction, this service does not parse the
+// envelope, an opaque string that only the slice-runtime opens. Manual-policy
+// needs (s002.fitting) give a shortlist, and no commit occurs until the buyer
+// books. As the only interface of the buyer, the coordinator also keeps the
+// notification log of each handle for the scenario assertions.
+//
+// s003.silence: a need without a fitting offer stays open. Each execution for
+// a buyer must have the participation consent of the subject, read from
+// ledger-svc at execution time. Missing history is a grant. A delegated need
+// must have a valid mandate. Pause revokes only participation. A matching
+// cycle serves open needs again when a seller publishes an offer or the buyer
+// grants participation again with Resume.
+//
+// s010.certification: each match records a consent-ledger "use" entry before
+// the coordinator commits it. The entry gives the consent: participation for
+// the match of a buyer, the mandate for a delegated match. A disclosure
+// records its use after the delivery. Thus the auditor can replay the chain
+// and show that each one was permitted when it executed.
 
 use amisad_common::{ad_partner_credit_split, correlation_id, four_way_split, json, ledger_write_authorization, post_to_ledger, request, request_with_headers, serve_app, sha256, Request, Response, ServiceInfo};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 struct Shortlist {
     handle: String,
-    subject: String, // whose need produced it; a booking executes under this subject's consent
+    subject: String, // the subject of the need. A booking executes with this subject's consent
     environment_id: String,
     need_context: String,
     entries: Vec<json::Json>,
@@ -34,13 +36,13 @@ struct Shortlist {
 struct OpenNeed {
     subject: String,
     jurisdiction: String,
-    envelope: String, // opaque here, like everywhere upstream
+    envelope: String, // opaque here, as in all upstream parts
     handle: String,
 }
 
-/// A delegated-authority mandate (s006.mandate): Maya (principal) grants Pat
-/// (delegate) closing authority in a scope. Scope lives here; the immutable
-/// grant/revoke history lives on the consent ledger.
+/// A delegated-authority mandate (s006.mandate): Maya (principal) lets Pat
+/// (delegate) close matches in a scope. The scope is here, and the immutable
+/// grant/revoke history is in the consent ledger.
 struct Mandate {
     principal: String, // subject hash
     delegate: String,  // subject hash
@@ -50,8 +52,9 @@ struct Mandate {
     revoked: bool,
 }
 
-/// An over-cap match awaiting the principal's approval (s006 step 5): the
-/// offer is chosen but NOTHING commits until Maya approves.
+/// An over-cap match that waits for the approval of the principal (s006
+/// step 5). The offer is selected, but there is no commitment until Maya
+/// approves.
 #[derive(Clone)]
 struct PendingApproval {
     handle: String,
@@ -65,10 +68,11 @@ struct PendingApproval {
     category: String, // the mandate scope the match was checked against
 }
 
-/// An under-cap delegated commit that failed part-way (s006 step 4), kept so
-/// the delegate's retry of the same need resumes it instead of dispatching
-/// anew. The same need is the same opaque envelope for the same jurisdiction,
-/// stated by the same delegate for the same principal.
+/// An under-cap delegated commit that stopped part-way (s006 step 4). The
+/// coordinator keeps it. Thus a retry of the delegate for the same need
+/// continues it and makes no new dispatch. The same need is the same opaque
+/// envelope for the same jurisdiction, from the same delegate for the same
+/// principal.
 struct PendingCommit {
     principal: String,
     delegate: String,
@@ -116,13 +120,14 @@ fn handle_for(match_id: &str) -> String {
     sha256::hex_digest(format!("{match_id}|handle").as_bytes())[..16].to_string()
 }
 
-/// Pseudonymous consent subject: derived from the verified identity, stable
-/// across tokens, and the only buyer key the consent ledger ever sees.
+/// The pseudonymous consent subject. It comes from the verified identity,
+/// is stable across tokens, and is the only buyer key in the consent
+/// ledger.
 fn actor_pseudonym(actor: &str, class: &str) -> String {
     sha256::hex_digest(format!("{actor}|{class}|subject").as_bytes())[..16].to_string()
 }
 
-/// Stable handle for an open (not yet matched) need.
+/// Stable handle for an open need (without a match).
 fn open_handle(subject: &str, envelope: &str) -> String {
     sha256::hex_digest(format!("{subject}|{envelope}|open").as_bytes())[..16].to_string()
 }
@@ -134,8 +139,9 @@ fn now_secs() -> i64 {
         .unwrap_or(0)
 }
 
-/// The id of the request being handled, for the coordinator's own stderr
-/// lines: the X-Request-Id its answer carries and its calls forward.
+/// The ID of the current request, for the stderr lines of the
+/// coordinator. It is the X-Request-Id of its answer and of the calls
+/// that it forwards.
 fn request_id() -> String {
     correlation_id().unwrap_or_else(|| String::from("-"))
 }
@@ -160,8 +166,9 @@ fn verify_actor_token(token: &str) -> Result<String, Response> {
     }
 }
 
-/// The execution-time consent check. Absent history reads as granted (signup
-/// implies participation); only an explicit ledger revoke blocks matching.
+/// The consent check at execution time. Missing history is a grant (signup
+/// implies participation). A ledger revoke, an unknown consent state, or a
+/// ledger error blocks matching.
 fn consent_granted(subject: &str, grant_type: &str) -> Result<bool, Response> {
     match request(
         "GET",
@@ -169,8 +176,8 @@ fn consent_granted(subject: &str, grant_type: &str) -> Result<bool, Response> {
         None,
     ) {
         Ok((200, text)) => match json::parse(&text) {
-            // Fail CLOSED on anything unexpected: for a kill switch, only an
-            // explicit granted/none may pass, not a missing field.
+            // Reject all unexpected values. For a kill switch, only an
+            // explicit granted/none can pass, and not a missing field.
             Ok(c) => Ok(matches!(c.str_of(grant_type), Some("granted") | Some("none"))),
             Err(e) => Err(Response::problem_detail(502, "upstream_failed", &format!("bad consent state: {e}"))),
         },
@@ -179,9 +186,9 @@ fn consent_granted(subject: &str, grant_type: &str) -> Result<bool, Response> {
     }
 }
 
-/// Same derivation the match environment uses for auto-closed matches, so a
-/// manual booking's match ID is coherent with the attestation trail of the
-/// environment that produced its shortlist.
+/// The match environment uses the same derivation for auto-closed matches.
+/// Thus the match ID of a manual booking agrees with the attestation trail of
+/// the environment of its shortlist.
 fn booking_match_id(environment_id: &str, offer_id: &str) -> String {
     sha256::hex_digest(format!("{environment_id}|{offer_id}").as_bytes())
 }
@@ -199,14 +206,15 @@ fn buyer_status(seller_state: &str) -> &'static str {
 }
 
 /// One matching attempt for one opaque envelope: jurisdiction placement,
-/// public catalog fetch, sealed dispatch, then commit - a shortlist is
-/// delivered (manual policy) or an order is created (auto-close).
-/// Ok(Some(response)) when something was delivered/committed, Ok(None) when
-/// no offer fits (the need can stay open), Err(response) on infrastructure
-/// errors. handle_override keeps an open need's handle stable across cycles.
-/// manual_only dispatches with policy "manual", so the environment returns a
-/// shortlist whatever the sealed envelope says; a match record that comes
-/// back anyway is refused before anything is recorded or ordered for it.
+/// public catalog request, sealed dispatch, then commit. The commit delivers
+/// a shortlist (manual policy) or makes an order (auto-close). Returns
+/// Ok(Some(response)) after a delivery/commit, Ok(None) when no offer fits
+/// (the need can stay open), and Err(response) for infrastructure errors.
+/// handle_override keeps the handle of an open need in all cycles.
+///
+/// manual_only dispatches with policy "manual", thus the environment returns
+/// a shortlist, also for a sealed auto-close envelope. A returned match
+/// record is rejected before it causes a record or an order.
 fn attempt_match(
     state: &mut State,
     subject: &str,
@@ -232,7 +240,7 @@ fn attempt_match(
     };
     let endpoint = placement.str_of("endpoint").unwrap_or("").to_string();
 
-    // 2. Offers are public; fetch the jurisdiction's catalog.
+    // 2. Offers are public. Get the catalog of the jurisdiction.
     let offers = match request(
         "GET",
         &format!("{}/v1/offers/region/{jurisdiction}", seller_url()),
@@ -246,9 +254,9 @@ fn attempt_match(
         Err(e) => return Err(Response::problem_detail(503, "upstream_unavailable", &format!("seller unavailable: {e}"))),
     };
 
-    // 3. Active campaigns for this region are public and travel in with the
-    // offers (s005.attribution). The coordinator never sees the need category
-    // (sealed), so the environment picks the campaign that fits.
+    // 3. The active campaigns for this region are public and go in with the
+    // offers (s005.attribution). The coordinator cannot see the category of
+    // the need (sealed). Thus the environment selects the campaign that fits.
     let campaigns = match request(
         "GET",
         &format!("{}/v1/campaigns/region/{jurisdiction}", ads_url()),
@@ -258,7 +266,8 @@ fn attempt_match(
             .ok()
             .and_then(|c| c.get("campaigns").cloned())
             .unwrap_or_else(|| json::arr(Vec::new())),
-        // Ads are non-critical: a missing campaign feed just means no boost.
+        // Ads are not critical. Without the campaign feed, there is no
+        // boost.
         _ => json::arr(Vec::new()),
     };
 
@@ -273,10 +282,10 @@ fn attempt_match(
         dispatch.push(("policy", json::s("manual")));
     }
     let dispatch = json::obj(dispatch).dump();
-    // An aborted environment (isolation fault, s004.failover) retries
-    // AUTOMATICALLY: a fresh environment in the same compliant placement, up
-    // to three attempts total. Fail-safe is the environment's job; recovery
-    // is the fabric's.
+    // An aborted environment (isolation fault, s004.failover) gets an
+    // automatic retry: a new environment in the same compliant placement,
+    // with a maximum of three attempts. The environment stops safely, and the
+    // fabric recovers.
     let mut match_record = None;
     for attempt in 1..=3 {
         match request(
@@ -313,9 +322,9 @@ fn attempt_match(
         None => return Err(Response::problem(502, "environment_aborted")),
     };
 
-    // 4a. Manual policy: the environment returned a shortlist, not a match.
-    // Deliver it (notification) and commit NOTHING - no seller order exists
-    // until the buyer books.
+    // 4a. Manual policy: the environment returned a shortlist and not a
+    // match. Deliver it (notification) without a commitment. There is no
+    // seller order until the buyer books.
     if let Some(entries) = match_record.get("shortlist").and_then(|s| s.as_arr()) {
         let environment_id = match_record.str_of("environment_id").unwrap_or("").to_string();
         let need_context = match_record.str_of("need_context").unwrap_or("").to_string();
@@ -340,10 +349,10 @@ fn attempt_match(
         return Ok(Some(response));
     }
 
-    // A manual dispatch that comes back closed: the environment ignored the
-    // policy and posted its own settlement instruction. Recording a use or
-    // ordering would back a closing nobody decided; refusing leaves that
-    // instruction unbacked, which the auditor reports.
+    // The environment closed a manual dispatch: it ignored the policy and
+    // posted its settlement instruction. No person selected this closing,
+    // thus it gets no use record and no order. The auditor then reports the
+    // instruction without a use.
     if manual_only {
         let environment_id = match_record.str_of("environment_id").unwrap_or("");
         return Err(Response::problem_detail(
@@ -353,9 +362,9 @@ fn attempt_match(
         ));
     }
 
-    // 4b. Committed order to the seller: need context only, no identity.
-    // The environment already closed the match, so the consent evidence is
-    // recorded before the seller sees the order.
+    // 4b. Committed order to the seller: only the need context, no
+    // identity. The environment closed the match before this step. Thus
+    // the consent evidence is recorded before the seller sees the order.
     let match_id = match_record.str_of("match_id").unwrap_or("").to_string();
     record_participation_use(subject, &match_id)?;
     let offer = match_record.get("offer").cloned().unwrap_or(json::Json::Null);
@@ -397,9 +406,10 @@ fn attempt_match(
     ])))
 }
 
-/// A matching cycle over the open needs: consent-gated per subject, matched
-/// needs leave the list, infrastructure errors keep the need open (a cycle
-/// never drops a need). Returns how many needs matched.
+/// A matching cycle for the open needs. It examines the consent of each
+/// subject and removes the matched needs from the list. After an
+/// infrastructure error, the need stays open (a cycle does not drop a
+/// need). Returns the number of matched needs.
 fn run_cycle(state: &mut State) -> i64 {
     let mut matched = 0;
     let mut index = 0;
@@ -456,9 +466,10 @@ fn record_consent(entry: &json::Json) -> Result<String, Response> {
     }
 }
 
-/// A consent-ledger "use" entry: the execution-time evidence that a consent
-/// was relied on. `fields` names what it was used for (match_id, or the scope
-/// of a disclosure) plus any detail the auditor checks against the grant.
+/// A "use" entry in the consent ledger: evidence, at execution time, that a
+/// match or a disclosure relied on a consent. `fields` gives the purpose
+/// (match_id, or the scope of a disclosure) and the details that the auditor
+/// compares with the grant.
 fn use_entry(subject: &str, grant_type: &str, fields: Vec<(&str, json::Json)>, ts: i64) -> json::Json {
     let mut entry = vec![
         ("subject", json::s(subject)),
@@ -470,18 +481,17 @@ fn use_entry(subject: &str, grant_type: &str, fields: Vec<(&str, json::Json)>, t
     json::obj(entry)
 }
 
-/// Record that a buyer's own match executed under their participation
-/// consent, before the coordinator commits anything for it; a failed write
-/// stops the commit. An auto-closed match already has the environment's
-/// settlement instruction, so a failure there leaves an unbacked match that
-/// the auditor reports rather than one that passes silently.
+/// Records that the match of a buyer executed with their participation
+/// consent, before the coordinator commits it. A write failure stops the
+/// commit. An auto-closed match then has the settlement instruction of the
+/// environment but no consent use, which the auditor reports.
 fn record_participation_use(subject: &str, match_id: &str) -> Result<String, Response> {
     record_consent(&use_entry(subject, "participation", vec![("match_id", json::s(match_id))], now_secs()))
 }
 
-/// Why a delegated commit stopped: the answer to relay, and whether the seller
-/// refused the order outright (a 4xx), an answer a resumed retry would only
-/// repeat.
+/// The cause of a stopped delegated commit: the answer to relay, and if the
+/// seller rejected the order (a 4xx). A resumed retry gets the same 4xx
+/// answer.
 struct CommitFailure {
     response: Response,
     order_refused: bool,
@@ -493,13 +503,14 @@ impl From<Response> for CommitFailure {
     }
 }
 
-/// Commit a delegated match: settlement instruction, seller order, dual
+/// Commits a delegated match: settlement instruction, seller order, dual
 /// attribution on the principal's activity trail. `via` is "delegate" (Pat's
-/// own authority) or "approval" (over-cap, closed by Maya). Returns match_id.
-/// The match ID is deterministic, so the ledger and the seller answer an
-/// identical instruction or order with 200: a retry after a failed attempt
-/// (an approval, or the delegate's resumed under-cap need) records another
-/// mandate use and resumes the writes that attempt made.
+/// authority) or "approval" (over-cap, closed by Maya). Returns match_id.
+///
+/// The match ID is deterministic, thus the ledger and the seller answer an
+/// identical instruction or order with 200. A retry (an approval, or the
+/// resumed under-cap need of the delegate) records a new mandate use and
+/// resumes the writes of the stopped attempt.
 fn commit_delegated(
     state: &mut State,
     principal: &str,
@@ -588,8 +599,8 @@ fn commit_delegated(
     Ok(match_id)
 }
 
-/// The principal's mandate to the delegate, when it is neither revoked nor
-/// expired at `now`.
+/// The mandate from the principal to the delegate, if it is not revoked
+/// and not expired at `now`.
 fn valid_mandate<'a>(mandates: &'a [Mandate], principal: &str, delegate: &str, now: i64) -> Option<&'a Mandate> {
     mandates
         .iter()
@@ -632,14 +643,14 @@ fn handle(state: &mut State, req: &Request) -> Response {
             };
             let token = body.str_of("token").unwrap_or("");
             let jurisdiction = body.str_of("jurisdiction").unwrap_or("").to_string();
-            // Opaque: read as a string, never parsed here.
+            // Opaque: read as a string and not parsed here.
             let envelope = match body.str_of("envelope") {
                 Some(e) => e.to_string(),
                 None => return Response::problem_detail(400, "invalid_request", "envelope required"),
             };
 
-            // Verified subscriber only, then the execution-time consent gate:
-            // no match environment is ever created for a revoked subject.
+            // Only a verified subscriber, then the consent gate at execution
+            // time. A revoked subject gets no match environment.
             let subject = match verify_actor_token(token) {
                 Ok(s) => s,
                 Err(resp) => return resp,
@@ -660,16 +671,16 @@ fn handle(state: &mut State, req: &Request) -> Response {
 
             match attempt_match(state, &subject, &jurisdiction, &envelope, None, false) {
                 Ok(Some(response)) => {
-                    // A direct match satisfies any earlier open registration
-                    // of the same need - drop it, or a later cycle would
-                    // re-match it into a duplicate order.
+                    // A direct match satisfies an earlier open registration of the
+                    // same need. Drop that registration. If not, a subsequent
+                    // cycle matches it again and makes a duplicate order.
                     let handle = open_handle(&subject, &envelope);
                     state.open_needs.retain(|n| n.handle != handle);
                     Response::json(201, &response)
                 }
                 Ok(None) => {
-                    // No fitting offer today: the need stays open and will be
-                    // re-served by a later matching cycle.
+                    // No offer fits now. The need stays open, and a subsequent
+                    // matching cycle serves it again.
                     let handle = open_handle(&subject, &envelope);
                     if !state.open_needs.iter().any(|n| n.handle == handle) {
                         state.open_needs.push(OpenNeed {
@@ -735,8 +746,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 }
                 Err(e) => return Response::problem_detail(503, "upstream_unavailable", &format!("ledger unavailable: {e}")),
             };
-            // Re-granting participation re-serves the open needs immediately:
-            // resumption IS a matching cycle.
+            // A new participation grant serves the open needs again
+            // immediately. The resumption IS a matching cycle.
             let mut rematched = 0;
             if grant_type == "participation" && action == "grant" {
                 rematched = run_cycle(state);
@@ -855,10 +866,10 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     m.revoked = true;
                 }
             }
-            // Revocation is immediate for pending work too: any over-cap match
-            // held under this mandate can no longer be approved, and an
-            // under-cap commit that failed part-way is not resumed, even after
-            // a re-grant.
+            // A revocation also applies immediately to pending work. Held
+            // over-cap matches of this mandate cannot get an approval. An
+            // incomplete under-cap commit does not resume, also after a new
+            // grant.
             state
                 .pending_approvals
                 .retain(|h| !(h.principal == principal && h.delegate == delegate));
@@ -870,8 +881,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 &json::obj(vec![("revoked", json::b(true)), ("hash", json::s(&hash))]),
             )
         }
-        // Pat's delegate workspace: the principals + scope he can still act
-        // under (empty immediately after revocation).
+        // Pat's delegate workspace: the principals and the scope for which
+        // Pat can act (empty immediately after revocation).
         ("POST", "/v1/delegate/workspace") => {
             let body = match json::parse(&req.body) {
                 Ok(b) => b,
@@ -897,9 +908,10 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 .collect();
             Response::json(200, &json::obj(vec![("principals", json::arr(list))]))
         }
-        // Pat states a delegated need. Scope (declared category) is checked
-        // BEFORE any environment; the per-item limit is checked at match time:
-        // under cap closes on Pat's authority, over cap is HELD for Maya.
+        // Pat states a delegated need. The scope check (declared category) is
+        // before the environment, and the per-item limit check is at match
+        // time. An under-cap match closes on Pat's authority. An over-cap
+        // match is held for Maya.
         ("POST", "/v1/delegate/needs") => {
             let body = match json::parse(&req.body) {
                 Ok(b) => b,
@@ -918,7 +930,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
             };
             let (per_item, mandate_category) = match valid_mandate(&state.mandates, &principal, &delegate, now_secs()) {
                 Some(m) => (m.per_item_limit_cents, m.category.clone()),
-                // No mandate, revoked, or expired: nothing may happen.
+                // No mandate, a revoked mandate, or an expired mandate: the
+                // coordinator takes no action.
                 None => {
                     return Response::json(
                         403,
@@ -929,10 +942,11 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     )
                 }
             };
-            // Fast path: an honestly-declared out-of-scope category refuses at
-            // submission with zero environments and zero ledger entries. A
-            // dishonest declaration is caught post-match below (the sealed
-            // need's real category is only visible via the matched offer).
+            // Fast path: for a declared category that is out of scope, the
+            // coordinator rejects the need at submission, with zero
+            // environments and zero ledger entries. The check after the match
+            // below finds an incorrect declaration, because only the matched
+            // offer shows the real category of the sealed need.
             if mandate_category != category {
                 return Response::json(
                     403,
@@ -942,12 +956,11 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     ]),
                 );
             }
-            // A retry of a need whose under-cap commit failed part-way resumes
-            // that commit. The mandate check above still applies, so an
-            // expired mandate refuses the retry (revocation already dropped
-            // the commit); a pending commit the current mandate's cap or scope
-            // no longer covers (a re-grant changed them) is dropped, and the
-            // need is dispatched anew.
+            // If the under-cap commit of a need is incomplete, a retry resumes
+            // that commit. The mandate check above also applies: an expired
+            // mandate rejects the retry (a revocation drops the commit). If
+            // the cap or scope of a new grant excludes the pending commit, the
+            // commit is dropped and the need gets a new dispatch.
             if let Some(index) = state.pending_commits.iter().position(|p| {
                 p.principal == principal && p.delegate == delegate && p.jurisdiction == jurisdiction && p.envelope == envelope
             }) {
@@ -956,9 +969,9 @@ fn handle(state: &mut State, req: &Request) -> Response {
                     return commit_under_cap(state, commit);
                 }
             }
-            // Manual dispatch, whatever the sealed envelope says, so nothing
-            // closes inside the environment; the coordinator decides
-            // commit-vs-hold from the matched price against the cap.
+            // The dispatch is manual, also for a sealed auto-close envelope,
+            // thus no match closes in the environment. The coordinator
+            // compares the matched price with the cap, then commits or holds.
             let shortlist = match attempt_match(state, &principal, &jurisdiction, &envelope, None, true) {
                 Ok(Some(r)) => r,
                 Ok(None) => {
@@ -969,8 +982,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 }
                 Err(resp) => return resp,
             };
-            // The shortlist this dispatch delivered, found by the handle it
-            // returned; take its cheapest qualifying entry.
+            // The returned handle identifies the shortlist of this dispatch.
+            // Use its qualifying entry with the lowest price.
             let Some(sl) = shortlist
                 .str_of("handle")
                 .and_then(|handle| state.shortlists.iter().rev().find(|s| s.handle == handle))
@@ -996,12 +1009,13 @@ fn handle(state: &mut State, req: &Request) -> Response {
             let offer_id = offer.str_of("offer_id").unwrap_or("").to_string();
             let tenant = offer.str_of("tenant").unwrap_or("").to_string();
             let price_cents = offer.i64_of("price_cents").unwrap_or(0);
-            // Defense against a spoofed declaration: the coordinator cannot
-            // read the sealed need, but the matched OFFER's category equals it
-            // (qualifies() enforces need.category == offer.category). Bind the
-            // mandate scope to the real matched category, not the delegate's
-            // out-of-band claim, so an in-scope declaration around an
-            // out-of-scope envelope cannot commit.
+            // Defense against an incorrect declaration. The coordinator cannot
+            // read the sealed need, but the category of the matched OFFER is
+            // the same (qualifies() makes sure of need.category ==
+            // offer.category). Compare the scope of the mandate with this real
+            // category, and not with the claim of the delegate. Thus a
+            // declaration in scope cannot commit an envelope that is out of
+            // scope.
             if offer.str_of("category") != Some(mandate_category.as_str()) {
                 return Response::json(
                     403,
@@ -1069,10 +1083,9 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Err(resp) => return resp,
             };
             let handle = body.str_of("handle").unwrap_or("").to_string();
-            // The hold stays until its commit succeeds: a failed commit keeps
-            // it for the principal's retry, which resumes the writes. Only a
-            // committed approval leaves the list of pending approvals, so its replay finds
-            // nothing.
+            // The hold stays until its commit is successful. After an incomplete commit,
+            // the retry of the principal continues the writes. Only a committed approval
+            // goes out of the list of pending approvals. Thus its replay finds no entry.
             let approval = match state
                 .pending_approvals
                 .iter()
@@ -1081,8 +1094,9 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Some(h) => h.clone(),
                 None => return Response::problem(404, "held_match_not_found"),
             };
-            // The mandate must still cover the held match when it is approved:
-            // expiry and category are re-checked, the cap is not.
+            // At the approval, the mandate must apply to the held match. The
+            // coordinator examines the expiry and the category again, but not
+            // the cap.
             // See poc/contracts/service-behavior.md, "Ownership and retries".
             if valid_mandate(&state.mandates, &approval.principal, &approval.delegate, now_secs())
                 .filter(|m| m.category == approval.category)
@@ -1109,10 +1123,10 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 ]),
             )
         }
-        // s008.mediation: Maya grants a scoped, time-boxed disclosure for a
-        // support case. The consent ledger records the grant under her
-        // PSEUDONYMOUS subject (her identity never reaches the case); the
-        // artifact is delivered to the platform case, expiring after ttl.
+        // s008.mediation: Maya grants a scoped disclosure with a time limit
+        // for a support case. The consent ledger records the grant with her
+        // pseudonymous subject. The platform case gets the artifact, which
+        // expires after ttl, but not her identity.
         ("POST", "/v1/disclosures") => {
             let body = match json::parse(&req.body) {
                 Ok(b) => b,
@@ -1130,8 +1144,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
             }
             let ts = now_secs();
             let expiry_ts = ts + ttl;
-            // Consent ledger: the immutable grant, scoped to the case, with
-            // its expiry. Scope never exceeds this one case.
+            // Consent ledger: the immutable grant for this case, with its
+            // expiry. The scope is only this one case.
             let entry = json::obj(vec![
                 ("subject", json::s(&subject)),
                 ("grant_type", json::s("disclosure")),
@@ -1151,8 +1165,9 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 ("expiry_ts", json::n(expiry_ts)),
             ])
             .dump();
-            // platform-svc takes the delivery only with the per-build write
-            // token both services hold, sent the way ledger appends send it.
+            // platform-svc accepts the delivery only with the per-build
+            // ledger write token of the two services, in the header that
+            // ledger appends use.
             let authorization = ledger_write_authorization();
             let headers: Vec<(&str, &str)> = authorization.iter().map(|value| ("Authorization", value.as_str())).collect();
             match request_with_headers(
@@ -1186,7 +1201,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 ]),
             )
         }
-        // Maya's activity trail: every delegated action attributed to her.
+        // Maya's activity trail: all delegated actions in her name.
         ("POST", "/v1/activity") => {
             let body = match json::parse(&req.body) {
                 Ok(b) => b,
@@ -1205,20 +1220,20 @@ fn handle(state: &mut State, req: &Request) -> Response {
             Response::json(200, &json::obj(vec![("activity", json::arr(list))]))
         }
         ("POST", "/v1/offers/published") => {
-            // Event from seller-svc (sent from a detached thread on its side
-            // and resent after a transport error or a 5xx, so it can arrive
-            // twice): a new offer may fit an open need - run a matching cycle.
-            // The cycle removes each need it matches, so a repeat cannot match
-            // or order a need twice; it only dispatches the needs still open
-            // again, each in a new attested environment. The consent gate
-            // inside the cycle is what makes revocation SILENT.
+            // A new offer can fit an open need, thus this event from
+            // seller-svc starts a matching cycle. seller-svc sends it from a
+            // detached thread, and again after a transport error or a 5xx. The
+            // cycle removes each need that it matches, thus a repeated event
+            // cannot match or order a need again. It only dispatches the open
+            // needs again, each in a new attested environment. The consent
+            // gate in the cycle makes a revocation silent.
             let rematched = run_cycle(state);
             Response::json(200, &json::obj(vec![("rematched", json::n(rematched))]))
         }
         ("GET", "/v1/needs/contributions") => {
             // Aggregate-insights feed (s003 minimal): the COUNT of open needs
-            // whose subject still grants aggregate contribution. Counts only,
-            // no identity, no need content.
+            // with a subject that grants aggregate contribution at this time.
+            // It contains only counts, no identity and no need content.
             let mut contributions = 0i64;
             for need in &state.open_needs {
                 match consent_granted(&need.subject, "contribution") {
@@ -1241,8 +1256,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 (Some(h), Some(o)) => (h.to_string(), o.to_string()),
                 _ => return Response::problem_detail(400, "invalid_request", "handle, offer_id required"),
             };
-            // slot_id is optional: a fitting need (s002) books an appointment;
-            // a plain accept (s005) commits with no slot.
+            // slot_id is optional. A fitting need (s002) books an appointment.
+            // A plain accept (s005) commits with no slot.
             let slot_id = body.str_of("slot_id").unwrap_or("").to_string();
             let index = match state.shortlists.iter().position(|s| s.handle == handle) {
                 Some(i) => i,
@@ -1255,8 +1270,9 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 }
                 return Response::problem(409, "already_booked");
             }
-            // A booking is an execution: the same participation gate as a
-            // direct match, then the consent evidence before anything commits.
+            // A booking is an execution. It has the same participation gate as
+            // a direct match, and then the consent evidence before the
+            // commitment.
             let subject = state.shortlists[index].subject.clone();
             match consent_granted(&subject, "participation") {
                 Ok(true) => {}
@@ -1283,8 +1299,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 };
                 (sl.environment_id.clone(), sl.need_context.clone(), entry)
             };
-            // A requested slot must exist on the offer; no slot requested
-            // means no appointment (fail closed only when one was asked for).
+            // The offer must have the requested slot. Without a requested
+            // slot, there is no appointment and no rejection.
             let appointment_day = if slot_id.is_empty() {
                 String::new()
             } else {
@@ -1308,15 +1324,18 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 return resp;
             }
 
-            // The booking IS the commitment: settlement instruction first
-            // (fail closed - no instruction, no order), then the seller order
-            // with the appointment. Need context only, no identity.
-            // seller/carrier/platform always come from the offer price.
+            // The booking IS the commitment. The settlement instruction is
+            // first, and without it there is no order. Then the seller order
+            // comes with the appointment. It contains only the need context
+            // and no identity.
+            // The seller/carrier/platform values always come from the offer
+            // price.
             let (seller, carrier_share, platform, _ads) = four_way_split(price_cents);
-            // s005.attribution: a boosted offer carries campaign credit. The
-            // ad commitment is advertiser money ON TOP of the price (seller
-            // revenue unchanged), split agency/creator, and it decrements the
-            // campaign budget on record.
+            // s005.attribution: a boosted offer includes campaign credit. The
+            // ad commitment is money from the advertiser in addition to the
+            // price (the seller revenue does not change). The agency and the
+            // creator each get a part, and the recorded campaign budget
+            // decreases.
             let campaign = entry.get("campaign");
             let ad_cents = campaign.and_then(|c| c.i64_of("ad_cents")).unwrap_or(0);
             let value_cents = price_cents + ad_cents;
@@ -1373,9 +1392,10 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 }
                 Err(e) => return Response::problem_detail(502, "upstream_unavailable", &format!("order create failed: {e}")),
             }
-            // Record ad attribution and decrement the campaign budget. The
-            // settlement is already durable, so a failed attribution is
-            // logged, not fatal (best-effort like the ledger->ads credit flow).
+            // Record the ad attribution and decrease the campaign budget. The
+            // settlement is durable at this point. Thus an attribution error
+            // gives a log entry and does not stop the commit (best-effort, like
+            // the ledger->ads credit flow).
             if ad_cents > 0 {
                 if let Some(c) = campaign {
                     let attribution = json::obj(vec![
@@ -1499,9 +1519,9 @@ mod tests {
 
     #[test]
     fn booking_match_id_matches_the_sealed_derivation() {
-        // Must stay sha256("<environment_id>|<offer_id>") - the same formula
-        // slice-runtime uses for auto-closed matches - so manual bookings
-        // reference the producing environment coherently.
+        // Must stay sha256("<environment_id>|<offer_id>"), the formula that
+        // slice-runtime uses for auto-closed matches. Thus manual bookings
+        // refer to the environment that made them.
         let a = booking_match_id("env-1", "offer-1");
         let b = sha256::hex_digest("env-1|offer-1".as_bytes());
         assert_eq!(a, b);
@@ -1516,7 +1536,8 @@ mod tests {
         assert_eq!(a, b);
         assert_ne!(a, c);
         assert_eq!(a.len(), 16);
-        // A hex digest prefix, so no actor-name fragment can survive in it.
+        // A prefix of a hex digest. Thus it cannot contain a part of an
+        // actor name.
         assert!(a.chars().all(|ch| ch.is_ascii_hexdigit()), "not a hex digest: {a}");
     }
 

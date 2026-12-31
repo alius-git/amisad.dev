@@ -54,7 +54,7 @@ amisad_host_fetch() {
             return 0
         fi
         if [ "$attempt" -eq 1 ]; then
-            echo "host fetch of '${path}' failed; refreshing the host coordinates and retrying." >&2
+            echo "host fetch of '${path}' failed. The script finds the host coordinates again and retries." >&2
         fi
     done
     return 1
@@ -70,8 +70,9 @@ amisad_sha256() { # <file> -> its SHA-256 on stdout, lowercase hex
 
 # --- REGION: amisad_verify_download
 # amisad_verify_download <file> <expected sha256> <label> <variable name>
-# Returns 0 when the bytes match (or when the digest is absent and the override
-# is set), 1 otherwise; a refused download is deleted, never left to be reused.
+#
+# Returns 0 if the bytes match (or if the digest is missing and the override is
+# set). If not, it returns 1 and deletes the download to prevent its reuse.
 amisad_verify_download() {
     local file="$1" expected="${2:-}" label="$3" variable="$4" actual
     if [ -z "$expected" ]; then
@@ -80,9 +81,9 @@ amisad_verify_download() {
                 echo ""
                 echo "!! UNVERIFIED DOWNLOAD (AMISAD_ALLOW_UNVERIFIED=1)"
                 echo "!!   input:  ${label}"
-                echo "!!   cause:  ${variable} is empty, so nothing proves these bytes are the ones the host meant"
-                echo "!!   effect: the download is used as it arrived. This override exists for hand runs;"
-                echo "!!           a sequence never sets it."
+                echo "!!   cause:  ${variable} is empty. Thus there is no proof that this is the file from the host"
+                echo "!!   effect: the script uses the download without a check. This override is for manual runs."
+                echo "!!           A sequence does not set it."
                 echo ""
             } >&2
             return 0
@@ -91,11 +92,11 @@ amisad_verify_download() {
         {
             echo ""
             echo "!! DOWNLOAD NOT VERIFIED -- refusing to use ${label}"
-            echo "!!   cause:  ${variable} is empty. The sequence puts the expected SHA-256 in this script's"
-            echo "!!           launch command; an empty value means the host could not compute it (see the"
-            echo "!!           host log for a digest warning) or this script was started by hand."
+            echo "!!   cause:  ${variable} is empty. The sequence puts the expected SHA-256 in the launch"
+            echo "!!           command of this script. If it is empty, the host did not calculate it (see the"
+            echo "!!           digest warning in the host log), or a person started this script."
             echo "!!   by hand: set ${variable}=<sha256>, or AMISAD_ALLOW_UNVERIFIED=1 to use the download"
-            echo "!!           unverified (a warning banner is printed)."
+            echo "!!           without verification (the script shows a warning banner)."
             echo ""
         } >&2
         return 1
@@ -126,8 +127,9 @@ amisad_verify_download() {
 }
 # End download verification
 
-# Downloads land in a private directory (mode 0700), not loose in /tmp: another
-# local user could otherwise swap a file between its digest check and its use.
+# Downloads go to a private directory (mode 0700), not directly to /tmp. In
+# /tmp, a different local user can replace a file between its digest check and
+# its use.
 AMISAD_WORK=$(mktemp -d "${TMPDIR:-/tmp}/amisad-fetch.XXXXXX")
 trap 'rm -rf -- "$AMISAD_WORK"' EXIT
 
@@ -147,20 +149,20 @@ cd "$POC"
 echo "== stash reachability (fail fast, before the ~20-min build) =="
 # See https://yuruna.link/42010605-00ca
 if [ -z "${STASH_HOST:-}" ]; then
-    echo "STASH_HOST is empty - the sequence supplies it from \${ext:stash-service.ResolveStashServiceAddress(...)} and the cycle's warm-up publishes the address it verified. Nowhere to upload binaries; aborting before build." >&2
+    echo "STASH_HOST is empty. The sequence supplies it from \${ext:stash-service.ResolveStashServiceAddress(...)}, and the warm-up of the cycle publishes the address after its check. The script cannot upload the binaries, thus it stops before the build." >&2
     exit 3
 fi
 curl -fsS --noproxy '*' --connect-timeout 20 "http://${STASH_HOST}/healthz" >/dev/null || {
-    echo "STASH UNREACHABLE at http://${STASH_HOST} - cannot upload binaries; aborting before build." >&2
+    echo "STASH UNREACHABLE at http://${STASH_HOST} - cannot upload the binaries, thus the script stops before the build." >&2
     exit 3
 }
 
-echo "== build (bazel gate; cargo fallback ONLY on registry TLS trust) =="
-# The lab caching proxy intercepts HTTPS with a CA absent from Bazel's bundled
-# JVM truststore (PKIX on bcr.bazel.build/crates.io); only THAT failure may
-# fall back to cargo. Any other bazel failure (bad MODULE.bazel, lock out of
-# sync, MSRV) must fail loudly - the crate_universe wiring is part of what
-# this gate verifies.
+echo "== build (bazel gate, cargo fallback ONLY on registry TLS trust) =="
+# The lab caching proxy intercepts HTTPS with a CA that is not in the bundled
+# JVM truststore of Bazel (PKIX on bcr.bazel.build/crates.io). Only THAT
+# failure can fall back to cargo. All other bazel failures (incorrect
+# MODULE.bazel, lock out of sync, MSRV) must stop the script, because this
+# gate also examines the crate_universe wiring.
 apt_retry sudo apt-get install -y ca-certificates-java >/dev/null || {
     echo "The script cannot install ca-certificates-java. Bazel uses the certificate store that this package makes." >&2
     exit 5
@@ -170,9 +172,9 @@ BAZEL_LOG=/tmp/bazel-gate.log
 if bazel --host_jvm_args=-Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts build //... >"$BAZEL_LOG" 2>&1; then
     echo "bazel gate: PASS"
 elif grep -qE 'PKIX|trustAnchors|SSLHandshake' "$BAZEL_LOG"; then
-    echo "WARNING: bazel gate skipped (registry TLS trust); using cargo build"
+    echo "WARNING: bazel gate skipped (registry TLS trust). The script uses cargo build"
 else
-    echo "bazel gate FAILED for a non-TLS reason; last 40 lines:" >&2
+    echo "bazel gate FAILED for a non-TLS reason. Last 40 lines:" >&2
     tail -40 "$BAZEL_LOG" >&2
     exit 5
 fi
@@ -189,11 +191,11 @@ TARBALL="/tmp/amisad-${ARCH}-binaries.tgz"
 # shellcheck disable=SC2086
 tar czf "$TARBALL" -C target/release $BINS
 ls -l "$TARBALL"
-# The stash sink caps each file at 100 MB and truncates SILENTLY (exits 0), which
-# would surface only as a corrupt gunzip on amisad-core. Fail loud here instead.
+# The stash sink truncates each file at 100 MB without a message (exits 0), and
+# only a gunzip error on amisad-core shows this. Thus stop with an error here.
 SZ=$(stat -c%s "$TARBALL")
 if [ "$SZ" -ge 104857600 ]; then
-    echo "binaries tarball ${SZ}B exceeds the stash 100MB per-file cap; strip binaries or split." >&2
+    echo "binaries tarball ${SZ}B is larger than the stash limit of 100MB for each file. Strip the binaries or split the tarball." >&2
     exit 4
 fi
 
@@ -202,28 +204,28 @@ echo "== upload binaries to the stash service =="
 SCP_LOG=/tmp/scp-upload.log
 SCP_ATTEMPTS=3
 SCP_BACKOFF=5
-SCP_TRY=1
-SCP_RC=0
-while [ "$SCP_TRY" -le "$SCP_ATTEMPTS" ]; do
-    echo "scp upload attempt ${SCP_TRY}/${SCP_ATTEMPTS}: ${TARBALL} -> amisad-poc@${STASH_HOST}"
-    SCP_RC=0
+scp_try=1
+scp_rc=0
+while [ "$scp_try" -le "$SCP_ATTEMPTS" ]; do
+    echo "scp upload attempt ${scp_try}/${SCP_ATTEMPTS}: ${TARBALL} -> amisad-poc@${STASH_HOST}"
+    scp_rc=0
     scp -O -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
         -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=20 \
         "$TARBALL" "amisad-poc@${STASH_HOST}:/amisad/amisad-${ARCH}-binaries.tgz" \
-        2>"$SCP_LOG" || SCP_RC=$?
-    if [ "$SCP_RC" -eq 0 ]; then
+        2>"$SCP_LOG" || scp_rc=$?
+    if [ "$scp_rc" -eq 0 ]; then
         break
     fi
-    echo "scp upload attempt ${SCP_TRY}/${SCP_ATTEMPTS} failed (rc=${SCP_RC}); scp reported:" >&2
+    echo "scp upload attempt ${scp_try}/${SCP_ATTEMPTS} failed (rc=${scp_rc}). Output of scp:" >&2
     sed 's/^/    /' "$SCP_LOG" >&2
-    if [ "$SCP_TRY" -lt "$SCP_ATTEMPTS" ]; then
+    if [ "$scp_try" -lt "$SCP_ATTEMPTS" ]; then
         echo "scp upload: retrying in ${SCP_BACKOFF}s" >&2
         sleep "$SCP_BACKOFF"
     fi
-    SCP_TRY=$((SCP_TRY + 1))
+    scp_try=$((scp_try + 1))
 done
-if [ "$SCP_RC" -ne 0 ]; then
-    echo "scp upload failed after ${SCP_ATTEMPTS} attempts; the binaries never reached stash ${STASH_HOST} and amisad-core has nothing to deploy." >&2
+if [ "$scp_rc" -ne 0 ]; then
+    echo "scp upload failed after ${SCP_ATTEMPTS} attempts. The binaries are not on stash ${STASH_HOST}, and amisad-core has no binaries to deploy." >&2
     exit 6
 fi
 echo "uploaded amisad-${ARCH}-binaries.tgz to stash ${STASH_HOST} (label amisad-poc)"

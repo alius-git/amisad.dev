@@ -6,15 +6,21 @@
 
 The cluster VM `amisad-core` runs the services on NodePorts 30080 to 30089.
 Both edge VMs run `slice-runtime`.
-The browser sends requests through the server for the selected demonstration.
+
+The services do not send CORS headers.
+Thus the browser sends all requests to the same origin through the proxy of the demonstration server.
+The proxy accepts `/api/core/<nodeport>/...` for ports 30080 to 30089.
+A different port gives HTTP 404.
+For the edges, the paths start with `/api/edge-a/` or `/api/edge-b/`.
 
 The server uses `-yuruna_root`, then `YURUNA_ROOT`, then the workspace to find the Yuruna checkout.
 It can find this project in `data/work/project` or `data.nosync/work/project` in a Yuruna checkout.
 It can also find `yuruna` in the same folder as this repository.
 The workspace search permits only one applicable checkout.
 
-The checkout supplies the vault passwords, VM addresses and VM power states.
-Without it, the browser windows, proxy and slides can still operate.
+The checkout supplies the vault passwords (`/api/personas`), VM addresses (`/api/topology`) and VM power states.
+If the host driver gives no address, the server uses the IP address files from the host service.
+Without the checkout, the browser windows, proxy and slides can operate.
 If the server cannot find the VM addresses, supply them on the command line.
 
 ## Server options
@@ -31,9 +37,10 @@ Both servers use [AmisAd.DemoHost.psm1](AmisAd.DemoHost.psm1).
 | `-share_persona_passwords` | Give remote browsers access to the passwords for the demonstration accounts. |
 
 The server shows the URLs for this host and the network interfaces.
-Before a firewall change, the server shows the operation.
-If you refuse an operation, the server gives a warning.
-The operation can run again with the same settings.
+For network access, it changes the firewall without a confirmation.
+The OS can request administrator permissions.
+If you refuse, the server gives a warning and continues.
+To prevent the change, use `-skip_firewall`.
 
 - On Ubuntu, the server uses `ufw allow <port>/tcp` or `firewall-cmd --add-port` with `sudo`.
 - On Windows, it requests administrator permissions for the inbound rule and the `http.sys` reservation.
@@ -45,9 +52,9 @@ Thus, it can detect **Ctrl+C**, **End** or **Q** when there are no requests.
 
 ## Access to passwords
 
-By default, `/api/personas` supplies passwords only for loopback requests with a loopback host name.
+By default, `/api/personas` supplies passwords only for loopback requests with a loopback hostname.
 Other clients see `<withheld: remote viewer>`.
-The server uses the client address and the host name for this decision.
+The server uses the client address and the hostname for this decision.
 
 **CAUTION**
 

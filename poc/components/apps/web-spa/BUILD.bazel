@@ -1,8 +1,8 @@
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2026-2027 by Alisson Sol et al.
 # GUID: 42127e2f-7ad6-483b-bcb2-5d1e38f01654
-# The SPA builds with the native Vite toolchain; the wrapper delegates to npm.
-# Invoke with: bazel run //components/apps/web-spa:build
+# The SPA uses the native Vite toolchain, and the wrapper calls npm. Start it
+# with: bazel run //components/apps/web-spa:build
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 
 sh_binary(

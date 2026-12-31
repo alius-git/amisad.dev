@@ -1,9 +1,9 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 425cd6b9-50de-4648-8642-6f6a2d469a81
-// AmisAd POC identity-mock: mock token issuer standing in for
-// Identity & Verification. Issues opaque tokens per actor and verifies them.
-// s001.fulfillment uses it for the buyer actor; seller authentication is deferred.
+// AmisAd POC identity-mock: a mock token issuer for Identity & Verification. It
+// gives opaque tokens to each actor and examines them. s001.fulfillment uses it
+// for the buyer actor. Seller authentication is deferred.
 
 use amisad_common::{json, serve_app, sha256, Request, Response, ServiceInfo};
 use std::time::{SystemTime, UNIX_EPOCH};

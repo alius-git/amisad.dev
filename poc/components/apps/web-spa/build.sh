@@ -10,10 +10,10 @@ else
     cd "$(dirname "$0")"
 fi
 
-# Install exactly what package-lock.json records, and fail instead of rewriting
-# it when package.json disagrees. Dependency lifecycle scripts stay off: they are
-# the usual npm supply-chain vector, and the only package that declares one,
-# fsevents, is optional, macOS-only and unused by `vite build`.
+# Install only the versions in package-lock.json. If package.json does not agree,
+# stop with an error and do not rewrite the file. Dependency lifecycle scripts
+# stay off: they are the usual npm supply-chain vector. Only fsevents declares
+# one, and it is optional, macOS-only and unused by `vite build`.
 npm ci --ignore-scripts --no-audit --no-fund
 npm run build
 echo "web-spa build complete: dist/"

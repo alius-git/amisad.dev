@@ -241,11 +241,12 @@ echo "${HTTP_CODE:-200}"
                 self.assertIn('--namespace amisad --create-namespace', helm)
                 durable = service in ('ledger-svc', 'seller-svc', 'resource-svc')
                 self.assertEqual('database_url=' in helm, durable)
-                # The pod builds the URL from the per-build Secret; the release carries no password.
+                # The pod makes the URL from the per-build Secret. The release contains no password.
                 self.assertEqual('--set-string database_url=postgres://amisad:$(AMISAD_DB_PASSWORD)@$(NODE_IP):5432/amisad'
                                  ' --set-string database_password_secret=amisad-database' in helm, durable, helm)
                 self.assertEqual('database_password_secret=' in helm, durable, helm)
-                # That URL is the release's only one, so no other carries a password.
+                # That URL is the only one of the release, thus no other has a
+                # password.
                 self.assertEqual(helm.count('postgres://'), 1 if durable else 0, helm)
                 # The ledger and the services that append to it read the per-build ledger write token.
                 writer = service in ('ledger-svc', 'seller-svc', 'fabric-coordinator', 'platform-svc')
@@ -294,7 +295,7 @@ echo "${HTTP_CODE:-200}"
                 root = self.fixture(directory)
                 result, actions = self.run_fixture(root, FAIL_WAIT=service)
                 self.assertEqual(result.returncode, 1, result.stderr)
-                self.assertIn(f'{service} never became available', result.stderr)
+                self.assertIn(f'{service} did not become available', result.stderr)
                 for diagnostic in ('get pods -o wide', f'describe deployment/{service}',
                                    f'logs deployment/{service}', 'get events --sort-by=.lastTimestamp'):
                     self.assertTrue(any(diagnostic in a for a in actions), diagnostic)

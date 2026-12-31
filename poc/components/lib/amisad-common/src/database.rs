@@ -20,8 +20,9 @@ pub fn open(service: &str) -> Option<Client> {
     })
 }
 
-// A dead connection cannot recover in this synchronous store; the supervisor
-// restarts and reloads it. SQL errors leave the process available for retry.
+// This synchronous store cannot recover a lost connection: the supervisor
+// restarts and reloads it. After SQL errors, the process stays available for
+// a retry.
 pub fn store_error(service: &str, db: &Client, what: &str, e: postgres::Error) -> Response {
     if db.is_closed() {
         eprintln!("{service}: {what}: connection lost ({e}); exiting to reload");

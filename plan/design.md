@@ -18,7 +18,7 @@ The design uses the same contracts for the POC and for the full system in the cl
 | Mobile app | **Flutter** | For the POC, the operator installs the Android app directly. The plan uses the same code for Android and iOS. For offline operation, the full app will keep personal data in an encrypted vault. |
 | Web interfaces | **AmisAd web app** with React, TypeScript and Vite | One application has 7 workspaces. The design uses the same tools for all 7 interfaces. The cluster will supply the static files. |
 | Code location | **`amisad.dev/poc/`** | The path identifies the prototype. The same repository contains the code and the plans. |
-| Kubernetes | **kubeadm** with one node in a VM | The cluster uses standard Kubernetes, containerd and a registry for container images on the node. It can run without the functions of a cloud provider. The services use NodePorts 30080 to 30089. The POC has no ingress. |
+| Kubernetes | **kubeadm** with one node in a VM | The cluster uses standard Kubernetes and containerd. The deployment script imports the container images directly into containerd. The cluster can run without the functions of a cloud provider. The services use NodePorts 30080 to 30089. The POC has no ingress. |
 | Database | **PostgreSQL** | The cluster VM runs one PostgreSQL instance as a host service. The pods use the network of the node to connect to it. Each service with persistent data has a schema. PostgreSQL is the only database. The application role cannot use `UPDATE` or `DELETE` on the ledger chains. |
 | Events | **NATS JetStream** | The cluster VM runs one broker as a host service. The POC sends HTTP notifications directly. In `s007.inventory`, the receiver ignores duplicates. The plan uses persistent streams for the same events and for replay. See section 4. |
 | Identity | **identity-mock** | This service simulates Identity & Verification. It gives the caller an opaque bearer token and keeps the actor and class for token verification. The plan includes JWT encoding, token expiration, control by class and identity federation with carriers. |
@@ -67,10 +67,10 @@ A test must use the applicable implementation for each function that it examines
 | Application | POC functions | User interface |
 |-------------|---------------|----------------|
 | AmisAd/buyer | The Rust CLI (`buyer-client`) and the Flutter app use the same contract. The CLI does the buyer, delegate and consent operations in the scenarios. The app sends a need and shows the match and order status. | CLI for automation and Android app for manual demonstrations |
-| AmisAd/seller | `seller-svc` keeps the offer catalog, inventory and order states. It sends settlement confirmation and shows the demand forecast. | Web workspace |
+| AmisAd/seller | `seller-svc` keeps the offer catalog, inventory and order states. It sends settlement confirmation and shows the demand outlook. | Web workspace |
 | AmisAd/resource | `resource-svc` keeps the edge registry and allocation policies. It applies jurisdiction limits to placement and records telemetry and incidents. | Web workspace |
 | AmisAd/ads | `ads-svc` has modes for campaigns and the creative studio. It keeps assets, controls the campaign budget and gives attribution reports. | Web workspace |
-| AmisAd/insights | `insights-svc` applies a threshold to aggregate data. It supplies the workbench and publishes forecasts. | Web workspace |
+| AmisAd/insights | `insights-svc` applies a threshold to aggregate data. It supplies the workbench and publishes demand outlooks. | Web workspace |
 | AmisAd/platform | `platform-svc` has operations cases and a support desk. Each disclosure has a time limit. | Web workspace |
 | AmisAd/audit | `audit-svc` does checks of the chains, runs certification and identifies the location of a change. It can read the ledger but cannot write to it. | Web workspace |
 | AmisAd/connect | `connect-svc` supplies contracts with versions, a sandbox for partners and credentials with limits on access. It keeps a copy of the order state. | Web workspace |
@@ -104,7 +104,7 @@ A match record includes the context that the buyer supplies.
   For a request from a delegate, the coordinator first examines the mandate (`s006`).
   If the mandate does not include the request, the coordinator rejects it. No match environment starts.
 
-  For placement, `resource-svc` uses the allocation policy to select a registered edge for the coordinator.
+  For placement, `resource-svc` uses the allocation policy to select an edge for the coordinator.
   The coordinator sends the need envelope, offers, and active campaign data to this edge.
 
   The match environment reads the need envelope.
@@ -116,7 +116,8 @@ A match record includes the context that the buyer supplies.
 - **Identity & Verification** uses `identity-mock` to supply opaque bearer tokens.
   The service keeps the actor and class for each token.
   For token verification, the service looks for the token in its list.
-  The 4 actor classes in the contract are person, organization, delegate-bound-to-principal and workload.
+  The design has 4 actor classes: person, organization, delegate (bound to a principal) and workload.
+  The contract does not limit the value. The POC uses only `person`.
 
   The prototype records the class without a check of class permissions.
   The coordinator uses the scope of the mandate to connect the delegate to the principal.
@@ -214,7 +215,7 @@ amisad.dev/
 The scripts in `build/` do the tool checks and build the software and container images.
 They also run the scenarios in PowerShell and publish the archive.
 For each NATS subject, the plan adds the event schema with the first scenario that publishes to that subject.
-The sequences include the build baseline, compilation, Kubernetes setup and deployment on the core VM, and preparation of the 2 edge VMs.
+The sequences include the build baseline, compilation, Kubernetes setup and deployment on the cluster VM, and preparation of the 2 edge VMs.
 
 ## 7. Scenario execution
 
@@ -269,7 +270,7 @@ Dashed lines and boxes show functions in the plan or interfaces that the POC use
 | 3 | [AmisAd/seller](design/03-seller.md) | Flowchart | `seller-svc`, offer catalog, inventory, order states and settlement |
 | 4 | [AmisAd/resource](design/04-resource.md) | Flowchart | `resource-svc`, allocation policy, placement, telemetry and incidents |
 | 5 | [AmisAd/ads](design/05-ads.md) | Flowchart | `ads-svc`, campaign and studio modes, assets and attribution |
-| 6 | [AmisAd/insights](design/06-insights.md) | Flowchart | `insights-svc`, threshold checks, workbench and forecasts |
+| 6 | [AmisAd/insights](design/06-insights.md) | Flowchart | `insights-svc`, threshold checks, workbench and demand outlooks |
 | 7 | [AmisAd/platform](design/07-platform.md) | Flowchart | `platform-svc`, operations, support desk, registry and adjustments |
 | 8 | [AmisAd/audit](design/08-audit.md) | Flowchart | `audit-svc`, chain verification, certification and reports |
 | 9 | [AmisAd/connect](design/09-connect.md) | Flowchart | `connect-svc`, contracts, sandbox, credentials and webhooks |

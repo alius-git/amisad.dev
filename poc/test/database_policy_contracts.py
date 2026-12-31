@@ -2,7 +2,7 @@
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2026-2027 by Alisson Sol et al.
 # GUID: 42748c8a-563e-4fed-a0a2-71851f5f287c
-"""Run against a disposable schema; DATABASE_POLICY_URL and PSQL are required."""
+"""The tests use a disposable schema. DATABASE_POLICY_URL is necessary. PSQL gives the psql program."""
 import contextlib
 import http.client
 import os
@@ -29,8 +29,8 @@ class DatabasePolicy(unittest.TestCase):
         source = (root / 'test/ubuntu.server.24/ubuntu.server.24.amisad-core.db.sh').read_text()
         grants = re.search(r"<<'SQL'\n(.*?)\nSQL", source, re.DOTALL)
         self.assertIsNotNone(grants, 'database provisioning SQL block is missing')
-        # Execute the provisioning grants against real PostgreSQL, then exercise
-        # the application role rather than the schema owner's implicit access.
+        # Apply the provisioning grants to a real PostgreSQL. Then test the
+        # application role and not the implicit access of the schema owner.
         result = sql('BEGIN;\n' + (root / 'db/schema.sql').read_text() + """
 DO $$ BEGIN
     IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'amisad') THEN
@@ -98,7 +98,8 @@ ROLLBACK;
                     self.assertEqual((status, refused.get('code')), (503, 'store_unavailable'), refused)
                     self.assertIsNone(proc.poll())
                     if name == 'resource-svc':
-                        # A policy the store refused is not applied: placement stays unrestricted.
+                        # A policy rejected by the store does not apply: placement stays
+                        # unrestricted.
                         self.assertEqual(call(url, '/v1/edges', dict(region='elsewhere', endpoint='http://elsewhere:8080'))[0], 201)
                         self.assertEqual(call(url, '/v1/placements', dict(jurisdiction='policy-fixture'))[0], 200)
                     sql(f'ALTER TABLE {table.split(".")[0]}.policy_fixture_hidden RENAME TO {table.split(".")[1]}')

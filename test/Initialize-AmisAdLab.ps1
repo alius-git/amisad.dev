@@ -19,8 +19,8 @@
 <#
 .SYNOPSIS
     Build + start the AmisAd POC topology on a clean host (the "warm-up" half of
-    the end-to-end pass; Clear-AmisAdLab.ps1 is the teardown half that runs first).
-    Runs on any Yuruna host platform (Hyper-V, KVM, UTM).
+    the end-to-end pass). Clear-AmisAdLab.ps1 is the teardown half, which runs
+    first. Runs on all host platforms (Hyper-V, KVM, UTM).
 .DESCRIPTION
     See https://yuruna.link/42010605-00b3.
 .PARAMETER yuruna_root
@@ -34,9 +34,9 @@
 .PARAMETER skip_pre_cycle_config_check
     Forwarded to each guest build (skip the pre-cycle Test-RunnerConfig.ps1 gate).
 .PARAMETER stash_service_host
-    Pins the stash service instead of discovering it. Empty (the default) runs
-    the discovery order in Resolve-StashService; when neither a pin nor
-    discovery produces an address that answers /healthz, the pass stops.
+    Pins the stash service without discovery. Empty (the default) runs the
+    discovery sequence in Resolve-StashService. If the pin and the discovery
+    give no address that answers /healthz, the pass stops.
 .EXAMPLE
     pwsh test/Initialize-AmisAdLab.ps1
 #>
@@ -50,14 +50,14 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
-# Progress goes to the information stream (displayed via InformationPreference),
-# never the success stream -- Invoke-AmisAdStage returns an exit code the caller checks.
+# Progress goes to the information stream (displayed through InformationPreference), not
+# the success stream -- Invoke-AmisAdStage returns an exit code for the caller.
 $InformationPreference = 'Continue'
 
 . (Join-Path $PSScriptRoot 'Import-AmisAdHostHelper.ps1')
-# Resolve-StashService lives in a module, not here: poc/build/Invoke-AmisAdScenarioSuite.ps1 runs
-# the same preflight, and the address a pass uploads its binaries to must not
-# depend on which entry point started it.
+# Resolve-StashService is in a module, because poc/build/Invoke-AmisAdScenarioSuite.ps1 runs the
+# same preflight. The upload address for the binaries of a pass must not depend on the entry
+# point that started it.
 Import-Module (Join-Path $PSScriptRoot 'AmisAd.StashService.psm1') -Force -DisableNameChecking
 Import-Module (Join-Path $PSScriptRoot 'AmisAd.Lab.psm1') -Force -DisableNameChecking
 
@@ -84,8 +84,9 @@ function Resolve-StageLogDirectory {
     if (-not [string]::IsNullOrWhiteSpace($env:YURUNA_CYCLE_CONTEXT)) {
         try {
             $root = ($env:YURUNA_CYCLE_CONTEXT | ConvertFrom-Json -AsHashtable).root_cycle_folder
-            # A cycle folder recorded but no longer on disk means the cycle is
-            # over; writing it back would recreate a folder nothing collects.
+            # If the recorded cycle folder is not on disk, the cycle is
+            # complete. A write makes the folder again, and no process
+            # collects it.
             if (-not [string]::IsNullOrWhiteSpace($root) -and (Test-Path -LiteralPath $root -PathType Container)) {
                 return (Join-Path $root 'Initialize-AmisAdLab.stage-logs')
             }
@@ -118,8 +119,8 @@ if (Get-Command Initialize-HostDisplay -ErrorAction SilentlyContinue) {
 # service is available, stop here. Without this check, the build guest stops
 # for the same cause after approximately one hour.
 $stash = Resolve-StashService -yuruna_root $yuruna_root -stash_service_host $stash_service_host
-foreach ($line in $stash.Lines) { Write-Information $line }
-if (-not $stash.Address) {
+foreach ($line in $stash.lines) { Write-Information $line }
+if (-not $stash.address) {
     Write-AmisAdStashFailure -yuruna_root $yuruna_root -Result $stash -host_platform $host_platform
     Write-Error ("No stash service gave a correct response to /healthz. The build cannot upload its binaries, and amisad-core cannot download them. The provisioning stages did not start. " +
         "Start one on this host (Start-StashVM.ps1), join a pool that runs one, or pin an address with -stash_service_host / `$env:YURUNA_STASH_SERVICE_HOST.")
@@ -128,7 +129,7 @@ if (-not $stash.Address) {
 
 # --- REGION: Build binaries
 if ((Invoke-AmisAdStage @stage_context -Name 'amisad-build' -Sequence 'workload.guest.ubuntu.server.24.amisad-build.compile' -skip_pre_cycle_config_check:$skip_pre_cycle_config_check) -ne 0) {
-    Write-Error "Build stage failed; no binaries in the stash - stopping."
+    Write-Error "The build stage was not successful, thus the stash has no binaries. The script stops."
     exit 1
 }
 try { $null = Stop-YurunaVMForce -vm_name 'amisad-build' } catch { Write-Verbose "Stop-YurunaVMForce amisad-build: $($_.Exception.Message)" }
@@ -165,17 +166,17 @@ Write-Information "Starting amisad-edge-a + amisad-edge-b."
 $log_root = Resolve-AmisAdLocation -yuruna_root $yuruna_root -Name 'log/cycle'
 $edges = 'amisad-edge-a', 'amisad-edge-b'
 $edge_startup = Start-AmisAdEdge -Name $edges -log_root $log_root -Confirm:$false
-foreach ($line in $edge_startup.Lines) { Write-Information $line }
-if (-not $edge_startup.Ok) {
+foreach ($line in $edge_startup.lines) { Write-Information $line }
+if (-not $edge_startup.ok) {
     # The failure record gives the cause to the cycle. The control snapshot
     # records the state of the hypervisor before that state changes.
     $edge_failure = Get-AmisAdEdgeFailure -edge_startup $edge_startup
     $null = Write-AmisAdLabFailure -yuruna_root $yuruna_root -host_platform $host_platform -Stage 'Start-AmisAdEdge' `
         -failure_class $edge_failure.failure_class -error_message $edge_failure.error_message -dependency_failures $edge_failure.dependency_failures
     $evidence = Save-AmisAdEdgeAddressEvidence -edge_vm $edges -additional_vm 'amisad-core' -log_dir $log_dir
-    foreach ($line in $evidence.Lines) { Write-Information $line }
+    foreach ($line in $evidence.lines) { Write-Information $line }
     $snapshot = Save-AmisAdControlSnapshot -edge_startup $edge_startup -log_dir $log_dir
-    if ($snapshot -and $snapshot.Written) { Write-Information "Hypervisor control snapshot: $($snapshot.Path)" }
+    if ($snapshot -and $snapshot.written) { Write-Information "Hypervisor control snapshot: $($snapshot.path)" }
     Write-Error "$($edge_failure.error_message). The scenarios did not start. The script did not remove the VMs. Examine them to find the cause."
     exit 1
 }
@@ -187,16 +188,16 @@ foreach ($vm in @('amisad-core', 'amisad-edge-a', 'amisad-edge-b', 'amisad-build
 
 # --- REGION: Authorize demo public key
 # See https://yuruna.link/42010605-00b1
-$edge_address = $edge_startup.Address
+$edge_address = $edge_startup.address
 $key_handoff = Sync-AmisAdDemoKey -yuruna_root $yuruna_root -core_vm 'amisad-core' -edge_vm $edges -edge_address $edge_address -Confirm:$false
-foreach ($line in $key_handoff.Lines) { Write-Information $line }
-if (-not $key_handoff.Ok) {
+foreach ($line in $key_handoff.lines) { Write-Information $line }
+if (-not $key_handoff.ok) {
     $evidence = Save-AmisAdEdgeAddressEvidence -edge_vm $edges -additional_vm 'amisad-core' -edge_address $edge_address -reported_at $edge_startup.reported_at -log_dir $log_dir
-    foreach ($line in $evidence.Lines) { Write-Information $line }
-    $null = Write-AmisAdLabFailure -yuruna_root $yuruna_root -host_platform $host_platform -Stage $key_handoff.Stage -failure_class $key_handoff.failure_class `
-        -error_message $key_handoff.Reason -vm_name $key_handoff.vm_name -startup_failure $key_handoff.startup_failure `
-        -Address $key_handoff.Address -probe_failure $key_handoff.probe_failure
-    Write-Error "$($key_handoff.Stage): $($key_handoff.Reason). The scenarios did not start. The script did not remove the VMs. Examine them to find the cause."
+    foreach ($line in $evidence.lines) { Write-Information $line }
+    $null = Write-AmisAdLabFailure -yuruna_root $yuruna_root -host_platform $host_platform -Stage $key_handoff.stage -failure_class $key_handoff.failure_class `
+        -error_message $key_handoff.reason -vm_name $key_handoff.vm_name -startup_failure $key_handoff.startup_failure `
+        -Address $key_handoff.address -probe_failure $key_handoff.probe_failure
+    Write-Error "$($key_handoff.stage): $($key_handoff.reason). The scenarios did not start. The script did not remove the VMs. Examine them to find the cause."
     exit 1
 }
 

@@ -2,7 +2,7 @@
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2026-2027 by Alisson Sol et al.
 # GUID: 428f76de-f1df-49e3-8c60-f8ba79aaf13a
-"""Native service contracts. Build Rust binaries first; set AMISAD_BIN_DIR if needed."""
+"""Native service contracts. First, build the Rust binaries. If necessary, set AMISAD_BIN_DIR."""
 import contextlib
 import http.client
 import http.server
@@ -22,17 +22,18 @@ BIN = Path(os.environ.get('AMISAD_BIN_DIR', Path(__file__).resolve().parents[1] 
 CATALOG = Path(__file__).resolve().parents[1] / 'components/lib/amisad-common/locales/en-US.json'
 OFFER = dict(offer_id='o1', tenant='tenant-b', title='Dress', category='dress', region='eu', price_cents=100)
 INSTRUCTION = dict(match_id='m1', value_cents=100, splits=dict(seller_cents=80, network_cents=10, platform_cents=10, ads_cents=0))
-# The ledger write token for services started with one, and the header that carries it.
+# The ledger write token for services that start with one, and the header that contains
+# it.
 WRITE_TOKEN = 'contract-write-token'
 BEARER = {'Authorization': f'Bearer {WRITE_TOKEN}'}
-# identity-mock tokens for the contracts' actors; platform-svc's support case
-# writes take Sam's (the support agent's) token in the body.
+# identity-mock tokens for the contract actors. The support case writes of
+# platform-svc take the token of Sam (the support agent) in the body.
 ACTORS = {'sam-token': 'sam', 'maya-token': 'maya'}
 SAM = {'token': 'sam-token'}
 
 
 def identity(path, body):
-    """A peer handler answering identity-mock's /v1/verify for ACTORS."""
+    """A peer handler that answers as /v1/verify of identity-mock for ACTORS."""
     if path == '/v1/verify' and body.get('token') in ACTORS:
         return 200, {'actor': ACTORS[body['token']], 'class': 'person'}
     return 404, {'error': 'unknown token'}
@@ -55,8 +56,8 @@ def call(url, path, body=None, headers=None):
 
 @contextlib.contextmanager
 def peer(handler, seen=None):
-    """A stub service; when given, `seen` collects (path, headers) per request.
-    A handler's bytes result goes out as it is, anything else as JSON."""
+    """A stub service. If the caller gives `seen`, it collects (path, headers) of each
+    request. A handler result in bytes goes out unchanged, all other results as JSON."""
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
             if seen is not None:
@@ -94,7 +95,7 @@ def peer(handler, seen=None):
 
 @contextlib.contextmanager
 def service(name, log=None, **env):
-    """A built service; when given, the open binary file `log` collects its output."""
+    """A built service. If the caller gives `log`, that open binary file collects its output."""
     with socket.socket() as port_socket:
         port_socket.bind(('127.0.0.1', 0))
         port = port_socket.getsockname()[1]
@@ -414,8 +415,8 @@ class Contracts(unittest.TestCase):
                 self.assertFalse(result['certified'], broken)
 
     def test_offer_published_event_survives_two_failed_deliveries(self):
-        # The coordinator matches only on this event, so a lost one leaves a
-        # fitting open need unmatched.
+        # The coordinator matches only on this event. Without it, a fitting
+        # open need gets no match.
         posts = []
         def coordinator(path, body):
             posts.append((path, body))
@@ -441,9 +442,9 @@ class Contracts(unittest.TestCase):
     DELEGATED_NEED = dict(token='pat', principal='maya', category='housewares', jurisdiction='eu', envelope='sealed')
 
     def test_delegated_approval_survives_commit_failure_and_replay(self):
-        # The hold stays until its commit succeeds: a retry records another
-        # mandate use and resumes the writes, whose identical replays answer
-        # 200; a committed approval leaves nothing to approve again.
+        # The hold stays until its commit is successful. A retry records a new
+        # mandate use and continues the writes, and identical replays
+        # answer 200. After a committed approval, there is no hold to approve.
         vase = {**OFFER, 'offer_id': 'vase', 'category': 'housewares', 'price_cents': 18000}
         entry = dict(offer_id='vase', tenant='tenant-b', category='housewares', price_cents=18000)
         for lose_response in [False, True]:
@@ -451,8 +452,8 @@ class Contracts(unittest.TestCase):
                 self.approve_after_a_failed_order(vase, entry, lose_response)
 
     def approve_after_a_failed_order(self, vase, entry, lose_response):
-        # The ledger takes appends only with the ledger write token, so the commit
-        # proves the coordinator's delegated writes carry it.
+        # The ledger accepts appends only with the ledger write token. Thus the
+        # commit shows that the delegated writes of the coordinator contain it.
         with peer(lambda *_: (200, {})) as sink, service('seller-svc', COORDINATOR_URL=sink, CONNECT_URL=sink) as seller, service('ledger-svc', LEDGER_WRITE_TOKEN=WRITE_TOKEN) as ledger:
             self.assertEqual(call(seller, '/v1/offers', vase)[0], 201)
             failed = [False]
@@ -533,8 +534,8 @@ class Contracts(unittest.TestCase):
                 self.assertEqual(call(seller, '/v1/orders')[1]['count'], 1)
 
     def test_a_held_match_is_not_approved_after_its_mandate_expires(self):
-        # The approval executes under the mandate, so the mandate must still be
-        # valid then: a use recorded after expiry is a violation to the auditor.
+        # The approval uses the mandate, which must be valid at that time: a
+        # recorded use after its expiry is a violation for the auditor.
         vase = {**OFFER, 'offer_id': 'vase', 'category': 'housewares', 'price_cents': 18000}
         entry = dict(offer_id='vase', tenant='tenant-b', category='housewares', price_cents=18000)
         with peer(lambda *_: (200, {})) as sink, service('seller-svc', COORDINATOR_URL=sink, CONNECT_URL=sink) as seller, service('ledger-svc') as ledger:
@@ -568,10 +569,10 @@ class Contracts(unittest.TestCase):
                     self.assertTrue(call(audit, '/v1/certify', {})[1]['consent']['ok'])
 
     def test_a_held_match_is_not_approved_under_a_mandate_re_granted_for_another_category(self):
-        # The approval re-checks the mandate's scope as well: after the mandate
-        # expired, a re-grant for another category does not cover the held
-        # match, so its approval is refused and records nothing, while a
-        # re-grant for the held match's own category approves it.
+        # The approval also examines the mandate scope again. After the mandate
+        # expired, a re-grant for a different category does not include the
+        # held match, and the approval is rejected without a record. A re-grant
+        # for the category of the match approves it.
         vase = {**OFFER, 'offer_id': 'vase', 'category': 'housewares', 'price_cents': 18000}
         entry = dict(offer_id='vase', tenant='tenant-b', category='housewares', price_cents=18000)
         with peer(lambda *_: (200, {})) as sink, service('seller-svc', COORDINATOR_URL=sink, CONNECT_URL=sink) as seller, service('ledger-svc') as ledger:
@@ -610,18 +611,19 @@ class Contracts(unittest.TestCase):
                     self.assertTrue(call(audit, '/v1/certify', {})[1]['consent']['ok'])
 
     def test_an_under_cap_delegated_commit_resumes_after_a_failed_order(self):
-        # A part-way failure keeps the commit pending for the same need; the
-        # delegate's retry resumes it with the same environment, offer and
-        # match id instead of dispatching anew, so the instruction the failed
-        # attempt wrote gets its order and nothing is written twice.
+        # After a partial failure, the commit stays pending for the same need.
+        # The retry of the delegate continues it with the same environment,
+        # offer and match id, and makes no new dispatch. Thus the instruction
+        # from the first attempt gets its order, and no item is written two
+        # times.
         for lose_response in [False, True]:
             with self.subTest(lose_response=lose_response):
                 self.retry_under_cap_after_a_failed_order(lose_response)
 
     def test_a_revoked_mandate_drops_its_pending_under_cap_commit(self):
-        # The retry is still checked against the mandate, so revoked it is
-        # refused; revocation drops the pending commit as it drops holds, so a
-        # re-grant dispatches the need anew instead of resuming it.
+        # The mandate also applies to the retry, thus a revoked mandate
+        # rejects it. Revocation removes the pending commit and the holds, and
+        # a re-grant dispatches the need again.
         with self.under_cap_lab(503) as (coordinator, seller, ledger, dispatches):
             self.assertEqual(call(coordinator, '/v1/mandates/revoke', dict(token='maya', delegate='pat'))[0], 201)
             status, refused = call(coordinator, '/v1/delegate/needs', self.DELEGATED_NEED)
@@ -637,10 +639,11 @@ class Contracts(unittest.TestCase):
             self.assertEqual(call(seller, '/v1/orders')[1]['count'], 1)
 
     def test_an_expired_mandate_refuses_the_under_cap_retry_and_keeps_the_commit(self):
-        # The retry is checked against the mandate before the pending commit is
-        # looked up, so after expiry it is refused with nothing dispatched or
-        # recorded. Unlike revocation, expiry does not drop the commit: a
-        # re-grant resumes the same match instead of dispatching anew.
+        # The coordinator compares the retry with the mandate before it looks
+        # for the pending commit. Thus, after expiry, it rejects the retry
+        # without a dispatch or record. Revocation drops the commit, but expiry
+        # keeps it: a new grant continues the same match without a new
+        # dispatch.
         with self.under_cap_lab(503) as (coordinator, seller, ledger, dispatches):
             expiry = int(time.time()) + 1
             self.assertEqual(call(coordinator, '/v1/mandates', dict(self.MANDATE, expiry_ts=expiry))[0], 201)
@@ -663,9 +666,10 @@ class Contracts(unittest.TestCase):
                 self.assertTrue(call(audit, '/v1/certify', {})[1]['consent']['ok'])
 
     def test_a_definitive_order_refusal_leaves_nothing_pending(self):
-        # A seller that refuses the order outright (409, or 400 for an offer it
-        # no longer knows) would refuse every resumed retry, so the next
-        # statement of the need dispatches anew; a 5xx keeps the commit pending.
+        # If a seller rejects the order (409, or 400 for an offer that it no
+        # longer knows), it also rejects each continued retry. Thus the next
+        # statement of the need makes a new dispatch. A 5xx keeps the commit
+        # pending.
         for refusal in [409, 400]:
             with self.subTest(refusal=refusal), self.under_cap_lab(refusal) as (coordinator, seller, ledger, dispatches):
                 status, committed = call(coordinator, '/v1/delegate/needs', self.DELEGATED_NEED)
@@ -674,9 +678,9 @@ class Contracts(unittest.TestCase):
                 self.assertEqual(call(seller, '/v1/orders')[1]['count'], 1)
 
     def test_only_the_same_need_resumes_a_pending_commit(self):
-        # The pending commit belongs to one delegate's one need: another
-        # envelope, or another delegate stating the same envelope, dispatches
-        # anew, and the first need still resumes its own match afterwards.
+        # The pending commit is for one need of one delegate. A different
+        # envelope, or a different delegate with the same envelope, makes a
+        # new dispatch. After that, the first need continues its match.
         with self.under_cap_lab(503) as (coordinator, seller, ledger, dispatches):
             status, other = call(coordinator, '/v1/delegate/needs', dict(self.DELEGATED_NEED, envelope='another'))
             self.assertEqual((status, other.get('match_id')), (201, self.pot_match(2)), other)
@@ -715,10 +719,10 @@ class Contracts(unittest.TestCase):
     @contextlib.contextmanager
     def under_cap_lab(self, first_order, lose_response=False):
         """Seller, ledger and coordinator after an incomplete commit of Pat's pot need,
-        with a price within the per-item limit. The first order answers `first_order`
-        (with the seller's own 201 lost first when `lose_response`), the instruction is
-        written and the coordinator answered 502. Every dispatch is environment e<n>.
-        Yields (coordinator, seller, ledger, dispatches)."""
+        with a price below the per-item limit. The first order answers `first_order`
+        (with `lose_response`, the 201 of the seller is lost first), the instruction is
+        recorded, and the coordinator answered 502. Each dispatch is environment e<n>.
+        Gives (coordinator, seller, ledger, dispatches)."""
         pot = {**OFFER, 'offer_id': 'pot', 'category': 'housewares', 'price_cents': 12000}
         entry = dict(offer_id='pot', tenant='tenant-b', category='housewares', price_cents=12000)
         dispatches, failed = [], [False]
@@ -762,7 +766,7 @@ class Contracts(unittest.TestCase):
             self.assertEqual([(a['kind'], a['match_id']) for a in activity], [('delegated-match', first_match)])
             with service('audit-svc', LEDGER_URL=ledger) as audit:
                 self.assertTrue(call(audit, '/v1/certify', {})[1]['consent']['ok'])
-            # A committed need leaves nothing pending: stating it again is a new purchase.
+            # A committed need has no pending data: the same need again is a new purchase.
             status, again = call(coordinator, '/v1/delegate/needs', self.DELEGATED_NEED)
             self.assertEqual((status, again.get('status')), (201, 'committed'), again)
             self.assertEqual((len(dispatches), again['match_id']), (2, self.pot_match(2)))
@@ -786,7 +790,8 @@ class Contracts(unittest.TestCase):
             nobody = f'http://127.0.0.1:{closed.getsockname()[1]}'
         need = dict(token='buyer', jurisdiction='eu', envelope='sealed')
         with service('fabric-coordinator', IDENTITY_URL=nobody) as coordinator:
-            # The refused dial is retried once after 2 s before the call fails.
+            # After 2 s, there is one retry of the rejected dial before the
+            # error.
             status, body, headers = exchange(coordinator, '/v1/needs', need, {'X-Request-Id': 'contract-1'}, timeout=10)
             self.assertEqual((status, body.get('code')), (503, 'upstream_unavailable'), body)
             self.assertEqual(body['error'], catalog['upstream_unavailable']['text'])
@@ -820,15 +825,15 @@ class Contracts(unittest.TestCase):
                 self.assertEqual((status, body.get('code')), (401, 'write_token_required'), headers)
             status, body = call(ledger, '/v1/settlements/adjust', dict(match_id='m1', case_id='c1'))
             self.assertEqual((status, body.get('code')), (401, 'write_token_required'), body)
-            self.assertEqual(call(ledger, '/v1/attestations')[1]['entries'], [], 'reads stay open; refused appends add nothing')
+            self.assertEqual(call(ledger, '/v1/attestations')[1]['entries'], [], 'reads stay open, and rejected appends add no entries')
             self.assertEqual(call(ledger, '/v1/attestations', attestation, BEARER)[0], 201)
             self.assertEqual(len(call(ledger, '/v1/attestations')[1]['entries']), 1)
             self.assertTrue(call(ledger, '/v1/verify')[1]['attestation_ok'])
 
     def test_support_case_writes_need_the_support_agents_identity_token(self):
-        # Opening, advancing, refunding and resolving a support case are Sam's
-        # actions: no token, a token identity does not know, or another
-        # actor's token is refused with a code and changes nothing. Reads stay open.
+        # Only Sam can open, advance, refund and resolve a support case. A missing
+        # token, a token unknown to identity, or the token of a different actor is
+        # rejected with a code and changes no data. Reads stay open.
         refused = [({}, (401, 'unverified_actor')), ({'token': 'forged'}, (401, 'unverified_actor')),
                    ({'token': 'maya-token'}, (403, 'support_agent_required'))]
         with peer(identity) as idp, service('ledger-svc', LEDGER_WRITE_TOKEN=WRITE_TOKEN) as ledger, \
@@ -859,7 +864,8 @@ class Contracts(unittest.TestCase):
             closed.bind(('127.0.0.1', 0))
             nobody = f'http://127.0.0.1:{closed.getsockname()[1]}'
         with service('platform-svc', IDENTITY_URL=nobody) as platform:
-            # The refused dial is retried once after 2 s before the call fails.
+            # After 2 s, there is one retry of the rejected dial before the
+            # error.
             status, body, _ = exchange(platform, '/v1/support/cases', dict(match_id='m1', metadata={}, **SAM), timeout=10)
             self.assertEqual((status, body.get('code')), (503, 'upstream_unavailable'), body)
             self.assertIn('identity unavailable', body['detail'])
@@ -874,7 +880,7 @@ class Contracts(unittest.TestCase):
 
     def test_the_disclosure_grant_needs_the_write_token_when_one_is_configured(self):
         # Only the coordinator delivers a grant, with the per-build ledger write token
-        # both services hold; with none configured the route stays open.
+        # of the two services. Without a configured token, the route stays open.
         grant = dict(case_id='support-0001', artifact='carrier photo', expiry_ts=int(time.time()) + 60)
         with peer(identity) as idp, service('platform-svc', IDENTITY_URL=idp, LEDGER_WRITE_TOKEN=WRITE_TOKEN) as platform:
             self.assertEqual(call(platform, '/v1/support/cases', dict(match_id='m1', metadata={}, **SAM))[0], 201)
@@ -892,9 +898,9 @@ class Contracts(unittest.TestCase):
             self.assertEqual(call(platform, '/v1/support/cases/disclosure/grant', grant)[0], 200)
 
     def test_the_coordinator_delivers_a_disclosure_grant_with_the_write_token(self):
-        # s008: Sam opens the case and requests a disclosure; Maya's grant goes
-        # through the coordinator, which records it and delivers the artifact
-        # to the case carrying the ledger write token platform-svc requires.
+        # s008: Sam opens the case and requests a disclosure. The grant from
+        # Maya goes through the coordinator, which records it and delivers the
+        # artifact to the case with the ledger write token for platform-svc.
         token = dict(LEDGER_WRITE_TOKEN=WRITE_TOKEN)
         with peer(identity) as idp, service('ledger-svc', **token) as ledger, \
                 service('platform-svc', LEDGER_URL=ledger, IDENTITY_URL=idp, **token) as platform, \
@@ -986,7 +992,7 @@ class Contracts(unittest.TestCase):
 
 
 class DurableContracts(unittest.TestCase):
-    """Run explicitly with AMISAD_TEST_DATABASE_URL pointing at an empty disposable schema."""
+    """Run explicitly with an empty disposable schema in AMISAD_TEST_DATABASE_URL."""
     def test_tenant_ownership_with_stale_store(self):
         database = os.environ['AMISAD_TEST_DATABASE_URL']
         with peer(lambda *_: (200, {})) as sink, service('seller-svc', DATABASE_URL=database, COORDINATOR_URL=sink, CONNECT_URL=sink) as first, service('seller-svc', DATABASE_URL=database, COORDINATOR_URL=sink, CONNECT_URL=sink) as stale:
@@ -1039,8 +1045,9 @@ class DurableContracts(unittest.TestCase):
                 self.assertEqual(call(seller, '/v1/orders/match/durable')[1]['state'], 'settled')
 
     def test_policy_survives_restart(self):
-        # Edges register again after a restart; a policy that did not survive
-        # would let its jurisdiction land on the roomier, non-compliant region.
+        # Edges register again after a restart. If the policy did not stay, its
+        # jurisdiction can go to the region with more capacity, which is not
+        # compliant.
         database = os.environ['AMISAD_TEST_DATABASE_URL']
         with service('resource-svc', DATABASE_URL=database) as resource:
             self.assertEqual(call(resource, '/v1/policies', dict(jurisdiction='durable-eu', regions=['durable-eu']))[0], 201)
@@ -1051,10 +1058,10 @@ class DurableContracts(unittest.TestCase):
                              (200, dict(region='durable-eu', endpoint='http://durable-eu:8080')))
 
     def test_a_stored_policy_with_unreadable_regions_places_nothing(self):
-        # A jurisdiction with no policy lands on any region, so a stored row
-        # whose regions cannot be read must not load as no policy. The API
-        # refuses such a row, so it goes straight into the table. Setting the
-        # policy again restores placement.
+        # Without a policy, a jurisdiction can use all regions. Thus a stored
+        # row with unreadable regions must not load as no policy. The API
+        # rejects such a row, thus the test writes it into the table. A new
+        # write of the policy restores placement.
         database = os.environ['AMISAD_TEST_DATABASE_URL']
         psql = shutil.which('psql')
         if not psql:

@@ -59,7 +59,7 @@
       "text": "服务处理当前请求时没有进展。",
       "source_hash": "721793ae0bed67dac689b7ea65c22c68e3b7393968f11f9d126d9bcadf9f25fa",
       "origin": "machine",
-      "description": "The running handler made no outbound progress within the stall limit; liveness probes restart the service."
+      "description": "The handler made no outbound progress in the stall limit. The liveness probes start the service again."
     },
     "unverified_actor": {
       "text": "无法验证参与者令牌。",
@@ -77,7 +77,7 @@
       "text": "该委托授权已不再涵盖此匹配：已过期、已被撤销，或现在指定了其他类别。",
       "source_hash": "9973d8c38daa22a82f164d2b7e5761129a1caff612ab1ca3b48c55515e6d30d4",
       "origin": "machine",
-      "description": "A held match was approved while its mandate no longer covered it (expired, or re-granted for another category); no mandate use, settlement instruction or order was recorded, and the match stays held. Revoking a mandate drops its holds instead."
+      "description": "A held match was approved, but its mandate did not cover it (the mandate expired or was granted again for a different category). No mandate use, settlement instruction or order was recorded, and the match stays held. A revoked mandate releases its holds."
     },
     "support_agent_required": {
       "text": "此支持案例操作需要支持专员的身份。",
@@ -89,7 +89,7 @@
       "text": "此标识未知。",
       "source_hash": "355d5054cbe8f06fc321f3492672fe7e73008f02ad9cebd15ef453d176265cfd",
       "origin": "machine",
-      "description": "No shortlist or order is kept under the handle; handles do not survive a coordinator restart."
+      "description": "There is no shortlist or order for the handle. Handles do not continue after a restart of the coordinator."
     },
     "offer_not_on_shortlist": {
       "text": "该商品不在此候选列表中。",
@@ -107,7 +107,7 @@
       "text": "此候选列表已使用其他选择完成预订。",
       "source_hash": "7f18e530239f602af1e9175851234458f16e52996785dcd548b3016a8baa64bc",
       "origin": "machine",
-      "description": "The handle has a completed booking for another offer or slot; an identical replay answers 200 instead."
+      "description": "The handle has a completed booking for a different offer or slot. An identical replay answers 200."
     },
     "not_found": {
       "text": "请求的资源不存在。",
@@ -119,13 +119,13 @@
       "text": "无法访问此请求所依赖的服务。请重试请求。",
       "source_hash": "0bf7631c40c95bfdf07835f906f578407d78a525652c142f201a0e0e2dbb599d",
       "origin": "machine",
-      "description": "A call to another service failed before it returned an answer; detail names the service and the error."
+      "description": "A call to a different service failed before it returned an answer. detail names the service and the error."
     },
     "upstream_failed": {
       "text": "此请求所依赖的服务返回了意外的应答。",
       "source_hash": "7d67a9ba668890961e16cd7d9870add6be53ab1edfefebb2c5aac3f37f07ed78",
       "origin": "machine",
-      "description": "Another service answered with an unexpected status or a body that could not be read; detail carries its answer."
+      "description": "A different service answered with an unexpected status or an unreadable body. detail contains its answer."
     },
     "no_compliant_edge": {
       "text": "合规区域中没有可为此司法管辖区提供容量的边缘节点。",
@@ -143,13 +143,13 @@
       "text": "匹配环境忽略了手动审批策略。",
       "source_hash": "daf63321c32026fa8bbd2f1eca6e85edfb78205d868b843d8781c8008ab384e9",
       "origin": "machine",
-      "description": "A delegated need was dispatched for a shortlist and a match record came back; no consent use or order was recorded for it."
+      "description": "A delegated need was dispatched for a shortlist, and the answer was a match record. No consent use or order was recorded for it."
     },
     "store_unavailable": {
       "text": "服务的持久存储不可用。请重试请求。",
       "source_hash": "7df6832805f837f8c65b2c24c50d2a0e9b60cc3e471ab89fb836ae1e6f62f175",
       "origin": "machine",
-      "description": "A PostgreSQL statement failed while the connection stayed open, so the request was not applied; detail names the store and the error."
+      "description": "A PostgreSQL statement failed on an open connection. Thus the request was not applied. detail names the store and the error."
     },
     "write_token_required": {
       "text": "要向账本添加记录，请提供账本写入令牌。",

@@ -22,31 +22,22 @@ para verificar os oito envios HTTP do ciclo de vida pelo binário de produção 
 serviços isolados de ledger e telemetria, com respostas de sucesso e de falha.
 As duas verificações exigem que o aborto mantenha o envelope lacrado e não gere
 registros de correspondência nem de lista de candidatos. A mesma suíte verifica
-que um runtime iniciado com `ADVERTISE_URL` se registra no resource-svc com um
-lease de 30 segundos e se registra novamente para renová-lo, que os casos de
-ciclo de vida, que não definem `ADVERTISE_URL`, recebem apenas envios de
-telemetria, e que os acréscimos levam o token de gravação do ledger, enquanto a
-telemetria não o leva.
+o [lease](../../../poc/contracts/service-behavior.md#deployment-and-client-bounds)
+de um runtime iniciado com `ADVERTISE_URL`, e que somente as gravações no ledger
+levam o token de gravação do ledger.
 
 Execute `python3 test/http_shutdown_contracts.py -v` para as
 [verificações compartilhadas do ciclo de vida HTTP](../../../poc/test/http_shutdown_contracts.py).
 Elas compilam uma implementação de teste que usa apenas a biblioteca padrão em uma
 pasta temporária com `rustc` (`RUSTC` pode selecionar o compilador;
 `AMISAD_LIFECYCLE_BINARY` pode selecionar uma implementação de teste já compilada).
-As verificações HTTP comuns também são executadas no Windows: `/health` e
-`/version` respondem enquanto um handler é executado, um cliente que para no meio
-de uma solicitação não atrasa nenhuma outra, um pânico em um handler encerra o
-processo com o status 101, toda resposta retorna um `X-Request-Id` que os corpos de
-erro repetem como `correlation_id`, e uma chamada de saída feita dentro de um
-handler o encaminha. As verificações Unix
-exigem que SIGTERM interrompa a aceitação de novas solicitações, conclua a gravação
-e a resposta ativas, responda 503 `service_stopping` a uma solicitação que ainda não
-havia começado, descarte o estado do serviço e preserve o diário após uma
+As verificações HTTP comuns também são executadas no Windows. Elas examinam as
+[regras do servidor HTTP](../../../poc/contracts/service-behavior.md), por exemplo para
+`/health`, `/version`, um pânico em um handler e `X-Request-Id`. No Unix, as verificações
+também examinam o encerramento de um serviço após SIGTERM e seu diário após uma
 reinicialização. No Linux, também verificam o comportamento real do PID 1 em
 namespaces privados de `unshare`; esses casos são ignorados quando namespaces sem
-privilégios estão indisponíveis. Os serviços mantêm seus prazos para solicitações,
-o período de encerramento do Kubernetes e a política de implantação `Recreate`
-com um único gravador.
+privilégios estão indisponíveis.
 
 No Windows, uma cadeia de ferramentas Rust MSVC precisa do vinculador da Microsoft;
 o `link.exe` do Git for Windows é outro programa e não consegue vincular a
@@ -235,14 +226,12 @@ Na raiz do repositório, execute este comando.
 pwsh poc/build/Invoke-AmisAdScenarioSuite.ps1 -skip_pre_cycle_config_check
 ```
 
-Após a remoção, `Invoke-AmisAdScenarioSuite.ps1` procura o serviço de armazenamento.
-Se nenhum serviço estiver disponível, o script para (veja a etapa 4 da [configuração inicial](#one-time-setup)).
-Ele prepara o laboratório e entrega a chave pública de amisad-core aos nós de borda.
-Veja [usernames.md](usernames.md#core-edge-access).
+O script executa as etapas do [modelo de automação](#the-automation-model).
+Se nenhum stash service estiver disponível, o script para (veja a etapa 4 da [configuração inicial](#one-time-setup)).
+Veja [usernames.md](usernames.md#core-edge-access) para a chave que conecta amisad-core aos nós de borda.
 
-O script executa cada cenário em sequência.
-Após uma execução bem-sucedida, ele mostra `ALL SCENARIOS PASSED`.
-A VM do cluster `amisad-core` e as duas VMs de borda continuam em execução para a demonstração.
+Após uma execução bem-sucedida, o script mostra `ALL SCENARIOS PASSED`.
+A VM do cluster e as duas VMs de borda continuam em execução para a demonstração.
 
 Os logs das etapas ficam em `amisad-tests`, na pasta `work/tmp` da pasta de dados do Yuruna.
 Para usar uma pasta diferente, use `-log_dir`. Para acompanhar o progresso, abra
@@ -279,12 +268,11 @@ quanto nas atualizações de estoque. Também recebe SELECT, INSERT e UPDATE em
 `resource.allocation_policies`, que o resource-svc lê na inicialização e atualiza
 quando uma política é definida.
 
-`ubuntu.server.24.amisad-core.deploy.sh` dá ao papel uma nova senha a cada build (48 caracteres hexadecimais,
-para caber em uma URL): o psql a lê pela entrada padrão com o registro de
-instruções desativado, e somente o Secret `amisad-database` a guarda. `ubuntu.server.24.amisad-core.deploy.sh` passa
-`DATABASE_URL` (IP do nó:5432) para ledger-svc, seller-svc e resource-svc pelo valor Helm
+`ubuntu.server.24.amisad-core.deploy.sh` dá ao papel uma nova senha a cada build. Veja os
+[Secrets de implantação do laboratório](../../../poc/contracts/service-behavior.md#lab-deployment-secrets).
+O script passa `DATABASE_URL` (IP do nó:5432) para ledger-svc, seller-svc e resource-svc pelo valor Helm
 `database_url`, escrita com `$(AMISAD_DB_PASSWORD)` e `$(NODE_IP)`, e indica o
-Secret no valor `database_password_secret`, de modo que cada pod monta a URL ao
+Secret `amisad-database` no valor `database_password_secret`, de modo que cada pod monta a URL ao
 iniciar e nem a release do Helm nem o Deployment guardam a senha; as gravações
 vão primeiro para o PostgreSQL, e os pods recarregam o estado na inicialização. s001 verifica se as linhas
 foram gravadas e se um `kubectl rollout restart` recarrega as cadeias verificáveis e o
@@ -306,19 +294,14 @@ Outros cenários verificam estes resultados:
 Se `database_url` estiver vazio (o padrão do chart), um serviço mantém seus dados em memória.
 `cargo test` e os serviços básicos usam esse modo.
 
-**Token de gravação do ledger.** A função `amisad_publish_ledger_write_token` de `ubuntu.server.24.amisad-core.deploy.sh`,
-executada logo após a senha do banco de dados, cria um token de 64 caracteres hexadecimais a cada build e
-o publica somente como o Secret `amisad/amisad-ledger-write` (chave `token`; o
-anterior é excluído, e o novo é criado a partir da entrada padrão). Os charts de ledger-svc,
-fabric-coordinator, seller-svc e platform-svc o leem em
-`LEDGER_WRITE_TOKEN` (`ledger_write_secret`). O ledger-svc responde a qualquer POST sem
-`Authorization: Bearer <token>` com 401 `write_token_required`; os GETs continuam abertos.
-`test/amisad-scenario.sh` lê o Secret em `amisad-core` e envia o token pela
-entrada padrão do ssh da borda, onde o comando de inicialização o carrega no ambiente
-do slice-runtime; o fallback de VM única faz o mesmo localmente. s008
-e s010 fazem o reembolso pelo `POST /v1/support/cases/refund` do platform-svc. Os serviços
-iniciados sem a variável, como fazem `cargo test` e a maioria dos casos de contrato, mantêm
-os acréscimos abertos; os casos de contrato do token iniciam o ledger-svc com um token.
+**Token de gravação do ledger.** A função `amisad_publish_ledger_write_token` cria um token de
+64 caracteres hexadecimais a cada build. Veja os
+[Secrets de implantação do laboratório](../../../poc/contracts/service-behavior.md#lab-deployment-secrets)
+para o Secret e a [entrega às bordas](../../../poc/contracts/service-behavior.md#lab-edge-delivery)
+para os nós de borda. No modo de VM única, `test/amisad-scenario.sh` fornece o token ao
+slice-runtime localmente. s008 e s010 fazem o reembolso pelo `POST /v1/support/cases/refund`
+do platform-svc. `cargo test` e a maioria dos casos de contrato iniciam o ledger-svc sem um
+token; os casos de contrato do token iniciam o ledger-svc com um token.
 
 Os snapshots `amisad-core-k8s` e `amisad-core` existentes, criados antes das concessões de acesso ao inventário
 e às políticas, precisam ser reconstruídos ou reparados antes de serem reutilizados. O ciclo completo normal
@@ -412,8 +395,8 @@ possa bloquear a fila.
   hashes dos arquivos de bloqueio.
 - Os arquivos de módulos e de cadeias de ferramentas do Bazel: o Bazel os verifica contra os
   hashes de integridade do registro.
-- As imagens base de contêiner baixadas durante `docker build` (`rust:*-slim` e a
-  base de runtime distroless): referenciadas por tag, não por digest. As imagens que executam
+- As imagens base de contêiner baixadas durante `docker build` (`rust:*-slim-bookworm`,
+  `debian:bookworm-slim` e a base de runtime distroless): referenciadas por tag, não por digest. As imagens que executam
   os dez serviços são compiladas localmente a partir dos binários verificados.
 
 <a id="project-archive-helper"></a>
@@ -464,12 +447,9 @@ e um convidado que recebesse a compilação de outra arquitetura teria binários
 não pode executar -- todos os pods terminariam com "exec format error", e a implantação só
 informaria um timeout de rollout, longe da causa.
 
-A arquitetura fica no meio do nome de propósito. O stash faz a correspondência dos
-nomes de arquivo por substring; um hospedeiro que ainda pedisse o rótulo simples `amisad-binaries`
-continuaria encontrando a forma com sufixo `amisad-binaries-<arch>` e permaneceria
-exposto; esse rótulo não corresponde a `amisad-<arch>-binaries`. Os hospedeiros adotam o
-rótulo qualificado por arquitetura no seu próprio ritmo, sem nunca receber uma compilação
-de outra arquitetura.
+O stash faz a correspondência dos nomes de arquivo por substring. Assim, uma solicitação de
+`amisad-binaries` pode encontrar `amisad-binaries-<arch>`, mas não `amisad-<arch>-binaries`.
+Mantenha a arquitetura no meio do nome.
 
 <a id="adding-a-scenario"></a>
 
@@ -500,11 +480,10 @@ de outra arquitetura.
 
 ## Verificações específicas de recuperação e empacotamento
 
-Após `cargo build --workspace --locked`, execute `python3 test/service_contracts.py`
-e `python3 test/check_messages.py`. Para verificar a recuperação persistente do inventário, das liquidações e das políticas,
-aplique `db/schema.sql` a um banco de dados PostgreSQL descartável, defina
-`AMISAD_TEST_DATABASE_URL` e execute `python3 test/service_contracts.py DurableContracts`.
-Esses testes criam registros e reiniciam seus próprios processos locais de serviço.
+Primeiro, execute as [verificações nativas dos contratos dos serviços](#native-service-contract-checks),
+que incluem os testes de recuperação. `test/AmisAd.Regression.Tests.ps1` também executa os testes
+Python, PowerShell e Node.js desta seção. Se os serviços não estiverem compilados, os testes deles
+não são executados.
 
 `python3 test/build_contracts.py`, `python3 test/nats_installer_contracts.py` e
 `pwsh test/Invoke-AmisAdHostContractTest.ps1` usam caminhos descartáveis e comandos nativos substituídos por implementações de teste;
@@ -516,15 +495,13 @@ para verificar a prontidão do cluster restaurado, as credenciais criadas a cada
 a entrega das imagens leves e a parada e a inicialização do slice-runtime na borda.
 Os testes cobrem requisições à API e
 aos NodePorts com prazo limitado, evidências do Flannel na inicialização atual,
-desvio de proxies, recuperação por novas tentativas, uma senha de papel que chega
-ao psql e ao seu Secret somente pela entrada padrão, um token de gravação do ledger
-que chega ao seu Secret e à borda somente pela entrada padrão, a ausência de senha
+desvio de proxies, recuperação por novas tentativas, uma senha de papel e um token de
+gravação do ledger que passam somente pela entrada padrão, a ausência de senha
 fixa de banco de dados em qualquer arquivo versionado e falhas antes que o Helm
 implante uma imagem que não foi importada. A prontidão continua exigindo o rollout
 de cada implantação e todos os dez NodePorts; cada verificação de inicialização
-ou HTTP mantém seu limite de 300 segundos. O arquivo
-`test/AmisAd.Regression.Tests.ps1` do repositório também executa as cinco suítes.
-Elas exigem Python 3 e um Bash funcional; uma verificação com prazo limitado em
+ou HTTP mantém seu limite de 300 segundos.
+As suítes exigem Python 3 e um Bash funcional; uma verificação com prazo limitado em
 um sistema de arquivos privado ignora iniciadores ausentes ou incompatíveis.
 A verificação cobre caminhos com espaços, comandos de teste sem extensão e as
 ferramentas POSIX necessárias. Os casos HTTP reais também exigem curl e sockets
@@ -534,11 +511,9 @@ correspondentes serem ignorados.
 Execute `flutter test` e `flutter analyze` em `components/apps/buyer-flutter` para
 verificar prazos limite de requisição, navegação/liberação de recursos e respostas desatualizadas.
 
-Os diagnósticos HTTP dos cenários, a resolução dos nós de borda e a inicialização do
-slice-runtime (entrega à borda, o fallback condicionado de VM única e a espera pela
-verificação de saúde) são compartilhados em `test/amisad-scenario.sh`,
-carregado do arquivo extraído do projeto. `build/Publish-ProjectArchive.ps1`
-é o publicador do arquivo do projeto.
+Os diagnósticos HTTP dos cenários, as [funções para os nós de borda](../../../poc/contracts/service-behavior.md#lab-edge-delivery),
+o fallback condicionado de VM única e a espera pela verificação de saúde do slice-runtime são
+compartilhados em `test/amisad-scenario.sh`, carregado do arquivo extraído do projeto.
 Seller, ledger e resource compilam diretamente o módulo de banco de dados `amisad-common/src/database.rs`;
 a biblioteca common em si continua usando apenas std. Erros SQL retornam
 503 `store_unavailable` sem encerrar uma conexão ativa; uma conexão fechada provoca a saída para reinicialização.

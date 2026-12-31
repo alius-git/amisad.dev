@@ -52,8 +52,8 @@ echo "$DRESS" | python3 -c 'import sys,json;assert json.load(sys.stdin)["status"
 target/release/buyer-client open decanter | python3 -c 'import sys,json;assert json.load(sys.stdin)["status"]=="open";print("ASSERT decanter need open OK")'
 
 echo "== baseline aggregation: both open needs contribute =="
-RESP=$(amisad_curl -X POST "${INSIGHTS}/v1/aggregation/cycle")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl -X POST "${INSIGHTS}/v1/aggregation/cycle")
+echo "$resp" | python3 -c "
 import sys, json
 c = json.load(sys.stdin)
 assert c['contributions'] == 2, c
@@ -68,16 +68,16 @@ echo "attestation rows at pause: ${ATTEST_AT_PAUSE}"
 echo "== silence: a perfectly fitting offer appears - and NOTHING happens =="
 amisad_curl -X POST "${SELLER}/v1/offers" \
     -d '{"offer_id":"linen-wrap-09","tenant":"brisa-outlet","title":"Linen wrap dress","category":"dresses","region":"region-a","price_cents":13000,"deliver_by_days":2,"auto_close":true,"attributes":["midi","sleeves","warm-fabric"]}'
-sleep 5   # the offer-published event is asynchronous; give the cycle time to (not) act
-RESP=$(amisad_curl "${COORDINATOR_URL}/v1/notifications/${DRESS_HANDLE}")
-echo "$RESP" | python3 -c "
+sleep 5   # the offer-published event is asynchronous, thus give the cycle time to (not) act
+resp=$(amisad_curl "${COORDINATOR_URL}/v1/notifications/${DRESS_HANDLE}")
+echo "$resp" | python3 -c "
 import sys, json
 n = json.load(sys.stdin)['notifications']
 assert n == [], f'paused buyer was notified: {n}'
 print('ASSERT zero notifications while paused OK')
 "
-RESP=$(amisad_curl "${SELLER}/v1/orders")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${SELLER}/v1/orders")
+echo "$resp" | python3 -c "
 import sys, json
 o = json.load(sys.stdin)
 assert o['count'] == 1, o
@@ -85,10 +85,10 @@ print('ASSERT no new order while paused OK')
 "
 
 echo "== even an explicit cycle is a no-op at the consent gate =="
-# Poke the cycle endpoint directly: this proves a cycle DEFINITELY ran while
-# paused and matched nothing - independent of the seller's async event.
-RESP=$(amisad_curl -X POST "${COORDINATOR_URL}/v1/offers/published")
-echo "$RESP" | python3 -c "
+# Call the cycle endpoint directly, without the async event of the seller.
+# This shows that a cycle DEFINITELY ran during the pause and had no match.
+resp=$(amisad_curl -X POST "${COORDINATOR_URL}/v1/offers/published")
+echo "$resp" | python3 -c "
 import sys, json
 r = json.load(sys.stdin)
 assert r['rematched'] == 0, r
@@ -106,8 +106,8 @@ echo "ASSERT refusal while paused OK"
 echo "== the in-flight order proceeds: pre-revocation commitments are honored =="
 amisad_curl -X POST "${SELLER}/v1/orders/advance" -d "{\"match_id\":\"${MATCH_ID}\",\"state\":\"provisioning\"}"
 amisad_curl -X POST "${SELLER}/v1/orders/advance" -d "{\"match_id\":\"${MATCH_ID}\",\"state\":\"fulfilled\"}"
-RESP=$(amisad_curl "${LEDGER}/v1/settlements/match/${MATCH_ID}")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${LEDGER}/v1/settlements/match/${MATCH_ID}")
+echo "$resp" | python3 -c "
 import sys, json
 s = json.load(sys.stdin)
 assert s['confirmed'] is True, 'settlement not confirmed'
@@ -117,8 +117,8 @@ print('ASSERT in-flight order settled normally OK')
 
 echo "== Maya withdraws entirely: aggregation loses her contribution =="
 target/release/buyer-client withdraw
-RESP=$(amisad_curl -X POST "${INSIGHTS}/v1/aggregation/cycle")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl -X POST "${INSIGHTS}/v1/aggregation/cycle")
+echo "$resp" | python3 -c "
 import sys, json
 c = json.load(sys.stdin)
 assert c['contributions'] == 0, c
@@ -141,15 +141,15 @@ r = json.load(sys.stdin)
 assert r['rematched'] == 1, r
 print('ASSERT resumption rematched the dress need OK')
 "
-RESP=$(amisad_curl "${COORDINATOR_URL}/v1/notifications/${DRESS_HANDLE}")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${COORDINATOR_URL}/v1/notifications/${DRESS_HANDLE}")
+echo "$resp" | python3 -c "
 import sys, json
 n = [e['kind'] for e in json.load(sys.stdin)['notifications']]
 assert n == ['match'], n
 print('ASSERT match notification after resume OK')
 "
-RESP=$(amisad_curl "${SELLER}/v1/orders")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${SELLER}/v1/orders")
+echo "$resp" | python3 -c "
 import sys, json
 o = json.load(sys.stdin)
 assert o['count'] == 2, o
@@ -157,8 +157,8 @@ dress = [x for x in o['orders'] if x['offer_id'] == 'linen-wrap-09']
 assert len(dress) == 1 and dress[0]['state'] == 'committed', o
 print('ASSERT dress order committed after resume OK')
 "
-RESP=$(amisad_curl -X POST "${INSIGHTS}/v1/aggregation/cycle")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl -X POST "${INSIGHTS}/v1/aggregation/cycle")
+echo "$resp" | python3 -c "
 import sys, json
 c = json.load(sys.stdin)
 assert c['contributions'] == 1, c
@@ -169,28 +169,28 @@ echo "== Target verification point: environments only AFTER resumption =="
 ATTEST_FINAL=$(PSQL "SELECT count(*) FROM ledger.attestation_ledger")
 python3 -c "
 before, final = int('${ATTEST_BEFORE_RESUME}'), int('${ATTEST_FINAL}')
-# The resume cycle attempts BOTH open needs: the dress match is one
-# environment and the still-open decanter is one no-fit environment -
-# each attests created/attested/executed/destroyed.
+# The resume cycle tries the two open needs: the dress match is one
+# environment, and the open decanter is one no-fit environment. Each attests
+# created/attested/executed/destroyed.
 assert final == before + 8, (before, final)
 print('ASSERT resumption environments (match + no-fit) OK')
 "
 
 echo "== event path proved end to end: a fitting offer now matches on its own =="
 # With consent granted, publish -> detached notify -> cycle -> match must
-# work WITHOUT any consent poke - this is the positive proof that the
-# offer-published event path (silent during the pause by consent, not by
-# breakage) actually functions.
+# operate WITHOUT a consent poke. This shows that the offer-published event
+# path operates, and that consent and not a defect made it silent during the
+# pause.
 amisad_curl -X POST "${SELLER}/v1/offers" \
     -d '{"offer_id":"crystal-decanter-10","tenant":"elena-atelier","title":"Crystal decanter","category":"housewares","region":"region-a","price_cents":8500,"deliver_by_days":7,"auto_close":true}'
 for _ in $(seq 1 15); do
-    RESP=$(amisad_curl "${SELLER}/v1/orders")
-    COUNT=$(echo "$RESP" | python3 -c 'import sys,json;print(json.load(sys.stdin)["count"])')
-    if [ "$COUNT" = "3" ]; then break; fi
+    resp=$(amisad_curl "${SELLER}/v1/orders")
+    count=$(echo "$resp" | python3 -c 'import sys,json;print(json.load(sys.stdin)["count"])')
+    if [ "$count" = "3" ]; then break; fi
     sleep 2
 done
-if [ "${COUNT}" != "3" ]; then
-    echo "offer-published event did not produce the decanter match (orders: ${COUNT})" >&2
+if [ "${count}" != "3" ]; then
+    echo "offer-published event did not produce the decanter match (orders: ${count})" >&2
     exit 9
 fi
 echo "ASSERT offer-published event path OK"
@@ -209,8 +209,8 @@ assert history == [
 ], history
 assert 'maya' not in json.dumps(c).lower(), 'consent history leaked identity'
 print('ASSERT consent history grant-revoke-regrant OK')
-# Every match records a participation use; none may fall inside the
-# revocation window (the s010 auditor re-checks the same rule).
+# Each match records a participation use. A use must not be in the revocation
+# window (the s010 auditor examines the same rule again).
 revoked, uses = False, 0
 for e in c['history']:
     if e['grant_type'] != 'participation':
@@ -227,8 +227,8 @@ USES=$(amisad_curl "${LEDGER}/v1/consents" | python3 -c "
 import sys, json
 print(sum(1 for e in json.load(sys.stdin)['entries'] if e['payload']['action'] == 'use'))
 ")
-RESP=$(amisad_curl "${LEDGER}/v1/verify")
-echo "$RESP" | python3 -c "
+resp=$(amisad_curl "${LEDGER}/v1/verify")
+echo "$resp" | python3 -c "
 import sys, json
 v = json.load(sys.stdin)
 assert v['attestation_ok'] and v['settlement_ok'] and v['consent_ok'], v

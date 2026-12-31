@@ -1,11 +1,12 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 42240682-c787-42a0-bb7e-5f07d83a9b0d
-//! AmisAd POC shared plumbing, deliberately std-only (no third-party crates):
-//! a small HTTP server (`serve_app`) and client (`request`), a minimal JSON
-//! value type with parser and serializer (`json`), and SHA-256 (`sha256`) for
-//! the hash-chained ledgers, self-tested against the FIPS 180-4 vectors. A
-//! real web framework replaces these when the POC outgrows scenario work.
+//! Shared code for the AmisAd POC, without third-party crates. It contains a
+//! small HTTP server (`serve_app`) and client (`request`), and a minimal JSON
+//! value type with parser and serializer (`json`). It also contains SHA-256
+//! (`sha256`) for the hash-chained ledgers, with a self-test against the FIPS
+//! 180-4 vectors. When the POC becomes larger than the scenario work, a web
+//! framework replaces these parts.
 
 use std::cell::RefCell;
 use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
@@ -28,8 +29,8 @@ pub struct ServiceInfo {
 pub struct Request {
     pub method: String,
     pub path: String,
-    /// Every header line in arrival order: names as sent, values without the
-    /// spaces and tabs around them. The 32 KiB header budget bounds the list.
+    /// All header lines in arrival order: names as sent, values without the
+    /// spaces and tabs around them. The 32 KiB header budget limits the list.
     pub headers: Vec<(String, String)>,
     pub body: String,
 }
@@ -50,7 +51,7 @@ pub struct Response {
 }
 
 impl Response {
-    /// Stable codes are protocol values; message text is negotiated by the server.
+    /// Stable codes are protocol values. The server negotiates the message text.
     pub fn problem(status: u16, code: &str) -> Response {
         Response::json(status, &json::obj(vec![
             ("code", json::s(code)),
@@ -58,7 +59,8 @@ impl Response {
         ]))
     }
     /// A catalog problem plus `detail`, a developer diagnostic such as the
-    /// upstream answer behind the failure. The detail is never translated.
+    /// upstream answer that caused the error. The detail is not
+    /// translated.
     pub fn problem_detail(status: u16, code: &str, detail: &str) -> Response {
         Response::json(status, &json::obj(vec![
             ("code", json::s(code)),
@@ -66,9 +68,9 @@ impl Response {
             ("detail", json::s(detail)),
         ]))
     }
-    /// Translates a catalog problem's `error` into `locale` and keeps every
-    /// other member. An error body that is a JSON object also gains
-    /// `correlation_id`, the id the X-Request-Id response header carries.
+    /// Translates the `error` of a catalog problem into `locale` and keeps
+    /// all other members. An error body that is a JSON object also gets
+    /// `correlation_id`, the ID from the X-Request-Id response header.
     fn localized(self, locale: &str, request_id: &str) -> Response {
         let Ok(json::Json::Obj(mut members)) = json::parse(&self.body) else { return self };
         let code = members.iter()
@@ -243,8 +245,9 @@ fn write_response(stream: &TcpStream, response: &Response, request_id: &str) {
     let _ = writer.write_all(payload.as_bytes());
 }
 
-/// X-Request-Id values a service adopts: 1 to 64 characters that need no
-/// quoting in a header or a log line. Any other value is replaced.
+/// X-Request-Id values that a service accepts: 1 to 64 characters that
+/// are safe in a header or a log line without quotes. The service
+/// replaces all other values.
 fn request_id_is_valid(id: &str) -> bool {
     (1..=64).contains(&id.len())
         && id.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'-'))
@@ -263,9 +266,10 @@ thread_local! {
     static CORRELATION_ID: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
-/// The id of the request this thread's handler is serving, or None outside a
-/// handler, including on threads a handler starts. Calls through `request`
-/// forward it as X-Request-Id, so one id names every hop of a request.
+/// The ID of the request that the handler of this thread serves. The value
+/// is None outside a handler, and also on threads that a handler starts.
+/// Calls through `request` forward it as X-Request-Id. Thus one ID
+/// identifies all hops of a request.
 pub fn correlation_id() -> Option<String> {
     CORRELATION_ID.with(|id| id.borrow().clone())
 }
@@ -277,35 +281,38 @@ fn with_correlation_id<T>(id: &str, work: impl FnOnce() -> T) -> T {
     result
 }
 
-/// Connections a service reads and answers at once, one thread each, so a
-/// slow client or a long handler does not hold up the others. Further
-/// connections wait in the listen backlog until a thread finishes.
+/// The maximum number of connections that a service reads and answers at
+/// the same time, with one thread for each. Thus a slow client or a long
+/// handler does not stop the others. More connections wait in the listen
+/// backlog until a thread completes its work.
 const MAX_CONNECTIONS: usize = 32;
 
-/// How long the running handler may go without starting, or without one of
-/// its outbound calls through `request` starting or finishing, before /health
-/// reports the service stalled. EXCHANGE_LIMIT is the maximum time of one call.
-/// The time to find the address of the peer is not part of that limit. A
-/// handler silent for longer than STALL_LIMIT is wedged in other work, for
-/// example in a database call on a half-open connection. Only a restart frees it.
+/// The maximum time without progress before /health reports the service stalled.
+/// Progress is the start of the running handler, or the start or end of an
+/// outbound call through `request`. EXCHANGE_LIMIT is the maximum time of one
+/// call, without the lookup of the peer address. If a handler is silent for
+/// longer than STALL_LIMIT, other work blocks it until a restart, for example a
+/// database call on a half-open connection.
 const STALL_LIMIT: Duration = Duration::from_secs(120);
 
-/// When the running handler started, in `monotonic_ms` time; 0 while none
-/// runs. Handlers run one at a time, so one value describes the only one.
+/// The start time of the running handler in `monotonic_ms` time, 0 while none
+/// runs. Handlers run one at a time, thus one value is sufficient.
 static HANDLER_STARTED: AtomicU64 = AtomicU64::new(0);
-/// When an outbound call a handler made through `request` last started or
-/// finished. Calls from other threads, such as slice-runtime's lease renewal,
-/// leave it alone: they would otherwise keep a wedged handler looking busy.
+/// The time when an outbound call of a handler through `request` last started
+/// or completed. Calls from other threads, such as the lease renewal of
+/// slice-runtime, do not change it. With a change from them, a wedged handler
+/// looks busy.
 static LAST_PROGRESS: AtomicU64 = AtomicU64::new(0);
 
-/// Milliseconds on a monotonic clock, counted from 1 so that 0 can mean none.
+/// Milliseconds on a monotonic clock. The count starts at 1. Thus 0 can show
+/// that there is no value.
 fn monotonic_ms() -> u64 {
     static START: OnceLock<Instant> = OnceLock::new();
     START.get_or_init(Instant::now).elapsed().as_millis() as u64 + 1
 }
 
-/// True when a handler is running and STALL_LIMIT has passed since both its
-/// start and the last outbound progress.
+/// True when a handler runs, and STALL_LIMIT is over since its start and
+/// since the last outbound progress.
 fn stalled(handler_started: u64, last_progress: u64, now: u64) -> bool {
     handler_started != 0
         && now.saturating_sub(handler_started.max(last_progress)) > STALL_LIMIT.as_millis() as u64
@@ -329,8 +336,9 @@ struct ConnectionGate {
 }
 
 impl ConnectionGate {
-    /// Whether another connection thread may start. A full gate waits at most
-    /// half a second for one to finish, so the accept loop still sees SIGTERM.
+    /// Tells if one more connection thread can start. A full gate waits a
+    /// maximum of half a second for the end of a thread. Thus the accept loop
+    /// can see SIGTERM.
     fn has_room(&self) -> bool {
         let open = self.open.lock().unwrap();
         let (open, _) = self.closed
@@ -347,27 +355,29 @@ impl ConnectionGate {
     }
 }
 
-/// Bind 0.0.0.0:$PORT (default 8080); /health and /version are built in,
-/// everything else dispatches to `handler` with mutable service state.
+/// Binds 0.0.0.0:$PORT (default 8080). /health and /version are built in. All
+/// other requests go to `handler` with mutable service state.
 ///
-/// Each connection is read and answered on its own thread, at most
-/// MAX_CONNECTIONS at a time. /health and /version answer without the service
-/// state, so probes reach a live process while a handler waits on a peer;
-/// /health answers 503 `service_stalled` only when the running handler has
-/// shown no progress for STALL_LIMIT. Every other request takes the state lock
-/// once it has fully arrived, so handlers run one at a time: service state
-/// keeps a single writer, and because the POC call graph is acyclic, a handler
-/// waiting on another service cannot deadlock.
+/// Each connection has a separate thread, with a maximum of MAX_CONNECTIONS at
+/// a time. /health and /version answer without the service state, thus probes
+/// get an answer while a handler waits for a peer. /health answers 503
+/// `service_stalled` only when the running handler showed no progress for
+/// STALL_LIMIT.
 ///
-/// Every response carries X-Request-Id: the caller's value when it is a short
-/// token, otherwise a minted one. Error bodies repeat it as `correlation_id`,
-/// and each 5xx answer writes one line naming it to stderr.
+/// All other requests take the state lock after they fully arrive. Thus
+/// handlers run one at a time, and the service state has one writer. The POC
+/// call graph is acyclic, thus a wait for a different service cannot cause a
+/// deadlock.
 ///
-/// On Unix, SIGTERM stops intake: running handlers finish and answer, requests
-/// not yet started answer 503 `service_stopping`, and service state drops
-/// before this returns. A handler panic exits the process with 101, the status
-/// of a panic out of main, so the supervisor restarts the service rather than
-/// another handler running on the state the panic left.
+/// Each response has X-Request-Id: the value of the caller if it is a short
+/// token, or a new one. Error bodies repeat it as `correlation_id`, and each
+/// 5xx answer writes one line with it to stderr.
+///
+/// On Unix, SIGTERM stops the intake. Running handlers complete and answer,
+/// requests that did not start get 503 `service_stopping`, and the service
+/// state drops before this returns. A handler panic stops the process with
+/// 101, the status of a panic out of main. Thus the supervisor restarts the
+/// service, and no other handler uses the state after the panic.
 pub fn serve_app<S: Send>(
     info: ServiceInfo,
     state: S,
@@ -410,8 +420,9 @@ pub fn serve_app<S: Send>(
             #[cfg(unix)]
             {
                 if shutdown::requested() { return Ok(()); }
-                // Accepted sockets inherit listener flags on some Unix targets;
-                // the request deadline reader requires blocking socket reads.
+                // On some Unix targets, accepted sockets inherit listener
+                // flags. The request deadline reader must have blocking socket
+                // reads.
                 stream.set_nonblocking(false)?;
             }
             let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
@@ -432,7 +443,7 @@ pub fn serve_app<S: Send>(
     })
 }
 
-/// Reads one request and answers it; see serve_app.
+/// Reads one request and answers it. See serve_app.
 fn serve_connection<S>(
     stream: TcpStream,
     info: &ServiceInfo,
@@ -492,9 +503,9 @@ fn serve_connection<S>(
     write_response(&stream, &response, &id);
 }
 
-/// The stderr line for one 5xx answer. Method, path and the body's `code` come
-/// from the client or the handler, so each is escaped to keep one answer on
-/// one line.
+/// The stderr line for one 5xx answer. The method, the path and the `code` of
+/// the body come from the client or the handler. Thus the function escapes
+/// each of them to keep one answer on one line.
 fn server_error_line(service: &str, response: &Response, request: &Request, id: &str) -> String {
     let code = json::parse(&response.body).ok().and_then(|body| body.str_of("code").map(str::to_string));
     format!(
@@ -511,11 +522,11 @@ pub fn serve(info: ServiceInfo) -> std::io::Result<()> {
     serve_app(info, (), |_, _| Response::error(404, "not found"))
 }
 
-/// How long to wait before the one retried dial. These services are reached
-/// through NodePorts, and a pod that moves leaves the DNAT rule aimed at an
-/// address that no longer answers; kube-proxy reprograms the rule about a sync
-/// interval later. Two seconds clears that gap without stretching a service
-/// that is genuinely down into a long wait.
+/// The wait before the one dial retry. Clients connect to these services
+/// through NodePorts. After a pod moves, the DNAT rule points to an address
+/// that does not answer. kube-proxy corrects the rule after approximately one
+/// sync interval. Two seconds is sufficient for this and keeps the wait short
+/// for a service that is down.
 const CONNECT_RETRY_DELAY: Duration = Duration::from_secs(2);
 
 /// The maximum time of one connection attempt.
@@ -530,14 +541,14 @@ const PEER_IDLE_LIMIT: Duration = Duration::from_secs(30);
 /// The standard library has no limit for the address lookup, which occurs first.
 const EXCHANGE_LIMIT: Duration = Duration::from_secs(52);
 
-/// Connect failures another dial can plausibly cure: the address was
-/// unroutable, nothing was listening, or the handshake never completed. Each
-/// describes a peer that was momentarily absent rather than a wrong address.
+/// A new dial can correct these connect failures: the address was unroutable,
+/// no process listened, or the handshake did not complete. Each shows a peer
+/// that was temporarily absent and not an incorrect address.
 ///
-/// The retry is confined to the connect because nothing has been written at
-/// that point. Re-sending a request whose bytes already reached the peer would
-/// duplicate the non-idempotent POSTs this client carries -- a second need, a
-/// second booking -- so a failure after the connect stays a failure.
+/// The retry is only for the connect, because no data was written at that
+/// point. If the peer has the bytes, a second send duplicates the
+/// non-idempotent POSTs of this client (needs, bookings). Thus a failure after
+/// the connect stays a failure.
 fn connect_is_worth_retrying(error: &std::io::Error) -> bool {
     matches!(
         error.kind(),
@@ -555,18 +566,19 @@ pub fn request(method: &str, url: &str, body: Option<&str>) -> Result<(u16, Stri
 }
 
 /// `request` with extra header lines, such as Authorization. The client sets
-/// Host, Content-Type, Content-Length and Connection itself, and X-Request-Id
-/// inside a handler. A name that is not an HTTP token, or a value holding a
-/// control character other than tab, is refused before connecting, and the
-/// error never repeats the value.
+/// Host, Content-Type, Content-Length and Connection, and in a handler also
+/// X-Request-Id. Before it connects, it rejects a name that is not an HTTP
+/// token, or a value with a control character other than tab. The error does
+/// not repeat the value.
 pub fn request_with_headers(
     method: &str,
     url: &str,
     body: Option<&str>,
     headers: &[(&str, &str)],
 ) -> Result<(u16, String), String> {
-    // Both stamps are the outbound progress the /health stall rule looks for.
-    // Only a handler's thread carries a correlation id, so only its calls count.
+    // The stall rule of /health uses these two stamps as the outbound progress.
+    // Only the thread of a handler has a correlation ID. Thus only its calls
+    // count.
     let in_handler = correlation_id().is_some();
     if in_handler { LAST_PROGRESS.store(monotonic_ms(), Ordering::Relaxed); }
     let result = exchange(method, url, body, headers, EXCHANGE_LIMIT);
@@ -574,18 +586,19 @@ pub fn request_with_headers(
     result
 }
 
-/// The Authorization value ledger-svc requires on appends, `Bearer` and the
-/// LEDGER_WRITE_TOKEN this process was started with; None when it is unset or
-/// empty, as in unit tests and hand runs, where the ledger has none either.
+/// The mandatory Authorization value for appends to ledger-svc: `Bearer` and
+/// the LEDGER_WRITE_TOKEN from the start of this process. None if the token
+/// is unset or empty, as in unit tests and manual runs, where the ledger also
+/// has none.
 pub fn ledger_write_authorization() -> Option<String> {
     std::env::var("LEDGER_WRITE_TOKEN").ok()
         .filter(|token| !token.is_empty())
         .map(|token| format!("Bearer {token}"))
 }
 
-/// Whether `authorization` is `Bearer <token>`, the check a holder of the
-/// ledger write token applies to a caller. The token is compared in time that does
-/// not depend on where the first wrong character is.
+/// Tells if `authorization` is `Bearer <token>`, the check of a caller by a holder
+/// of the ledger write token. The compare time does not change with the position
+/// of the first incorrect character.
 pub fn bearer_matches(token: &str, authorization: Option<&str>) -> bool {
     let Some((scheme, presented)) = authorization.and_then(|value| value.split_once(' ')) else { return false };
     scheme.eq_ignore_ascii_case("bearer")
@@ -593,8 +606,8 @@ pub fn bearer_matches(token: &str, authorization: Option<&str>) -> bool {
         && presented.bytes().zip(token.bytes()).fold(0u8, |difference, (a, b)| difference | (a ^ b)) == 0
 }
 
-/// POSTs `body` to a ledger-svc append endpoint, carrying the ledger write token's
-/// Authorization header when this process has one.
+/// POSTs `body` to an append endpoint of ledger-svc, with the Authorization header
+/// if this process has the ledger write token.
 pub fn post_to_ledger(url: &str, body: &str) -> Result<(u16, String), String> {
     let authorization = ledger_write_authorization();
     let headers: Vec<(&str, &str)> = authorization.iter().map(|value| ("Authorization", value.as_str())).collect();
@@ -642,9 +655,9 @@ fn exchange(
         match attempt {
             Ok(stream) => break stream,
             Err(e) if !retried && connect_is_worth_retrying(&e) => {
-                // Named on stderr so a cured gap leaves a trace: a run that
-                // passes after this line took the retry, and a run that fails
-                // after it was dialing an address that stayed unreachable.
+                // This line on stderr is the trace of a corrected
+                // interruption. A run that passes after it used the retry. If
+                // a run does not pass, the dialed address stayed unreachable.
                 eprintln!(
                     "connect {host_port}: {e}; retrying once in {}s",
                     CONNECT_RETRY_DELAY.as_secs()
@@ -684,9 +697,9 @@ fn exchange(
 }
 
 /// Four-way split: carrier share 5%, platform 5%, ads 0 (campaign-free
-/// scenarios), seller the remainder -- sums exactly by construction. Shared so
-/// automatic closing (slice-runtime) and the manual booking
-/// commitment (fabric-coordinator) cannot drift apart.
+/// scenarios), seller the remainder. The sum is accurate by construction.
+/// Automatic closing (slice-runtime) and manual booking commits
+/// (fabric-coordinator) share this function, thus they always agree.
 pub fn four_way_split(value_cents: i64) -> (i64, i64, i64, i64) {
     let carrier_share = value_cents * 5 / 100;
     let platform = value_cents * 5 / 100;
@@ -695,9 +708,10 @@ pub fn four_way_split(value_cents: i64) -> (i64, i64, i64, i64) {
     (seller, carrier_share, platform, ads)
 }
 
-/// Ad partner credit (s005.attribution): agency 60%, creator the remainder --
-/// sums to ad_cents exactly. Shared so the ledger money (coordinator) and the
-/// attribution dashboard (ads-svc) cannot drift apart, like four_way_split.
+/// Ad partner credit (s005.attribution): 60% for the agency and the remainder
+/// for the creator. The sum is exactly ad_cents. The function is shared, as
+/// four_way_split. Thus the ledger money (coordinator) and the attribution
+/// dashboard (ads-svc) always agree.
 pub fn ad_partner_credit_split(ad_cents: i64) -> (i64, i64) {
     let agency = ad_cents * 60 / 100;
     (agency, ad_cents - agency)
@@ -794,8 +808,8 @@ pub mod sha256 {
 
 pub mod json {
     //! Minimal JSON value with parser and serializer. Numbers are f64
-    //! internally; `as_i64` only answers for integral values, which covers
-    //! the POC's integer-cents money model exactly.
+    //! internally. `as_i64` answers only for integral values, which is
+    //! sufficient for the integer-cents money model of the POC.
 
     #[derive(Clone, Debug, PartialEq)]
     pub enum Json {
@@ -1110,8 +1124,8 @@ pub mod json {
                 while matches!(self.peek(), Some('0'..='9')) { self.pos += 1; }
             }
             let text: String = self.chars[start..self.pos].iter().collect();
-            // Rust float parsing saturates overflow to infinity; dump() would
-            // then emit non-JSON ("inf") that poisons persisted payloads.
+            // On overflow, Rust float parsing gives infinity. dump() then
+            // writes non-JSON ("inf"), which corrupts persisted payloads.
             match text.parse::<f64>() {
                 Ok(v) if v.is_finite() => Ok(Json::Num(v)),
                 _ => Err(format!("bad number '{text}'")),
@@ -1138,8 +1152,8 @@ mod tests {
 
     #[test]
     fn connect_retries_only_where_another_dial_helps() {
-        // A pod that moved leaves the NodePort DNAT aimed at an address that
-        // no longer answers: EHOSTUNREACH, "No route to host".
+        // After a pod moved, the NodePort DNAT points to an address that
+        // does not answer: EHOSTUNREACH, "No route to host".
         assert!(connect_is_worth_retrying(&std::io::Error::from(
             ErrorKind::HostUnreachable
         )));
@@ -1149,8 +1163,8 @@ mod tests {
         assert!(connect_is_worth_retrying(&std::io::Error::from(
             ErrorKind::TimedOut
         )));
-        // A malformed or forbidden address is not a timing problem, and
-        // dialing it again only spends the delay.
+        // A malformed or forbidden address is not a timing problem. A
+        // new dial to it only uses the delay.
         assert!(!connect_is_worth_retrying(&std::io::Error::from(
             ErrorKind::InvalidInput
         )));
@@ -1159,8 +1173,9 @@ mod tests {
         )));
     }
 
-    /// Held by every test that calls `request` or runs a handler, so the
-    /// shared stall stamps one test reads are not moved by another.
+    /// Each test that calls `request` or runs a handler holds this lock.
+    /// Thus a different test cannot move the shared stall stamps that
+    /// one test reads.
     static STALL_STAMPS: Mutex<()> = Mutex::new(());
 
     fn hold_stall_stamps() -> std::sync::MutexGuard<'static, ()> {
@@ -1170,8 +1185,8 @@ mod tests {
     #[test]
     fn spent_retry_keeps_the_original_connect_error() {
         let _stamps = hold_stall_stamps();
-        // Nothing listens on port 1, so both dials are refused; the call costs
-        // CONNECT_RETRY_DELAY and must still report the failure verbatim.
+        // No process listens on port 1, thus each dial is rejected. The call
+        // takes CONNECT_RETRY_DELAY and must report the failure verbatim.
         let error = request("GET", "http://127.0.0.1:1/health", None).unwrap_err();
         assert!(error.starts_with("connect 127.0.0.1:1: "), "{error}");
     }
@@ -1204,12 +1219,14 @@ mod tests {
 
     #[test]
     fn json_rejects_unrepresentable_input() {
-        // Overflowing numbers would dump as "inf" (not JSON) and poison
-        // persisted hash-chained payloads on reload.
+        // Without this check, an overflowing number becomes "inf" in
+        // the dump (not JSON) and corrupts persisted hash-chained
+        // payloads at the reload.
         assert!(json::parse("{\"x\":1e309}").is_err());
         assert!(json::parse("1e309").is_err());
-        // A high surrogate must pair with a low surrogate (an unpaired one
-        // would underflow the pairing subtraction and panic in debug builds).
+        // A high surrogate must have a low surrogate. With an unpaired one,
+        // the pairing subtraction underflows and causes a panic in debug
+        // builds.
         assert!(json::parse("\"\\ud800\\u0041\"").is_err());
         let paired = json::parse("\"\\ud83d\\ude00\"").expect("surrogate pair");
         assert_eq!(paired.as_str(), Some("😀"));
@@ -1317,12 +1334,13 @@ mod tests {
                     serve_connection(server, info, state, |_, _| Response::error(500, "the handler ran"))
                 });
                 let mut reply = Vec::new();
-                // A timeout leaves the reply short; the assertions below report it.
+                // A timeout causes a short reply. The assertions below report it.
                 let _ = client.read_to_end(&mut reply);
                 String::from_utf8_lossy(&reply).into_owned()
             }).collect();
-            // Released before the scope joins, so a server that wrongly waits
-            // for the state fails the assertions instead of hanging the test.
+            // The test releases the state before the scope joins. Thus, with
+            // a server that incorrectly waits for the state, the assertions
+            // give an error and the test does not hang.
             drop(held);
             replies
         });
@@ -1355,11 +1373,12 @@ mod tests {
         let (info, state) = (ServiceInfo { name: "unit", version: "test" }, Mutex::new(()));
         serve_connection(server, &info, &state, |_, _| {
             let started = HANDLER_STARTED.load(Ordering::Relaxed);
-            // The stamps count milliseconds; the pause makes a progress stamp
-            // from this call strictly later than the handler start.
+            // The stamps count milliseconds. With the pause, a progress stamp
+            // from this call is after the handler start.
             sleep(Duration::from_millis(5));
-            // Refused before connecting, so no network is used: only the
-            // progress stamps around the exchange run.
+            // The call is rejected before the connection. Thus it uses no
+            // network, and only the progress stamps before and after the
+            // exchange run.
             let refused = request_with_headers("GET", "http://127.0.0.1:1/", None, &[("bad name", "")]);
             assert!(refused.is_err());
             SEEN.lock().unwrap().push((started, LAST_PROGRESS.load(Ordering::Relaxed)));
@@ -1376,9 +1395,10 @@ mod tests {
         let _stamps = hold_stall_stamps();
         const MARK: u64 = 7;
         LAST_PROGRESS.store(MARK, Ordering::Relaxed);
-        // Refused before connecting, so no network is used: only the progress
-        // stamps around the exchange would run. One call comes from this
-        // thread, one from a thread like slice-runtime's lease renewal.
+        // Each call is rejected before the connection. Thus it uses no
+        // network, and only the progress stamps before and after the exchange
+        // can run. One call comes from this thread, and one comes from a
+        // thread like the lease renewal of slice-runtime.
         assert!(request_with_headers("GET", "http://127.0.0.1:1/", None, &[("bad name", "")]).is_err());
         std::thread::spawn(|| request_with_headers("GET", "http://127.0.0.1:1/", None, &[("bad name", "")]))
             .join().unwrap().unwrap_err();

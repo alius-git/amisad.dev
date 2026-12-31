@@ -2,9 +2,9 @@
 
 **Companion documents:** [applications.md](applications.md) -- the application ecosystem these personas inhabit - [scenarios.md](scenarios.md) -- the end-to-end verification sequences that exercise them.
 
-AmisAd matches what a buyer needs with sellers who have it -- in complete privacy. A buyer states a need once, in their own words; matching happens on their device or in a match environment on the nearby network; only offers that fit come back. Nothing about the buyer leaves. The value loop closes with everyone compensated: **buyer served, seller found, network rewarded, platform credited** -- and not one secret spent.
+AmisAd matches what a buyer needs with sellers who have it -- in complete privacy. A buyer states a need once, in their own words. Matching happens on their device or in a match environment on the nearby network. Only offers that fit come back. Nothing about the buyer leaves. The value loop closes with everyone compensated: **buyer served, seller found, network rewarded, platform credited** -- and not one secret spent.
 
-This document defines the people in that loop. Every workflow named here maps to a capability in [applications.md](applications.md); the mapping table at the end makes the alignment explicit.
+This document defines the people in that loop. Every workflow named here maps to a capability in [applications.md](applications.md). The mapping table at the end makes the alignment explicit.
 
 ---
 
@@ -24,7 +24,7 @@ This document defines the people in that loop. Every workflow named here maps to
 | 10 | Sam | The Support Agent | AmisAd/platform (support desk) |
 | 11 | Pat | The Delegate | AmisAd/buyer (delegate mode) |
 
-Personas 1-5 were defined by the founding product narrative. Personas 6-8 close operational gaps identified in the end-to-end review. Personas 9-11 are the formerly deferred edge-case roles, promoted to day-one scope so the system handles **enterprise integration, zero-knowledge support, and delegated authority** from the foundation up; see [Lifecycle Gap Analysis](#lifecycle-gap-analysis).
+Personas 1-5 were defined by the founding product narrative. Personas 6-8 close operational gaps identified in the end-to-end review. Personas 9-11 are the formerly deferred edge-case roles. They were promoted to day-one scope so the system handles **enterprise integration, zero-knowledge support, and delegated authority** from the foundation up. See [Lifecycle Gap Analysis](#lifecycle-gap-analysis).
 
 ---
 
@@ -32,7 +32,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 
 **Application:** AmisAd/buyer
 
-**Who she is.** A private individual with real, time-bound needs -- a wedding gift delivered to another city on budget and on time; a dress with a fitting nearby before she travels. She is done choosing between ads that don't know her and ads that know her too well.
+**Who she is.** A private individual with real, time-bound needs. She needs a wedding gift delivered to another city on budget and on time, and a dress with a fitting nearby before she travels. She is done choosing between ads that do not know her and ads that know her too well.
 
 **Core motivations**
 
@@ -67,7 +67,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 
 **Application:** AmisAd/seller
 
-**Who she is.** Owner of a small dress atelier. She knows cut, fabric, and fit; what she never learned to love is paying for clicks from people three time zones away who were never going to walk into her shop.
+**Who she is.** Owner of a small dress atelier. She knows cut, fabric, and fit. What she never learned to love is paying for clicks from people three time zones away who were never going to walk into her shop.
 
 **Core motivations**
 
@@ -102,7 +102,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 
 **Application:** AmisAd/resource
 
-**Who he is.** A network operations lead at a carrier. His network has carried people's calls and messages for decades; now it hosts their wishes -- in isolated slices, close to the customer, inside the country, under its laws. He makes that hosting real, reliable, and profitable.
+**Who he is.** A network operations lead at a carrier. His network has carried people's calls and messages for decades. Now it hosts their wishes -- in isolated slices, close to the customer, inside the country, under its laws. He makes that hosting real, reliable, and profitable.
 
 **Core motivations**
 
@@ -126,7 +126,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 - The incident queue: detection, diagnosis, resolution, and escalation of systemic faults.
 - Settlement reporting: the carrier share per match, reconciled and auditable.
 
-**Success looks like.** When Maya asks for the dress, the match runs in an isolated slice near her, inside her country -- allocated in milliseconds, destroyed on completion, revenue booked -- and Tom's dashboards show green across the region.
+**Success looks like.** When Maya asks for the dress, the match runs in an isolated slice near her, inside her country. The slice is allocated in milliseconds and destroyed on completion, the revenue is booked, and Tom's dashboards show green across the region.
 
 ---
 
@@ -158,7 +158,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 - Attribution and credit reporting: a clear trail of what each campaign earned, with no personal data attached.
 - Creative pipeline: briefs out to Creators, assets back in, approval and placement.
 
-**Success looks like.** A campaign closes real sales in the neighborhoods that needed it, the credit trail shows exactly what his agency earned per match -- and there is nothing to disclose, because nothing was taken.
+**Success looks like.** A campaign closes real sales in the neighborhoods that needed it, and the credit trail shows exactly what his agency earned per match. There is nothing to disclose, because nothing was taken.
 
 ---
 
@@ -168,7 +168,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 
 **Application:** AmisAd/ads -- creative studio
 
-**Who they are.** An independent creator -- art, video, copy -- who produces creative assets for sellers and agencies. Kai is, in effect, a **seller of advertising services**: their inventory is talent and turnaround, their orders are creative briefs, their fulfillment is the delivered asset.
+**Who they are.** An independent creator -- art, video, copy -- who produces creative assets for sellers and agencies. Kai is, in effect, a **seller of advertising services**. Their inventory is talent and turnaround, their orders are creative briefs, and their fulfillment is the delivered asset.
 
 **Core motivations**
 
@@ -192,7 +192,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 - Attribution: how each delivered asset performed in the campaigns that used it.
 - Earnings view: fees per engagement, settlement status.
 
-**Success looks like.** A brief arrives that fits Kai's style and calendar, the asset ships on time, the campaign closes matches -- and the Attribution view proves it, bringing the next brief with it.
+**Success looks like.** A brief arrives that fits Kai's style and calendar, the asset ships on time, and the campaign closes matches. The Attribution view proves it, bringing the next brief with it.
 
 ---
 
@@ -200,7 +200,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 
 **Application:** AmisAd/platform
 
-**Who she is.** An operations lead at AmisAd itself. Four parties profit from every match; Priya makes sure the machinery they share stays healthy, honest, and fair. She is the steward of the marketplace nobody else can see into -- precisely because nobody can see into it.
+**Who she is.** An operations lead at AmisAd itself. Four parties profit from every match. Priya makes sure the machinery they share stays healthy, honest, and fair. She is the steward of the marketplace nobody else can see into -- precisely because nobody can see into it.
 
 **Core motivations**
 
@@ -224,7 +224,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 - The dispute desk: contested matches, failed fulfillments, settlement disagreements escalated beyond first-line support.
 - Policy administration: rules of participation and their enforcement record.
 
-**Success looks like.** The marketplace runs and nobody notices her -- settlements land, disputes close quickly and fairly, bad actors never gain a foothold, and the privacy promise is never bent to make operations easier.
+**Success looks like.** The marketplace runs and nobody notices her. Settlements land, disputes close quickly and fairly, bad actors never gain a foothold, and the privacy promise is never bent to make operations easier.
 
 ---
 
@@ -232,13 +232,13 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 
 **Application:** AmisAd/audit
 
-**Who she is.** An independent auditor -- working for a certification body or regulator -- whose job is to verify AmisAd's central claim: *nothing about the buyer leaves. Not to the seller. Not to anyone.* A promise this absolute is worthless unverified; Ingrid is how it becomes bankable.
+**Who she is.** An independent auditor -- working for a certification body or regulator -- whose job is to verify AmisAd's central claim: *nothing about the buyer leaves. Not to the seller. Not to anyone.* A promise this absolute is worthless unverified. Ingrid is how it becomes bankable.
 
 **Core motivations**
 
 - Verify, independently and repeatably, that match environments leak nothing -- not even to AmisAd.
 - Give regulators evidence, not assurances: residency honored, consent respected, isolation intact.
-- Protect the ecosystem's license to operate; privacy-first ventures die on the first broken promise.
+- Protect the ecosystem's license to operate. Privacy-first ventures die on the first broken promise.
 
 **Responsibilities within the ecosystem**
 
@@ -254,7 +254,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 - Compliance reporting: certification runs, jurisdiction-by-jurisdiction findings, public summaries.
 - Investigation workspace: evidence trails for specific incidents or complaints.
 
-**Success looks like.** Certification is routine because the evidence is complete; regulators cite her reports when they say yes; and "compliant by design" is a finding on the record, not a marketing line.
+**Success looks like.** Certification is routine because the evidence is complete. Regulators cite her reports when they say yes. And "compliant by design" is a finding on the record, not a marketing line.
 
 ---
 
@@ -272,7 +272,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 
 **Responsibilities within the ecosystem**
 
-- Analyze aggregate demand: what need categories are rising, where, and when -- always above anonymity thresholds.
+- Analyze aggregate demand: what need categories are rising, where, and when -- always at or above anonymity thresholds.
 - Publish demand outlooks to sellers (what to stock, where to expand reach) and agencies (where campaigns will land).
 - Track ecosystem health metrics: match rates, fulfillment quality, unmet demand by category and region.
 - Flag unmet demand -- needs going unmatched -- as the ecosystem's clearest growth signal.
@@ -283,7 +283,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 - Published dashboards and outlooks consumed inside AmisAd/seller and AmisAd/ads.
 - Ecosystem health reporting shared with the Platform Operator and carriers.
 
-**Success looks like.** Elena stocks for August because Dana saw summer-dress demand rising three neighborhoods over; Marcel's campaign lands where the need already was; and no individual was visible at any point in the analysis.
+**Success looks like.** Elena stocks for August because Dana saw summer-dress demand rising three neighborhoods over. Marcel's campaign lands where the need already was. And no individual was visible at any point in the analysis.
 
 ---
 
@@ -291,7 +291,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 
 **Application:** AmisAd/connect
 
-**Who they are.** A third-party developer or enterprise IT engineer connecting external business systems -- ERPs, inventory management, CRMs, points of sale -- to AmisAd on behalf of seller tenants. Alex's customers are sellers like Elena who outgrow hand-maintained catalogs; Alex's product is a connector that makes AmisAd reflect the seller's systems of record, automatically and safely.
+**Who they are.** A third-party developer or enterprise IT engineer connecting external business systems -- ERPs, inventory management, CRMs, points of sale -- to AmisAd on behalf of seller tenants. Alex's customers are sellers like Elena who outgrow hand-maintained catalogs. Alex's product is a connector that makes AmisAd reflect the seller's systems of record, automatically and safely.
 
 **Core motivations**
 
@@ -315,7 +315,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 - Credential management: issuance, scoping, rotation, and revocation per tenant and capability.
 - Connector health dashboards: sync status, event delivery, replay of failures.
 
-**Success looks like.** Elena's stockroom sells a dress at the counter; minutes later AmisAd stops matching it. An order closes on AmisAd; it appears in her ERP without anyone retyping it. Alex's connector did both -- and could never have read a buyer's anything, because no such surface exists.
+**Success looks like.** Elena's stockroom sells a dress at the counter, and minutes later AmisAd stops matching it. An order closes on AmisAd, and it appears in her ERP without anyone retyping it. Alex's connector did both -- and could never have read a buyer's anything, because no such surface exists.
 
 ---
 
@@ -323,7 +323,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 
 **Application:** AmisAd/platform -- support desk mode
 
-**Who they are.** A first-line support and mediation agent handling the moments when the loop stumbles: a billing anomaly, a delivery that never arrived, a settlement both sides read differently. Sam works **zero-knowledge**: mediating from operational metadata alone, never seeing buyer identity or need content -- unless the data's owner grants a minimal, time-boxed disclosure for exactly this case.
+**Who they are.** A first-line support and mediation agent handling the moments when the loop stumbles. Examples are a billing anomaly, a delivery that never arrived, and a settlement both sides read differently. Sam works **zero-knowledge**: mediating from operational metadata alone, never seeing buyer identity or need content. The one exception is a minimal, time-boxed disclosure that the data's owner grants for exactly this case.
 
 **Core motivations**
 
@@ -337,7 +337,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 - Mediate between parties using operational metadata only: order states, timestamps, settlement entries, delivery confirmations.
 - When metadata cannot resolve a case, request a **consented disclosure** from the data owner: minimal in scope, time-boxed, logged immutably, and visible to the auditor.
 - Propose settlement adjustments -- compensating entries, refunds, released holds -- for execution through the settlement ledger.
-- Escalate policy questions and precedent-setting cases to the Platform Operator; document every resolution.
+- Escalate policy questions and precedent-setting cases to the Platform Operator. Document every resolution.
 
 **Primary interaction points**
 
@@ -346,7 +346,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 - Settlement adjustment proposals: drafted in the case, executed on the ledger, visible to both parties.
 - Resolution records: outcome, rationale, and the evidence trail that supports both.
 
-**Success looks like.** Maya's gift shows delivered but never arrived. Sam sees the carrier confirmation conflict, mediates a refund with Elena's agreement, posts the adjustment -- and closes the case without ever learning who Maya is. Both parties accept the outcome; the auditor can replay every step.
+**Success looks like.** Maya's gift shows delivered but never arrived. Sam sees the carrier confirmation conflict, mediates a refund with Elena's agreement, posts the adjustment -- and closes the case without ever learning who Maya is. Both parties accept the outcome, and the auditor can replay every step.
 
 ---
 
@@ -356,12 +356,12 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 
 **Application:** AmisAd/buyer -- delegate mode
 
-**Who they are.** An authorized person acting on a buyer's behalf: a guardian managing needs for a parent, an assistant handling a principal's errands, a corporate proxy executing procurement for an organization. Pat holds no account-wide power -- only an explicit **mandate** from the principal: which need categories, what budget cap, what closing authority, until when.
+**Who they are.** An authorized person acting on a buyer's behalf. Examples are a guardian managing needs for a parent, an assistant handling a principal's errands, and a corporate proxy executing procurement for an organization. Pat holds no account-wide power -- only an explicit **mandate** from the principal: which need categories, what budget cap, what closing authority, until when.
 
 **Core motivations**
 
 - Act efficiently for the principal without friction on every step -- that is the point of delegation.
-- Operate inside crisp boundaries: what the mandate allows is unambiguous, and so is what it doesn't.
+- Operate inside crisp boundaries: what the mandate allows is unambiguous, and so is what it does not allow.
 - Keep the principal genuinely in charge: full visibility of every delegated action, instant revocation, no surprises.
 - Carry no liability beyond the mandate: every action attributed to Pat *as delegate*, under a recorded grant.
 
@@ -371,7 +371,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 - State and manage needs on the principal's behalf within the mandate -- Maya's "needs and wants," executed by Pat.
 - Respect approval boundaries: closings beyond the delegated authority route to the principal for confirmation.
 - Keep the principal informed: the activity trail is the principal's window into everything done in their name.
-- Hand mandates back cleanly on expiry or role change; request renewal explicitly, never assume it.
+- Hand mandates back cleanly on expiry or role change. Request renewal explicitly, never assume it.
 
 **Primary interaction points**
 
@@ -380,7 +380,7 @@ Personas 1-5 were defined by the founding product narrative. Personas 6-8 close 
 - Delegated needs and shortlists: stating needs, reviewing matches, closing within authority.
 - Approval handoffs: proposed closings that await the principal's confirmation.
 
-**Success looks like.** Maya grants Pat a three-month mandate for household procurement under a monthly cap. Pat keeps it all running -- matched, closed, fulfilled -- while Maya sees every action in her trail, confirms the one purchase above the cap, and revokes nothing because nothing ever exceeded what she granted.
+**Success looks like.** Maya grants Pat a three-month mandate for household procurement under a monthly cap. Pat keeps it all running -- matched, closed, fulfilled. And Maya sees every action in her trail, confirms the one purchase above the cap, and revokes nothing because nothing ever exceeded what she granted.
 
 ---
 
@@ -391,16 +391,16 @@ The five founding personas cover demand (Maya), supply (Elena, Kai), infrastruct
 **Pass one -- operational cycle.** Walking need -> match -> fulfillment -> settlement -> audit exposed three gaps, closed by personas 6-8:
 
 1. **Nobody operated the marketplace itself.** Every match settles value across four parties, and disputes, fraud, and participant verification belong to no founding persona. **Priya (Platform Operator)** owns marketplace stewardship: onboarding, settlement oversight, trust and safety, cross-party incident coordination.
-2. **Nobody verified the promise.** The entire ecosystem rests on a claim -- nothing about the buyer leaves -- that must be provable to regulators and the public, by someone independent of the platform. **Ingrid (Trust Auditor)** owns verification: attestation review, residency and consent audit, certification.
-3. **Nobody turned aggregates into decisions.** The system's only legitimate analytical window -- aggregate demand above the anonymity threshold -- had producers and consumers but no analyst. **Dana (Demand Analyst)** owns it: demand outlooks for sellers and agencies, health metrics for the platform, unmet demand as the growth signal.
+2. **Nobody verified the promise.** The entire ecosystem rests on a claim: nothing about the buyer leaves. That claim must be provable to regulators and the public, by someone independent of the platform. **Ingrid (Trust Auditor)** owns verification: attestation review, residency and consent audit, certification.
+3. **Nobody turned aggregates into decisions.** The system's only legitimate analytical window is aggregate demand at or above the anonymity threshold. That window had producers and consumers but no analyst. **Dana (Demand Analyst)** owns it. This includes demand outlooks for sellers and agencies, health metrics for the platform, and unmet demand as the growth signal.
 
-**Pass two -- trust boundaries.** Three initially deferred roles belong in day-one scope (personas 9-11), because each one changes a **shared foundation contract**, and foundation contracts are cheap to design in and expensive to retrofit:
+**Pass two -- trust boundaries.** Three initially deferred roles belong in day-one scope (personas 9-11), because each one changes a **shared foundation contract**. Foundation contracts are cheap to design in and expensive to retrofit:
 
-4. **Enterprise integration was assumed but unowned.** Sellers beyond a certain size will not hand-maintain catalogs; external systems must become first-class actors. **Alex (Integration Partner)** requires workload identity, scoped credentials, and versioned contracts in the Identity & Verification foundation -- decisions that must precede the first API, not follow it.
-5. **Support was absorbed into operations -- and support is where privacy promises quietly die.** A support function bolted on later would inevitably demand "just a little" visibility. **Sam (Support Agent)** forces the zero-knowledge mediation model -- metadata-first evidence and consented, time-boxed disclosure grants in the Consent Ledger -- to exist from the start.
-6. **Every buyer was assumed to act alone.** Guardianship, assistance, and corporate procurement are not edge cases; they are how much of the world buys. **Pat (Delegate)** requires delegation mandates -- scoped, capped, expiring, revocable -- as a native Consent Ledger record, with delegate attribution running through matching, settlement, and audit.
+4. **Enterprise integration was assumed but unowned.** Sellers beyond a certain size will not hand-maintain catalogs. External systems must become first-class actors. **Alex (Integration Partner)** requires workload identity, scoped credentials, and versioned contracts in the Identity & Verification foundation. These decisions must precede the first API, not follow it.
+5. **Support was absorbed into operations -- and support is where privacy promises quietly die.** A support function bolted on later would inevitably demand "just a little" visibility. **Sam (Support Agent)** forces the zero-knowledge mediation model to exist from the start. The model is metadata-first evidence and consented, time-boxed disclosure grants in the Consent Ledger.
+6. **Every buyer was assumed to act alone.** Guardianship, assistance, and corporate procurement are not edge cases. They are how much of the world buys. **Pat (Delegate)** requires delegation mandates -- scoped, capped, expiring, revocable -- as a native Consent Ledger record. Delegate attribution runs through matching, settlement, and audit.
 
-**No roles remain deferred.** This roster is the complete day-one persona set; future additions (e.g., specialized regulator liaisons, franchise or multi-location seller managers) should be proposed against this baseline.
+**No roles remain deferred.** This roster is the complete day-one persona set. Future additions (e.g., specialized regulator liaisons, franchise or multi-location seller managers) should be proposed against this baseline.
 
 ---
 
@@ -409,18 +409,18 @@ The five founding personas cover demand (Maya), supply (Elena, Kai), infrastruct
 | Persona | Primary application | Also touches |
 |---------|--------------------|--------------|
 | Maya -- Buyer | AmisAd/buyer | Grants mandates and disclosure grants via the Consent Ledger |
-| Elena -- Seller | AmisAd/seller | Insights published from AmisAd/insights; grants tenant access via AmisAd/connect |
+| Elena -- Seller | AmisAd/seller | Insights published from AmisAd/insights, and grants of tenant access via AmisAd/connect |
 | Tom -- Carrier Administrator | AmisAd/resource | Settlement data from AmisAd/platform |
 | Marcel -- Ad Agency Administrator | AmisAd/ads (campaign administration) | Aggregate views from AmisAd/insights |
 | Kai -- Creator | AmisAd/ads (creative studio) | -- |
-| Priya -- Platform Operator | AmisAd/platform | Escalations from AmisAd/resource and the support desk; findings from AmisAd/audit |
+| Priya -- Platform Operator | AmisAd/platform | Escalations from AmisAd/resource and the support desk, and findings from AmisAd/audit |
 | Ingrid -- Trust Auditor | AmisAd/audit | Read-only evidence from platform foundations, including mandates and disclosure grants |
 | Dana -- Demand Analyst | AmisAd/insights | Publishes into AmisAd/seller and AmisAd/ads |
 | Alex -- Integration Partner | AmisAd/connect | Syncs into AmisAd/seller tenants under seller-granted scopes |
-| Sam -- Support Agent | AmisAd/platform (support desk) | Adjustments via the Settlement Ledger; disclosures via the Consent Ledger |
+| Sam -- Support Agent | AmisAd/platform (support desk) | Adjustments via the Settlement Ledger, and disclosures via the Consent Ledger |
 | Pat -- Delegate | AmisAd/buyer (delegate mode) | Acts under mandates recorded in the Consent Ledger |
 
-Every workflow above maps to an application capability defined in [applications.md](applications.md); the alignment matrix there provides the workflow-level trace, and [scenarios.md](scenarios.md) proves each one end to end.
+Every workflow above maps to an application capability defined in [applications.md](applications.md). The alignment matrix there provides the workflow-level trace, and [scenarios.md](scenarios.md) proves each one end to end.
 
 ---
 

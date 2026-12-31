@@ -2,8 +2,8 @@
 -- Copyright (c) 2026-2027 by Alisson Sol et al.
 -- GUID: 42e58df0-d6c9-4683-8490-7f8221d9932a
 -- AmisAd POC - s009.suppression seed placeholder.
--- NOTE: the live sequence seeds via the APIs; this scenario's real state is
--- operational (support cases + disclosure artifacts in platform-svc;
--- aggregate cells + versioned demand outlooks in insights-svc; the audit corpus is
--- self-seeded and certified from the hash-chained ledgers). Nothing here is
--- loaded by the run; kept only as the per-scenario placeholder.
+-- NOTE: the live sequence seeds through the APIs. The state of this scenario is
+-- operational: support cases + disclosure artifacts in platform-svc, and aggregate
+-- cells + versioned demand outlooks in insights-svc. The audit corpus is
+-- self-seeded and certified from the hash-chained ledgers. The run does not load
+-- this file, a scenario placeholder.

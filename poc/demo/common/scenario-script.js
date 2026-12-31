@@ -1,17 +1,17 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 42a5e2c2-183a-4d9b-8831-48f64d177816
-// The AmisAd demo script both consoles run: the persona cast, the acts and
-// scenarios, the notebook of IDs a run captures, and every step with the API
-// calls it makes. by-act/ui/app.js and data-view/ui/shared.js load it from
-// /common/scenario-script.js and render it. Loaded as a plain script (no
-// modules) and written to the data-view's Safari 13.1 / iPadOS 13 baseline:
-// optional chaining and ?? are fine, replaceAll / Array.at / structuredClone
+// The AmisAd demo script of the two consoles. It has the persona cast, the
+// acts and scenarios, the notebook of IDs that a run captures, and each step
+// with its API calls. by-act/ui/app.js and data-view/ui/shared.js load it
+// from /common/scenario-script.js and render it. It is a plain script (no
+// modules) for the data-view's Safari 13.1 / iPadOS 13 baseline. Optional
+// chaining and ?? are permitted, but replaceAll / Array.at / structuredClone
 // are not.
 //
-// Requests carry demo- prefixed IDs and demo-only categories, so a run is
-// deterministic on top of whatever durable state the automated end-to-end run
-// left behind - no snapshot restore needed mid-demo.
+// Requests have demo- prefixed IDs and demo-only categories. Thus a run is
+// deterministic with the durable state of the automated end-to-end run, and
+// no snapshot restore is necessary mid-demo.
 
 "use strict";
 
@@ -24,23 +24,23 @@ var amis_ad_script = (function () {
     elena:  { name: "Elena",  role: "The Seller",                  app: "AmisAd/seller",
               blurb: "Elena supplies offers. The orders include the context from the buyer." },
     tom:    { name: "Tom",    role: "Carrier administrator",       app: "AmisAd/resource",
-              blurb: "Runs the match environments close to the buyer, inside the law -- and records the carrier share." },
+              blurb: "Tom operates the match environments near the buyer, obeys the law, and records the carrier share." },
     marcel: { name: "Marcel", role: "Ad agency administrator",     app: "AmisAd/ads",
-              blurb: "Campaigns that reach real needs, measured on the only number that matters: did it fit?" },
+              blurb: "Marcel runs campaigns for real needs. Only one number is important: did it fit?" },
     kai:    { name: "Kai",    role: "Creator",                     app: "AmisAd/ads (creative studio)",
-              blurb: "Sells creative talent: briefs in, assets out, and proof the work performed." },
+              blurb: "Kai sells creative work: the briefs come in, the assets go out, and the attribution shows the results." },
     priya:  { name: "Priya",  role: "The Platform Operator",       app: "AmisAd/platform",
-              blurb: "Steward of the marketplace nobody can see into -- precisely because nobody can see into it." },
+              blurb: "Priya is the steward of the marketplace. A steward is necessary because no person can see into the marketplace." },
     ingrid: { name: "Ingrid", role: "The Trust Auditor",           app: "AmisAd/audit",
               blurb: "Ingrid examines the ledger and the attestations for each match." },
     dana:   { name: "Dana",   role: "The Demand Analyst",          app: "AmisAd/insights",
-              blurb: "Works the one window that exists: aggregate demand above the anonymity threshold." },
+              blurb: "Dana uses the only available view: aggregate demand above the anonymity threshold." },
     alex:   { name: "Alex",   role: "The Integration Partner",     app: "AmisAd/connect",
-              blurb: "Connects the seller's ERP so external truth governs matching -- under scopes that are a hard ceiling." },
+              blurb: "Alex connects the ERP system of the seller. Data from this external system controls the matches, and the scopes set a hard limit." },
     sam:    { name: "Sam",    role: "The Support Agent",           app: "AmisAd/platform (support desk)",
-              blurb: "Mediates from metadata alone. Support and surveillance stay permanently different things." },
+              blurb: "Sam examines each dispute with only the metadata. Support and surveillance are always different functions." },
     pat:    { name: "Pat",    role: "Delegate",                    app: "AmisAd/buyer (delegate mode)",
-              blurb: "Acts for Maya under a mandate with a per-item limit and an expiration date -- every action on her trail." }
+              blurb: "Pat acts for Maya under a mandate with a per-item limit and an expiration date. Maya's trail shows each action." }
   };
   var PERSONA_ORDER = ["maya", "elena", "tom", "marcel", "kai", "priya", "ingrid", "dana", "alex", "sam", "pat"];
 
@@ -56,21 +56,21 @@ var amis_ad_script = (function () {
     { id: "s002", act: "I", name: "s002.fitting -- The dress",
       tagline: "Manual approval lets Maya choose from a shortlist and book a fitting." },
     { id: "s003", act: "I", name: "s003.silence -- The kill switch",
-      tagline: "Pause stops new matches while existing commitments still complete." },
+      tagline: "Pause stops new matches. Previous commitments continue." },
     { id: "s005", act: "II", name: "s005.attribution -- The campaign",
-      tagline: "Advertising without surveillance: the boost happens inside the match environment; credit needs no tracking." },
+      tagline: "Advertising without surveillance: the boost occurs in the match environment, and credit is possible without tracking." },
     { id: "s006", act: "II", name: "s006.mandate -- The delegate",
       tagline: "Pat acts for Maya under a mandate. Maya must approve purchases above the per-item limit." },
     { id: "s007", act: "II", name: "s007.inventory -- The stockroom",
       tagline: "The connector sends the stock from the ERP system. A lamp with no stock cannot be a match." },
     { id: "s009", act: "II", name: "s009.suppression -- The forecast",
-      tagline: "Dana publishes demand; anything below the anonymity threshold is indistinguishable from nothing." },
+      tagline: "Dana publishes demand. A total below the anonymity threshold looks the same as missing data." },
     { id: "s004", act: "III", name: "s004.failover -- The sovereign slice",
       tagline: "The allocation policy selects the region. An isolation fault stops the match environment before it reads the need envelope." },
     { id: "s008", act: "III", name: "s008.mediation -- The dispute",
-      tagline: "Sam refunds Maya's gift without ever learning who she is; access to the evidence expires." },
+      tagline: "Sam refunds Maya's gift without the identity of the buyer. Access to the evidence expires." },
     { id: "s010", act: "III", name: "s010.certification -- The audit",
-      tagline: "Ingrid certifies the very demo you just watched -- and catches a deliberate tamper." }
+      tagline: "Ingrid certifies the demo that you watched and finds the change that we make to one record." }
   ];
 
   // --- REGION: Notebook
@@ -109,7 +109,7 @@ var amis_ad_script = (function () {
     visit(node);
     var seen = new Set();
     return out.filter(function (value) {
-      // NaN is unequal to itself, so retain each occurrence.
+      // NaN is not equal to NaN. Thus keep each occurrence.
       if (value !== value) return true;
       if (seen.has(value)) return false;
       seen.add(value);
@@ -131,8 +131,9 @@ var amis_ad_script = (function () {
   }
 
   // --- REGION: The script
-  // Array order is presentation order; api is the calling console's state,
-  // topology and transport. See poc/demo/read.more.md, "The scenario script".
+  // The array order is the presentation order. api is the calling console's
+  // state, topology and transport. See poc/demo/read.more.md, "The scenario
+  // script".
   function steps(api) {
     var state = api.state, post = api.post, get = api.get, token = api.token, topo = api.topo;
     var STEPS = [
@@ -156,7 +157,7 @@ var amis_ad_script = (function () {
           }))];
         },
         capture: function (rs) { state.s001_handle = deepFind(rs, "handle"); state.s001_match = deepFind(rs, "match_id"); } },
-      { scenario: "s001", persona: "elena", label: "Ship it (provisioning)", needs: ["s001_match"],
+      { scenario: "s001", persona: "elena", label: "Send the order (provisioning)", needs: ["s001_match"],
         explain: "The order includes the context from Maya. An appointment is not necessary for this order.",
         touches: ["seller.orders"],
         run: async function () {
@@ -177,7 +178,7 @@ var amis_ad_script = (function () {
           return [mk("order status", await get("core/30080/v1/orders/" + state.s001_handle))];
         } },
       { scenario: "s001", persona: "maya", label: "Proof: the receipt is a hash chain",
-        explain: "Both ledgers verify end to end -- the receipt survives restarts and cannot be quietly edited.",
+        explain: "The service examines the full ledgers. The receipt stays after restarts, and no person can hide an edit.",
         touches: [],
         run: async function () { return [mk("ledger verify", await get("core/30081/v1/verify"))]; } },
 
@@ -210,8 +211,8 @@ var amis_ad_script = (function () {
           }
           return out;
         } },
-      { scenario: "s002", persona: "maya", label: "Ask for the shortlist",
-        explain: "Manual approval: sleeves, warm fabric, anything but dusty blue, fitting before Friday. Only the one dress that fits everything comes back.",
+      { scenario: "s002", persona: "maya", label: "Request the shortlist",
+        explain: "Manual approval. The conditions are sleeves, warm fabric, no dusty blue and a fitting before Friday. The shortlist has only the one dress that agrees with all conditions.",
         touches: ["ledger.verify", "resource.telemetry", "edge-a.egress"],
         run: async function () {
           return [mk("submit manual need", await post("core/30080/v1/needs", {
@@ -225,7 +226,7 @@ var amis_ad_script = (function () {
         },
         capture: function (rs) { state.s002_handle = deepFind(rs, "handle"); } },
       { scenario: "s002", persona: "maya", label: "Book the Thursday fitting", needs: ["s002_handle"],
-        explain: "Her explicit choice is the commitment -- the appointment is a slot id and a day, never a person.",
+        explain: "Maya's selection is the commitment. The appointment has a slot ID and a day, and does not identify a person.",
         touches: ["seller.orders"],
         run: async function () {
           return [mk("book", await post("core/30080/v1/bookings",
@@ -233,7 +234,7 @@ var amis_ad_script = (function () {
         },
         capture: function (rs) { state.s002_match = deepFind(rs, "match_id"); } },
       { scenario: "s002", persona: "maya", label: "Notifications: exactly two", needs: ["s002_handle"],
-        explain: "Quiet by default -- the shortlist and the booking confirmation. Nothing else, ever.",
+        explain: "Quiet by default. Maya receives the shortlist and the booking confirmation, and no other notification.",
         touches: [],
         run: async function () {
           return [mk("notifications", await get("core/30080/v1/notifications/" + state.s002_handle))];
@@ -260,8 +261,8 @@ var amis_ad_script = (function () {
               { token: await token("maya"), grant_type: "participation", action: "grant" }))
           ];
         } },
-      { scenario: "s003", persona: "maya", label: "Open a need nothing fits yet",
-        explain: "A crystal decanter, modest budget. No offer fits -- the need stays open on the coordinator.",
+      { scenario: "s003", persona: "maya", label: "Open a need that no offer fits",
+        explain: "A crystal decanter with a small budget. No offer fits, thus the need stays open on the coordinator.",
         touches: ["coordinator.contributions", "ledger.verify", "resource.telemetry", "edge-a.egress"],
         run: async function () {
           return [mk("open need", await post("core/30080/v1/needs", {
@@ -273,21 +274,21 @@ var amis_ad_script = (function () {
         },
         capture: function (rs) { state.s003_handle = deepFind(rs, "handle"); } },
       { scenario: "s003", persona: "maya", label: "Pause",
-        explain: "Revoke participation to stop new matches. Contribution stays active and existing orders still complete.",
+        explain: "Revoke participation to stop new matches. Contribution stays active, and previous orders continue.",
         touches: ["ledger.consent.maya", "ledger.verify"],
         run: async function () {
           return [mk("revoke participation", await post("core/30080/v1/consents",
             { token: await token("maya"), grant_type: "participation", action: "revoke" }))];
         } },
       { scenario: "s003", persona: "elena", label: "Publish a PERFECT decanter offer",
-        explain: "Fits the open need on every axis. Publishing re-runs matching over open needs -- watch what does not happen.",
+        explain: "This offer agrees with all conditions of the open need. A new offer starts the matching for open needs again. Watch: no match occurs.",
         touches: ["seller.catalog.a"],
         run: async function () {
           return [mk("publish offer", await post("core/30083/v1/offers",
             offer("demo-crystal-decanter-09", "Crystal decanter", "glassware", 8500, { deliver_by_days: 5 })))];
         } },
       { scenario: "s003", persona: "maya", label: "...silence", needs: ["s003_handle"],
-        explain: "No environment, no match, no notification. The consent gate sits inside the matching cycle itself.",
+        explain: "No environment, no match, no notification. The consent gate is in the matching cycle.",
         touches: [],
         run: async function () {
           return [mk("notifications", await get("core/30080/v1/notifications/" + state.s003_handle))];
@@ -296,11 +297,11 @@ var amis_ad_script = (function () {
           var d = rs[0].data;
           var list = d && d.notifications ? d.notifications : d;
           return (Array.isArray(list) && list.length === 0)
-            ? { ok: true, note: "Empty -- a perfect offer produced nothing." }
+            ? { ok: true, note: "The list is empty. The offer agrees with all conditions, but no match occurred." }
             : { ok: false, note: "Expected an empty notification list." };
         } },
       { scenario: "s003", persona: "maya", label: "Resume",
-        explain: "Grant both contribution and participation. Matching resumes for open needs, including the decanter.",
+        explain: "Grant contribution and participation. Matching starts again for the open needs, which include the decanter.",
         touches: ["ledger.consent.maya", "ledger.verify", "seller.orders", "coordinator.contributions", "resource.telemetry", "edge-a.egress"],
         run: async function () {
           return [
@@ -320,7 +321,7 @@ var amis_ad_script = (function () {
 
       // --- REGION: s005.attribution
       { scenario: "s005", persona: "marcel", label: "Create the campaign",
-        explain: "Aggregate targeting only: a region and a need category. 2000c committed per match on top of the price.",
+        explain: "Only aggregate targeting: a region and a need category. The campaign commits 2000 cents for each match in addition to the price.",
         touches: ["ads.campaign"],
         run: async function () {
           return [mk("create campaign", await post("core/30087/v1/campaigns",
@@ -335,11 +336,11 @@ var amis_ad_script = (function () {
           return [mk("brief", await post("core/30087/v1/briefs", { campaign_id: state.s005_campaign }))];
         } },
       { scenario: "s005", persona: "kai", label: "Briefs",
-        explain: "Kai's inventory is talent and turnaround; the brief is a real order, not a pitch.",
+        explain: "Kai's inventory is talent and fast delivery. The brief is a real order, not a sales pitch.",
         touches: [],
         run: async function () { return [mk("briefs", await get("core/30087/v1/briefs"))]; } },
       { scenario: "s005", persona: "kai", label: "Deliver the asset", needs: ["s005_campaign"],
-        explain: "\"summer-hero-01\" ships, approved and ready for placement. The asset itself stays private until the campaign places it.",
+        explain: "Kai delivers \"summer-hero-01\". It is approved and ready for placement. The asset stays private until the campaign places it.",
         touches: [],
         run: async function () {
           return [mk("asset", await post("core/30087/v1/assets",
@@ -347,14 +348,14 @@ var amis_ad_script = (function () {
         },
         capture: function (rs) { state.s005_asset = deepFind(rs, "asset_id"); } },
       { scenario: "s005", persona: "marcel", label: "Activate the campaign", needs: ["s005_campaign", "s005_asset"],
-        explain: "Live in region-a for tableware needs. No individual was targetable at any point.",
+        explain: "The campaign is active in region-a for tableware needs. At no time can it target one person.",
         touches: ["ads.campaign"],
         run: async function () {
           return [mk("activate", await post("core/30087/v1/campaigns/activate",
             { campaign_id: state.s005_campaign, asset_id: state.s005_asset }))];
         } },
       { scenario: "s005", persona: "elena", label: "Publish the summer offer",
-        explain: "The offer the campaign will boost -- Elena's price is untouched by the ad economics.",
+        explain: "The campaign boosts this offer. The ad cost does not change Elena's price.",
         touches: ["seller.catalog.a"],
         run: async function () {
           return [mk("publish offer", await post("core/30083/v1/offers",
@@ -362,7 +363,7 @@ var amis_ad_script = (function () {
               { deliver_by_days: 14, auto_close: false })))];
         } },
       { scenario: "s005", persona: "maya", label: "State the summer need",
-        explain: "The boost happens INSIDE the match environment -- the creative renders in the shortlist, never outside.",
+        explain: "The boost occurs only in the match environment. The creative shows in the shortlist and in no other location.",
         touches: ["ledger.verify", "resource.telemetry", "edge-a.ingress", "edge-a.egress"],
         run: async function () {
           return [mk("submit manual need", await post("core/30080/v1/needs", {
@@ -374,7 +375,7 @@ var amis_ad_script = (function () {
         },
         capture: function (rs) { state.s005_handle = deepFind(rs, "handle"); } },
       { scenario: "s005", persona: "maya", label: "Accept", needs: ["s005_handle"],
-        explain: "Look for \"boosted\": true -- and remember the campaign never saw her.",
+        explain: "Look for \"boosted\": true. At no time did the campaign see Maya.",
         touches: ["seller.orders"],
         run: async function () {
           return [mk("accept", await post("core/30080/v1/bookings",
@@ -439,7 +440,7 @@ var amis_ad_script = (function () {
           }))];
         } },
       { scenario: "s006", persona: "pat", label: "Try the premium vase (above the per-item limit)",
-        explain: "Above the per-item limit, the match stays pending approval until Maya decides.",
+        explain: "Above the per-item limit, the match stays pending approval until Maya makes a decision.",
         touches: ["ledger.verify", "resource.telemetry", "edge-a.egress"],
         run: async function () {
           return [mk("delegated need (premium)", await post("core/30080/v1/delegate/needs", {
@@ -451,20 +452,20 @@ var amis_ad_script = (function () {
         },
         capture: function (rs) { state.s006_held = deepFind(rs, "handle"); } },
       { scenario: "s006", persona: "maya", label: "Approve the pending match", needs: ["s006_held"],
-        explain: "The principal's confirmation -- now, and only now, the commitment exists.",
+        explain: "The principal gives the confirmation. The commitment starts at this step and not before.",
         touches: ["seller.orders"],
         run: async function () {
           return [mk("approve", await post("core/30080/v1/mandates/approve",
             { token: await token("maya"), handle: state.s006_held }))];
         } },
       { scenario: "s006", persona: "maya", label: "Her activity trail",
-        explain: "Everything done in her name, attributed to Pat as delegate under the recorded grant.",
+        explain: "All actions in Maya's name. The trail shows Pat as the delegate under the recorded grant.",
         touches: [],
         run: async function () {
           return [mk("activity", await post("core/30080/v1/activity", { token: await token("maya") }))];
         } },
       { scenario: "s006", persona: "pat", label: "Try out of scope (dresses)", optional: true, refusal: true,
-        explain: "Scope is fabric-enforceable: refused before any environment exists. The refusal IS the pass.",
+        explain: "The fabric applies the scope. It rejects the request before an environment starts. The refusal IS the pass.",
         touches: [],
         run: async function () {
           return [mk("out-of-scope need", await post("core/30080/v1/delegate/needs", {
@@ -474,7 +475,7 @@ var amis_ad_script = (function () {
           }))];
         } },
       { scenario: "s006", persona: "maya", label: "Revoke the mandate", optional: true,
-        explain: "Instant: the workspace clears and every subsequent delegated attempt fails.",
+        explain: "The effect is immediate. The workspace becomes empty, and the system rejects each new attempt by the delegate.",
         touches: ["ledger.consent.maya", "ledger.verify"],
         run: async function () {
           return [mk("revoke", await post("core/30080/v1/mandates/revoke",
@@ -547,7 +548,7 @@ var amis_ad_script = (function () {
 
       // --- REGION: s009.suppression
       { scenario: "s009", persona: "dana", label: "Record the week's demand",
-        explain: "Six picnicware needs in region-a, one in region-b -- counts, never content.",
+        explain: "Six picnicware needs in region-a and one in region-b. The data has counts and no content.",
         touches: ["insights.workbench", "insights.unmet"],
         run: async function () {
           var out = [];
@@ -564,7 +565,7 @@ var amis_ad_script = (function () {
         touches: [],
         run: async function () { return [mk("workbench", await get("core/30085/v1/workbench"))]; } },
       { scenario: "s009", persona: "dana", label: "Publish the outlook",
-        explain: "An immutable, versioned publication -- every downstream view reads this exact version.",
+        explain: "This publication has a version and cannot change. Each view that uses it reads the same version.",
         touches: [],
         run: async function () {
           state.s009_version = "demo-" + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
@@ -578,14 +579,14 @@ var amis_ad_script = (function () {
           return [mk("seller outlook", await get("core/30083/v1/demand-outlook/" + state.s009_version))];
         } },
       { scenario: "s009", persona: "marcel", label: "Marcel's demand view", needs: ["s009_version"], optional: true,
-        explain: "Same version, same figures -- campaigns land where the need already was.",
+        explain: "The version and the values are the same. Thus campaigns go to the regions that have the need.",
         touches: [],
         run: async function () {
           return [mk("ads view", await get("core/30087/v1/demand-view/" + state.s009_version))];
         } },
 
       // --- REGION: s004.failover
-      { scenario: "s004", persona: "tom", label: "Register both regions",
+      { scenario: "s004", persona: "tom", label: "Register the two regions",
         explain: "The edge in region-a has a capacity of 2. The edge in region-b has a capacity of 10. Each attestation includes the region.",
         touches: ["resource.edges"],
         run: async function () {
@@ -644,13 +645,13 @@ var amis_ad_script = (function () {
         run: async function () { return [mk("incidents", await get("core/30082/v1/incidents"))]; },
         capture: function (rs) { state.s004_envs = deepFindAll(rs, "environment_id").slice(-2); } },
       { scenario: "s004", persona: "tom", label: "An aborted environment's attestation", needs: ["s004_envs"],
-        explain: "created -> attested -> aborted -> destroyed. No match record; the abort trail contains nothing need-derived.",
+        explain: "created -> attested -> aborted -> destroyed. There is no match record, and the abort trail contains no data from the need.",
         touches: [],
         run: async function () {
           return [mk("attestation trail", await get("core/30081/v1/attestations/env/" + state.s004_envs[0]))];
         } },
       { scenario: "s004", persona: "tom", label: "Escalate the systemic pattern", needs: ["s004_envs"],
-        explain: "Tom hands Priya an operations case linking both aborted lifecycles -- by environment ID only.",
+        explain: "Tom sends Priya an operations case. It links the two aborted life cycles only by environment ID.",
         touches: ["platform.incidents"],
         run: async function () {
           return [mk("escalate", await post("core/30086/v1/incidents",
@@ -659,7 +660,7 @@ var amis_ad_script = (function () {
         },
         capture: function (rs) { state.s004_case = deepFind(rs, "case_id"); } },
       { scenario: "s004", persona: "priya", label: "The operations case", needs: ["s004_case"],
-        explain: "Priya owns the whole thread: both aborted lifecycles, one case, no single participant could resolve it alone.",
+        explain: "Priya is responsible for the full problem: two aborted life cycles in one case. One participant alone cannot correct it.",
         touches: [],
         run: async function () {
           return [mk("case", await get("core/30086/v1/incidents/" + state.s004_case))];
@@ -667,7 +668,7 @@ var amis_ad_script = (function () {
 
       // --- REGION: s008.mediation
       { scenario: "s008", persona: "sam", label: "Open the case (metadata only)", needs: ["s001_match"],
-        explain: "Maya reports the Act I gift never arrived. The case carries order state and settlement -- no identity ever reaches it.",
+        explain: "Maya reports that the gift from Act I did not arrive. The case contains the order state and the settlement, but no identity.",
         touches: ["platform.disclosure"],
         run: async function () {
           return [mk("open case", await post("core/30086/v1/support/cases",
@@ -675,7 +676,7 @@ var amis_ad_script = (function () {
         },
         capture: function (rs) { state.s008_case = deepFind(rs, "case_id"); } },
       { scenario: "s008", persona: "sam", label: "Request a consented disclosure", needs: ["s008_case"],
-        explain: "Metadata cannot resolve it. Sam asks; only the data's owner can answer.",
+        explain: "The metadata is not sufficient. Sam sends a request, and only the owner of the data can answer.",
         touches: ["platform.disclosure"],
         run: async function () {
           return [mk("request disclosure", await post("core/30086/v1/support/cases/disclosure/request",
@@ -692,13 +693,13 @@ var amis_ad_script = (function () {
           return [mk("grant disclosure", r)];
         } },
       { scenario: "s008", persona: "sam", label: "Read exactly what was granted", needs: ["s008_case"],
-        explain: "The artifact is readable in the case -- for as long as the grant lives, and not a second more.",
+        explain: "Sam can read the artifact in the case only until the grant expires.",
         touches: [],
         run: async function () {
           return [mk("disclosure", await get("core/30086/v1/support/cases/" + state.s008_case + "/disclosure"))];
         } },
       { scenario: "s008", persona: "sam", label: "Post the refund", needs: ["s001_match", "s008_case"],
-        explain: "Compensating entries referencing the case -- history is never edited, the chains still verify, the net reflects the refund.",
+        explain: "The compensating entries refer to the case. The history does not change, the chains stay correct, and the net includes the refund.",
         touches: ["ledger.verify", "ledger.settlement.last"],
         run: async function () {
           return [
@@ -717,7 +718,7 @@ var amis_ad_script = (function () {
 
       // --- REGION: s010.certification
       { scenario: "s010", persona: "ingrid", label: "Certify the evidence trail",
-        explain: "Four dimensions over everything this demo just did -- attestation continuity, residency, consent, settlement evidence -- recomputing the chains from raw dumps, trusting no self-report.",
+        explain: "The certification examines four parts of this demo: attestation continuity, residency, consent and settlement evidence. It calculates the chains again from raw dumps and trusts no self-report.",
         touches: ["audit.accesslog"],
         run: async function () { return [mk("certify", await post("core/30089/v1/certify"))]; } },
       { scenario: "s010", persona: "ingrid", label: "Tamper with one record -- get caught",
@@ -741,13 +742,14 @@ var amis_ad_script = (function () {
           return [mk("fetch dump", dump), mk("certify tampered dump", verdict)];
         } },
       { scenario: "s010", persona: "ingrid", label: "The auditor's own access log",
-        explain: "Every certification access was a read. No writes, no personal-data scope -- verified about the verifier.",
+        explain: "Each certification access was a read. There was no write and no scope for personal data. This is the evidence about the auditor.",
         touches: [],
         run: async function () { return [mk("access log", await get("core/30089/v1/access-log"))]; } }
     ];
 
-    // IDs are scenario + ordinal WITHIN the scenario, so inserting a step in one
-    // scenario never renumbers another and saved check-marks survive edits.
+    // IDs are scenario + ordinal WITHIN the scenario. Thus a new step in one
+    // scenario does not renumber the others, and saved check-marks stay correct
+    // after edits.
     var seen = {};
     for (var i = 0; i < STEPS.length; i++) {
       var s = STEPS[i];

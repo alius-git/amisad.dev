@@ -40,15 +40,16 @@ fn region() -> String {
     std::env::var("REGION").unwrap_or_default()
 }
 
-/// The lease a self-registration asks for, and how often it is renewed: the
-/// lease spans three renewals, so one lost POST keeps the edge placed.
+/// The lease that a self-registration requests, and the interval of its
+/// renewal. The lease is as long as three renewals. Thus the edge stays
+/// placed after one lost POST.
 const LEASE_SECONDS: i64 = 30;
 const LEASE_RENEWAL: Duration = Duration::from_secs(10);
 
-/// The edge's own registration when ADVERTISE_URL, REGION and RESOURCE_URL are
-/// all set: the resource-svc URL and the POST /v1/edges body, with CAPACITY or
-/// 1. Without them the runtime registers nothing and is registered from
-/// outside, as the scenario scripts do.
+/// The registration of the edge when ADVERTISE_URL, REGION and RESOURCE_URL
+/// are set: the resource-svc URL and the POST /v1/edges body, with CAPACITY or
+/// 1. Without them, the runtime does not register the edge. The scenario
+/// scripts then register it.
 fn edge_registration() -> Option<(String, String)> {
     let setting = |name: &str| std::env::var(name).ok().filter(|value| !value.is_empty());
     let (endpoint, region, resource) = (setting("ADVERTISE_URL")?, setting("REGION")?, setting("RESOURCE_URL")?);
@@ -85,18 +86,19 @@ fn now_nanos() -> u128 {
         .unwrap_or(0)
 }
 
-/// Process-local secret mixed into environment IDs. Without it the ID is a
-/// weakly-salted commitment to the need plaintext: IDs are published on
-/// operator surfaces (incidents, cases, the attestation log), and a
-/// guessed envelope plus a coarse timestamp could be brute-force-CONFIRMED
-/// against sha256(envelope|nanos). The nonce never leaves the process.
+/// A process-local secret in the environment IDs. Without it, the ID is a
+/// weakly-salted commitment to the need plaintext. Operators see the IDs in
+/// incidents, cases and the attestation log. With a coarse timestamp, a
+/// brute-force calculation of sha256(envelope|nanos) then shows if a guessed
+/// envelope is correct. The nonce stays in the process.
 fn process_nonce() -> &'static str {
     static NONCE: OnceLock<String> = OnceLock::new();
     NONCE.get_or_init(|| {
         let mut buf = [0u8; 32];
         match std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut buf)) {
             Ok(()) => sha256::hex_digest(&buf),
-            // Non-Linux fallback (host-side tests): weaker, still per-process.
+            // Alternative for systems other than Linux (tests on the host):
+            // weaker, but also different for each process.
             Err(_) => sha256::hex_digest(
                 format!("{}|{}", now_nanos(), std::process::id()).as_bytes(),
             ),
@@ -104,9 +106,9 @@ fn process_nonce() -> &'static str {
     })
 }
 
-/// Attribute constraints (s002.fitting): every required attribute must be on
-/// the offer, and no excluded attribute may be. A need that states nothing
-/// requires nothing; an offer missing a required attribute fails closed.
+/// Attribute constraints (s002.fitting): an offer passes only with all
+/// required attributes and no excluded attribute. A need without constraints
+/// accepts each offer.
 fn attributes_ok(need: &json::Json, offer: &json::Json) -> bool {
     let empty = Vec::new();
     let offer_attrs: Vec<&str> = offer
@@ -136,8 +138,9 @@ fn attributes_ok(need: &json::Json, offer: &json::Json) -> bool {
     true
 }
 
-/// A stated fitting requirement (day ordinal, Monday=1) needs at least one
-/// bookable slot strictly earlier. No requirement stated = no check.
+/// For a fitting requirement (day ordinal, Monday=1), the offer must have
+/// a minimum of one bookable slot on an earlier day. Without a
+/// requirement, there is no check.
 fn fitting_ok(need: &json::Json, offer: &json::Json) -> bool {
     let before = match need.i64_of("fitting_before_ordinal") {
         Some(d) => d,
@@ -153,8 +156,9 @@ fn fitting_ok(need: &json::Json, offer: &json::Json) -> bool {
         })
 }
 
-/// An offer fits when every stated constraint holds. Missing fields fail
-/// closed: an offer that cannot prove it fits does not fit.
+/// An offer fits when it satisfies all constraints of the need. A
+/// missing field causes a rejection, because the offer cannot prove that
+/// it fits.
 fn qualifies(need: &json::Json, offer: &json::Json) -> bool {
     let category_ok = match (need.str_of("category"), offer.str_of("category")) {
         (Some(n), Some(o)) => n == o,
@@ -184,9 +188,9 @@ fn auto_closable(need: &json::Json, offer: &json::Json) -> bool {
     need.bool_of("auto_close") == Some(true) && offer.bool_of("auto_close") == Some(true)
 }
 
-/// Every outbound payload goes through here so the egress log is complete.
-/// `authorization` is the ledger write token's header value for a ledger
-/// append, and None for any other peer.
+/// All outbound payloads go through here, thus the egress log is complete.
+/// `authorization` is the header value of the ledger write token for a ledger
+/// append, and None for other peers.
 fn post_out(state: &mut State, kind: &str, url: &str, body: &json::Json, authorization: Option<&str>) {
     let text = body.dump();
     state.egress.push(format!("{kind}:{text}"));
@@ -200,8 +204,8 @@ fn post_out(state: &mut State, kind: &str, url: &str, body: &json::Json, authori
     let result = request_with_headers("POST", url, Some(&text), &headers);
     match result {
         Err(e) => eprintln!("egress {kind} to {url} failed: {e}"),
-        // The ledger 503s when its durable store is down; silence here would
-        // drop attestations/instructions without a trace.
+        // The ledger returns 503 if its durable store is down. This message
+        // is the only trace of lost attestations/instructions.
         Ok((status, resp)) if status >= 300 => {
             eprintln!("egress {kind} to {url} returned {status}: {resp}");
         }
@@ -269,10 +273,10 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 Some(e) => e.to_string(),
                 None => return Response::error(400, "envelope required"),
             };
-            // The dispatcher's closing policy can only narrow the sealed one:
-            // "manual" returns a shortlist even for an auto-close need. Any
-            // other value is refused before an environment exists, so nothing
-            // is attested for it.
+            // The closing policy of the dispatcher can only make the sealed
+            // policy more strict: "manual" returns a shortlist also for an
+            // auto-close need. The runtime rejects all other values before it
+            // makes an environment. Thus there is no attestation for them.
             let manual = match body.get("policy") {
                 None => false,
                 Some(policy) if policy.as_str() == Some("manual") => true,
@@ -280,8 +284,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
             };
             let empty = Vec::new();
             let offers = body.get("offers").and_then(|o| o.as_arr()).unwrap_or(&empty).clone();
-            // s005.attribution: campaigns for this region travel INTO the
-            // environment; the creative is rendered here, never outside.
+            // s005.attribution: the campaigns for this region go into the
+            // environment. The creative is rendered only here.
             let campaigns = body.get("campaigns").and_then(|c| c.as_arr()).unwrap_or(&empty).clone();
 
             let environment_id = sha256::hex_digest(
@@ -290,10 +294,10 @@ fn handle(state: &mut State, req: &Request) -> Response {
             attest(state, &environment_id, &jurisdiction, "created");
             attest(state, &environment_id, &jurisdiction, "attested");
 
-            // Armed isolation fault (s004.failover): self-terminate BEFORE
-            // the envelope is opened - partial state is destroyed with the
-            // environment, the abort and its reason are attested, and no
-            // match record exists to emit.
+            // With an armed isolation fault (s004.failover), the environment
+            // stops before it opens the envelope. Its partial state is
+            // destroyed, the abort and its cause are attested, and there is
+            // no match record to send.
             if state.armed_faults > 0 {
                 state.armed_faults -= 1;
                 attest_with(state, &environment_id, &jurisdiction, "aborted", Some("isolation"));
@@ -312,7 +316,7 @@ fn handle(state: &mut State, req: &Request) -> Response {
             let need = match json::parse(&envelope) {
                 Ok(n) => n,
                 Err(e) => {
-                    // A fault reason on every abort keeps the incident schema
+                    // Each abort gives a fault reason. Thus the incident schema is
                     // uniform for the operator queue.
                     attest_with(state, &environment_id, &jurisdiction, "aborted", Some("bad-envelope"));
                     attest(state, &environment_id, &jurisdiction, "destroyed");
@@ -321,16 +325,16 @@ fn handle(state: &mut State, req: &Request) -> Response {
             };
 
             if manual || need.bool_of("auto_close") != Some(true) {
-                // Manual policy or a manual dispatch: return a shortlist of every
-                // fully-fitting offer and commit NOTHING (no match ID, no
-                // settlement instruction, no order).
-                // Only slots the need's fitting constraint allows may leave
-                // the environment: the coordinator never parses the sealed
-                // need, so it cannot re-check them.
+                // Manual policy or a manual dispatch: return a shortlist of all offers
+                // that fit fully, without a commitment (no match ID, no settlement
+                // instruction, no order).
+                // Only slots that agree with the fitting constraint of the need can go
+                // out of the environment. The coordinator does not parse the sealed
+                // need. Thus it cannot examine them again.
                 // See plan/design/02-buyer.md, "Closing policy travels with the need".
                 let before = need.i64_of("fitting_before_ordinal");
-                // A campaign for this need's category boosts its offers with
-                // Kai's creative (region already filtered by the coordinator).
+                // A campaign for the category of this need boosts its offers
+                // with Kai's creative. (The coordinator selected the region.)
                 let campaign = campaigns
                     .iter()
                     .find(|c| c.str_of("category") == need.str_of("category"));
@@ -358,15 +362,16 @@ fn handle(state: &mut State, req: &Request) -> Response {
                             ("offer_id", json::s(offer.str_of("offer_id").unwrap_or(""))),
                             ("tenant", json::s(offer.str_of("tenant").unwrap_or(""))),
                             ("title", json::s(offer.str_of("title").unwrap_or(""))),
-                            // The offer category equals the sealed need category
-                            // (qualifies() requires it) - the coordinator uses
-                            // it to enforce a mandate scope it cannot see.
+                            // The category of the offer is equal to the category of the
+                            // sealed need, because qualifies() makes sure of it. The
+                            // coordinator uses it to enforce a mandate scope that it
+                            // cannot see.
                             ("category", json::s(offer.str_of("category").unwrap_or(""))),
                             ("price_cents", json::n(offer.i64_of("price_cents").unwrap_or(0))),
                             ("fitting_slots", json::arr(allowed_slots)),
                         ];
-                        // Boosted presentation: the offer carries the campaign
-                        // creative and the ad partner credit the booking will settle.
+                        // Boosted presentation: the offer has the campaign creative
+                        // and the ad partner credit that the booking settles.
                         if let Some(c) = campaign {
                             let creative = c.str_of("creative").unwrap_or("");
                             state.ingress.push(format!(
@@ -442,8 +447,8 @@ fn handle(state: &mut State, req: &Request) -> Response {
             );
             attest(state, &environment_id, &jurisdiction, "executed");
 
-            // The match record: need_context is the shareable summary the
-            // buyer chose to include; nothing else from the need leaves.
+            // In the match record, need_context is the summary that the buyer
+            // selected to share. No other need data goes out.
             let match_record = json::obj(vec![
                 ("match_id", json::s(&match_id)),
                 ("environment_id", json::s(&environment_id)),
@@ -491,8 +496,9 @@ fn handle(state: &mut State, req: &Request) -> Response {
                 state.egress.iter().map(|e| json::s(e)).collect();
             Response::json(200, &json::obj(vec![("entries", json::arr(entries))]))
         }
-        // Everything that entered an environment (s005: the campaign
-        // creative). The buyer-signal-free counterpart of the egress log.
+        // All items that went into an environment (s005: the campaign
+        // creative). This is the counterpart of the egress log, without
+        // buyer signals.
         ("GET", "/v1/ingress") => {
             let entries: Vec<json::Json> =
                 state.ingress.iter().map(|e| json::s(e)).collect();
@@ -602,30 +608,34 @@ mod tests {
         let n = dress_need();
         // Fully fitting: all required attributes, no excluded one, Thursday slot.
         assert!(qualifies(&n, &dress_offer("[\"midi\",\"sleeves\",\"warm-fabric\"]", Some(4))));
-        // Excluded attribute (dusty-blue) disqualifies even when all else fits.
+        // An excluded attribute (dusty-blue) disqualifies an offer that fits in
+        // all other parts.
         assert!(!qualifies(
             &n,
             &dress_offer("[\"midi\",\"sleeves\",\"warm-fabric\",\"dusty-blue\"]", Some(4))
         ));
-        // Missing a required attribute fails closed.
+        // A missing required attribute causes a rejection.
         assert!(!qualifies(&n, &dress_offer("[\"midi\",\"sleeves\"]", Some(4))));
-        // No fitting slot before Friday (ordinal 5) fails the fitting constraint.
+        // Without a slot before Friday (ordinal 5), the offer does not satisfy
+        // the fitting constraint.
         assert!(!qualifies(&n, &dress_offer("[\"midi\",\"sleeves\",\"warm-fabric\"]", Some(6))));
         assert!(!qualifies(&n, &dress_offer("[\"midi\",\"sleeves\",\"warm-fabric\"]", None)));
     }
 
     #[test]
     fn s001_needs_state_no_attribute_constraints() {
-        // The s001 need has no attributes/exclusions/fitting fields, so the
-        // extended checks are vacuous and the base constraints still decide.
+        // The s001 need has no attributes, exclusions or fitting fields.
+        // Thus the additional checks have no effect, and the base
+        // constraints give the result.
         let n = need();
         assert!(qualifies(&n, &offer(11000, "housewares", "region-a", 10, true)));
     }
 
     #[test]
     fn armed_environment_aborts_without_opening_the_envelope() {
-        // The sender belongs to this state, so parallel tests cannot change
-        // its peers or depend on an external resolver to reject a hostname.
+        // The sender is a part of this state. Thus parallel tests cannot
+        // change its peers, and the test uses no external resolver to
+        // reject a hostname.
         let attempts = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let recorded = attempts.clone();
         let mut state = State {
@@ -652,9 +662,9 @@ mod tests {
         assert_eq!(body.str_of("fault"), Some("isolation"));
         assert!(body.str_of("environment_id").is_some());
         assert_eq!(state.armed_faults, 0, "the fault must be consumed");
-        // Nothing need-derived leaves: the envelope was never opened, so no
-        // match/shortlist record exists and the egress log holds only the
-        // attestation/telemetry entries.
+        // No data from the need goes out. The envelope was not opened. Thus
+        // there is no match or shortlist record, and the egress log
+        // contains only the attestation and telemetry entries.
         let egress = state.egress.join("\n");
         assert!(!egress.contains("match-record"));
         assert!(!egress.contains("housewares"));
@@ -696,7 +706,8 @@ mod tests {
         assert_eq!(state.armed_faults, 2);
     }
 
-    /// A state whose sender records every outbound URL and answers 201.
+    /// A state with a sender that records each outbound URL and answers
+    /// 201.
     fn recording_state() -> (State, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
         let sent = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let recorded = sent.clone();
@@ -712,8 +723,9 @@ mod tests {
         (state, sent)
     }
 
-    /// An auto-close need with one offer it may close on, dispatched with
-    /// `policy` as the body's policy member, if any.
+    /// An auto-close need with one offer that can close it. If `policy`
+    /// has a value, the body of the dispatch contains it as the policy
+    /// member.
     fn dispatch(state: &mut State, policy: Option<&str>) -> Response {
         let mut body = vec![
             ("jurisdiction", json::s("region-a")),
@@ -757,7 +769,8 @@ mod tests {
             assert!(sent.lock().unwrap().is_empty(), "{policy}: nothing may be attested");
             assert!(state.egress.is_empty(), "{policy}");
         }
-        // Without a policy the sealed need decides: it closes.
+        // Without a policy member, the policy of the sealed need
+        // applies, and the need closes.
         let (mut state, _) = recording_state();
         let closed = dispatch(&mut state, None);
         assert_eq!(closed.status, 201);

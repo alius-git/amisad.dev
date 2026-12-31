@@ -19,14 +19,13 @@
 Shared host plumbing for the AmisAd demo servers.
 
 .DESCRIPTION
-Both demo servers under this folder present from the lab host to a laptop,
-tablet or projector on the same network, so they share the parts that are
-about the HOST rather than about either demo: which address to advertise, how
-to get the port through whatever firewall this platform runs, how to bind a
-listener that accepts off-box connections, and how to stop cleanly from the
+The two demo servers in this folder present from the lab host to a laptop,
+tablet or projector on the same network. Thus they share the parts that are
+about the HOST. These are the address to advertise, the firewall rule for the
+port, a listener that accepts off-box connections, and a clean stop from the
 keyboard.
 
-Imported with -Force by each serve script; nothing here touches the lab.
+Each serve script imports this with -Force. No code here touches the lab.
 #>
 
 $script:persona_cache = $null
@@ -47,9 +46,9 @@ function Get-DemoHostAddress {
     [CmdletBinding()]
     [OutputType([string])]
     param()
-    # The address to PRINT. Loopback is useless on a projector or read out to
-    # someone holding a tablet, so the banner leads with a real routable
-    # address and falls back to localhost only when there is no interface.
+    # The address to PRINT. A loopback address is of no use on a projector or
+    # to a person with a tablet. Thus the banner starts with a routable
+    # address and uses localhost only if there is no interface.
     $candidates = @()
     try {
         foreach ($a in [System.Net.Dns]::GetHostAddresses([System.Net.Dns]::GetHostName())) {
@@ -61,9 +60,9 @@ function Get-DemoHostAddress {
         Write-Verbose "Host address lookup failed: $($_.Exception.Message)"
     }
     if (-not $candidates) { return 'localhost' }
-    # A host that also runs the hypervisor has a virtual-bridge address the
-    # guests use; the audience is on the physical LAN, so prefer anything that
-    # is not one of the usual virtual ranges.
+    # A host that also runs the hypervisor has a virtual-bridge address for
+    # the guests, but the audience is on the physical LAN. Thus prefer an
+    # address outside the usual virtual ranges.
     $physical = @($candidates | Where-Object {
         $_ -notmatch '^(192\.168\.122\.|172\.1[6-9]\.|172\.2[0-9]\.|172\.3[01]\.|169\.254\.)'
     })
@@ -75,7 +74,7 @@ function Get-DemoHostAddress {
 function Get-DemoHostIPv4Address {
     <#
     .SYNOPSIS
-    Every non-loopback IPv4 address of this host.
+    All non-loopback IPv4 addresses of this host.
     #>
     [CmdletBinding()]
     [OutputType([string[]])]
@@ -97,7 +96,7 @@ function Get-DemoHostIPv4Address {
 function Test-DemoAdministrator {
     <#
     .SYNOPSIS
-    Whether this process can already change firewall state without elevation.
+    Tells if this process can change firewall state without elevation.
     #>
     [CmdletBinding()]
     [OutputType([bool])]
@@ -114,7 +113,7 @@ function Test-DemoAdministrator {
 function Add-DemoFirewallRule {
     <#
     .SYNOPSIS
-    Opens the demo port inbound on whichever firewall this platform runs.
+    Opens the demo port inbound on the firewall of this platform.
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([bool])]
@@ -122,10 +121,9 @@ function Add-DemoFirewallRule {
         [Parameter(Mandatory)][int]$port,
         [Parameter(Mandatory)][string]$rule_name
     )
-    # Opening an inbound port is a real change to the machine, so it is
-    # announced before it happens, it is idempotent, and every failure is a
-    # warning rather than a stop: the demo still works for anyone who can
-    # already reach the port.
+    # This function changes the firewall of the host. A second call gives the same
+    # result. An error gives a warning and does not stop the demo, because some
+    # clients can have access to the port without the rule.
     if ($IsWindows) { return Add-DemoFirewallRuleWindows -Port $port -rule_name $rule_name }
     if ($IsMacOS) { return Add-DemoFirewallRuleMacOS }
     return Add-DemoFirewallRuleLinux -Port $port
@@ -152,7 +150,8 @@ function Invoke-DemoNativeCommand {
 function Add-DemoFirewallRuleWindows {
     <#
     .SYNOPSIS
-    Adds the inbound rule and the http.sys reservation, elevating if needed.
+    Adds the inbound rule and the http.sys reservation, elevating if
+    necessary.
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([bool])]
@@ -209,7 +208,7 @@ function Add-DemoFirewallRuleMacOS {
         if (-not $PSCmdlet.ShouldProcess($pwsh_path, 'allow incoming connections')) { return $false }
         Invoke-DemoNativeCommand -file_path $fw -argument_list @('--add', $pwsh_path) -Elevated | Out-Null
         Invoke-DemoNativeCommand -file_path $fw -argument_list @('--unblockapp', $pwsh_path) -Elevated | Out-Null
-        Write-Information 'Firewall: this PowerShell may accept incoming connections.' -InformationAction Continue
+        Write-Information 'Firewall: this PowerShell can accept incoming connections.' -InformationAction Continue
         return $true
     } catch {
         Write-Warning "Firewall: could not update the application firewall ($($_.Exception.Message))."
@@ -221,7 +220,7 @@ function Add-DemoFirewallRuleMacOS {
 function Add-DemoFirewallRuleLinux {
     <#
     .SYNOPSIS
-    Allows the port through ufw or firewalld, whichever is active.
+    Opens the port in the active firewall, ufw or firewalld.
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([bool])]
@@ -245,7 +244,7 @@ function Add-DemoFirewallRuleLinux {
                 return $true
             }
         }
-        Write-Information "Firewall: no active ufw or firewalld found; inbound $port needs nothing here." -InformationAction Continue
+        Write-Information "Firewall: no active ufw or firewalld was found. No change is necessary for inbound $port." -InformationAction Continue
         return $true
     } catch {
         Write-Warning "Firewall: could not open TCP $port ($($_.Exception.Message))."
@@ -265,29 +264,30 @@ function New-DemoListener {
         [Parameter(Mandatory)][int]$port,
         [string]$bind_address = 'any'
     )
-    # 'localhost' as an HttpListener prefix binds the loopback interface alone
-    # - not "every interface, addressed by name" - so anything reachable from
-    # another machine needs the wildcard or that NIC's own address.
+    # 'localhost' as an HttpListener prefix binds loopback alone
+    # - not "every interface, addressed by name". Thus, for access from a
+    # different machine, use the wildcard or the address of that NIC.
     $listener = [System.Net.HttpListener]::new()
     $wildcard = $bind_address -in @('any', '*', '+', '0.0.0.0', '::')
     if ($wildcard) {
         $listener.Prefixes.Add("http://+:$port/")
     } else {
         $listener.Prefixes.Add("http://${bind_address}:$port/")
-        # A single-NIC binding would otherwise lock the host's own browser out,
-        # and loopback clients are the ones allowed to see vault passwords.
+        # Without this prefix, a single-NIC binding locks out the host's
+        # browser. Loopback clients are the ones that can see vault passwords.
         if ($bind_address -ne 'localhost') { $listener.Prefixes.Add("http://localhost:$port/") }
     }
     if (-not $PSCmdlet.ShouldProcess(($listener.Prefixes -join ', '), 'start HTTP listener')) { return $null }
     try {
         $listener.Start()
     } catch [System.Net.HttpListenerException] {
-        # Windows reserves non-loopback prefixes in http.sys; Linux and macOS
-        # use the managed listener and need no reservation.
+        # Windows reserves non-loopback prefixes in http.sys. Linux and macOS
+        # use the managed listener without a reservation.
         if ($_.Exception.ErrorCode -eq 5) {
-            throw ("Access denied binding $($listener.Prefixes -join ', '). On Windows a non-loopback " +
-                "prefix needs a reservation - rerun from an elevated shell (this script offers to add " +
-                "it), or once as admin: netsh http add urlacl url=http://+:$port/ user=$env:USERDOMAIN\$env:USERNAME")
+            throw ("Access denied for the bind of $($listener.Prefixes -join ', '). On Windows, a non-loopback prefix " +
+                "must have a reservation. Run again from an elevated shell (this script can add it). As an " +
+                "alternative, run this one time as admin: netsh http add urlacl url=http://+:$port/ " +
+                "user=$env:USERDOMAIN\$env:USERNAME")
         }
         throw
     }
@@ -298,15 +298,16 @@ function New-DemoListener {
 function Enable-DemoStopKey {
     <#
     .SYNOPSIS
-    Routes Ctrl+C to the request loop so the server can stop without killing the terminal.
+    Routes Ctrl+C to the request loop. Thus the server can stop and the terminal stays
+    open.
     #>
     [CmdletBinding()]
     [OutputType([bool])]
     param()
-    # Ctrl+C cannot interrupt a thread parked in HttpListener.GetContext(),
-    # which is why a server built that way can only be stopped by closing the
-    # terminal. Reading the console as input instead lets the request loop
-    # notice Ctrl+C, End or Q between polls and shut down properly.
+    # Ctrl+C cannot interrupt a thread that waits in
+    # HttpListener.GetContext(). Thus only a closed terminal stops such a
+    # server. If the console is read as input, the request loop finds Ctrl+C,
+    # End or Q between polls and stops correctly.
     try {
         [Console]::TreatControlCAsInput = $true
         return $true
@@ -331,7 +332,7 @@ function Disable-DemoStopKey {
 function Test-DemoStopKey {
     <#
     .SYNOPSIS
-    Drains the console buffer and reports whether Ctrl+C, End or Q was pressed.
+    Drains the console buffer and tells if Ctrl+C, End or Q was pressed.
     #>
     [CmdletBinding()]
     [OutputType([bool])]
@@ -352,10 +353,9 @@ function Test-DemoStopKey {
 
 
 # --- REGION: HTTP request/response helpers shared by the demo servers
-# Shared by Start-AmisAdByActDemo.ps1 and Start-AmisAdDataViewDemo.ps1. Write-DemoJsonResponse's -Depth
-# default of 8 is the depth both servers rely on. Send-DemoStaticFile and
-# Invoke-DemoProxyRequest deliberately stay per-server -- their differences are each
-# app's own routing and proxy policy, not drift.
+# Shared by Start-AmisAdByActDemo.ps1 and Start-AmisAdDataViewDemo.ps1. The two servers use the -Depth
+# default of 8 of Write-DemoJsonResponse. Send-DemoStaticFile and Invoke-DemoProxyRequest stay
+# per-server by design -- their differences are the routing and proxy policy of each app, not drift.
 
 # --- REGION: Resolve-DemoVMIP
 function Resolve-DemoVMIP([string]$name, [string]$yuruna_root) {
@@ -370,7 +370,7 @@ function Resolve-DemoVMIP([string]$name, [string]$yuruna_root) {
             $ip = Get-VMIP -vm_name $name
             if ($ip) { return [string]$ip }
         } catch {
-            Write-Verbose "Get-VMIP '$name' failed: $($_.Exception.Message); trying the IP address file."
+            Write-Verbose "Get-VMIP '$name' was not successful ($($_.Exception.Message)). The IP address file is next."
         }
     }
     if (-not $yuruna_root) { return '' }
@@ -389,12 +389,12 @@ function Resolve-DemoVMIP([string]$name, [string]$yuruna_root) {
 function Get-DemoPersonaSecret {
     <#
     .SYNOPSIS
-    The demo personas and their shared secrets, read once from the Yuruna
+    The demo personas and their shared secrets, read one time from the Yuruna
     authentication vault.
     .DESCRIPTION
-    The root and usernames are explicit because a module cannot read the
+    The root and usernames are explicit, because a module cannot read the
     importing script's local variables. Cache only matching inputs in this
-    module; another root or persona set must resolve its own values.
+    module. A different root or persona set must resolve its own values.
     #>
     [CmdletBinding()]
     [OutputType([object[]])]
@@ -406,7 +406,7 @@ function Get-DemoPersonaSecret {
     if ($null -ne $script:persona_cache -and $script:persona_cache_key -ceq $cache_key) { return ,$script:persona_cache }
     $vault_error = ''
     if (-not $yuruna_root) {
-        $vault_error = 'framework checkout not located; pass -yuruna_root or set YURUNA_ROOT'
+        $vault_error = 'framework checkout not located. Give -yuruna_root or set YURUNA_ROOT'
     } else {
         try { Import-Module (Join-Path $yuruna_root 'framework/runner/extension/authentication/default.psm1') -Force -ErrorAction Stop }
         catch { $vault_error = $_.Exception.Message }
@@ -426,12 +426,12 @@ function Get-DemoPersonaSecret {
 function Test-DemoLoopbackClient($request) {
     <#
     .SYNOPSIS
-    Whether a request arrived from this machine, addressed to it by a loopback
-    name, so loopback-only routes can refuse the rest.
+    Tells if a request came from this machine and used a loopback name. Thus
+    loopback-only routes can reject all others.
     .DESCRIPTION
-    A page on another site can have its own host name resolve to 127.0.0.1
-    (DNS rebinding): its requests then arrive from a loopback peer but name
-    that site in Host, so the peer alone does not prove a local caller.
+    The hostname of a different site can resolve to 127.0.0.1 (DNS rebinding).
+    The requests of its page then come from a loopback peer but name that site
+    in Host. Thus the peer alone does not identify a local caller.
     #>
     $addr = $request.RemoteEndPoint.Address
     # A dual-stack listener reports IPv4 peers as ::ffff:127.0.0.1, which
@@ -447,12 +447,12 @@ function Test-DemoLoopbackClient($request) {
 function Test-DemoRequestHost {
     <#
     .SYNOPSIS
-    Whether a request names this machine in its Host header.
+    Tells if a request names this machine in its Host header.
     .DESCRIPTION
-    The demo answers to loopback names, to this machine's own addresses and
-    name, and to the address it was bound to. Any other name is a page on
-    another site whose name was made to resolve here (DNS rebinding), and is
-    refused before a route runs.
+    The demo answers to loopback names, to the addresses and name of this
+    machine, and to its bind address. A different name is a page on another
+    site whose name was made to resolve here (DNS rebinding), and is rejected
+    before a route runs.
     #>
     [CmdletBinding()]
     [OutputType([bool])]
@@ -472,12 +472,12 @@ function Test-DemoRequestHost {
 function Test-DemoSameOrigin {
     <#
     .SYNOPSIS
-    Whether a request that changes demo state may come from where it came.
+    Tells if the source of a request is permitted to change demo state.
     .DESCRIPTION
-    Browsers send Origin on every cross-origin request that is not a GET, a
-    plain form post or a no-cors fetch included, so a request from another
-    page names that page here and is refused. The demo's own pages send their
-    own origin, and a client that is not a browser sends none.
+    Browsers send Origin on each cross-origin request that is not a GET, also
+    on a plain form post or a no-cors fetch. Thus a request from a different
+    page names that page here and is rejected. The demo's pages send their own
+    origin, and a client that is not a browser sends none.
     #>
     [CmdletBinding()]
     [OutputType([bool])]
@@ -505,7 +505,8 @@ function Write-DemoResponse($response, [int]$status, [byte[]]$bytes, [string]$co
 function Write-DemoJsonResponse($response, [int]$status, $object, [int]$depth = 8) {
     <#
     .SYNOPSIS
-    Write an object as a JSON response body. -Depth defaults to 8, the depth both demo servers rely on.
+    Write an object as a JSON response body. The default -Depth is 8, the depth for the two demo
+    servers.
     #>
     $response.Headers['Cache-Control'] = 'no-store'
     $bytes = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $object -Depth $depth))

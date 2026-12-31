@@ -10,7 +10,7 @@
 
 #requires -version 7
 # Run with Invoke-Pester -Path test/AmisAd.Regression.Tests.ps1 (PowerShell 7, Pester 6).
-# Fixtures never import a real vault or run Docker/VM commands.
+# Fixtures do not import a real vault or run Docker/VM commands.
 
 BeforeAll {
     $script:repo_root = Split-Path -Parent $PSScriptRoot
@@ -165,18 +165,18 @@ Describe 'AmisAd guest deployment contracts' {
         }
     }
 
-    It 'passes the native <Suite> contracts' -TestCases @(
-        @{ Suite = 'bash_contracts.py' }
-        @{ Suite = 'build_contracts.py' }
-        @{ Suite = 'check_messages.py' }
-        @{ Suite = 'cluster_ready_contracts.py' }
-        @{ Suite = 'database_secret_contracts.py' }
-        @{ Suite = 'download_contracts.py' }
-        @{ Suite = 'http_shutdown_contracts.py' }
-        @{ Suite = 'image_import_contracts.py' }
-        @{ Suite = 'nats_installer_contracts.py' }
-        @{ Suite = 'slice_runtime_stop_contracts.py' }
-        @{ Suite = 'workload_contracts.py' }
+    It 'passes the native <suite> contracts' -TestCases @(
+        @{ suite = 'bash_contracts.py' }
+        @{ suite = 'build_contracts.py' }
+        @{ suite = 'check_messages.py' }
+        @{ suite = 'cluster_ready_contracts.py' }
+        @{ suite = 'database_secret_contracts.py' }
+        @{ suite = 'download_contracts.py' }
+        @{ suite = 'http_shutdown_contracts.py' }
+        @{ suite = 'image_import_contracts.py' }
+        @{ suite = 'nats_installer_contracts.py' }
+        @{ suite = 'slice_runtime_stop_contracts.py' }
+        @{ suite = 'workload_contracts.py' }
     ) {
         param($suite)
         if (-not $script:contract_python) {
@@ -187,11 +187,11 @@ Describe 'AmisAd guest deployment contracts' {
         $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
     }
 
-    # These start the services cargo builds; without the build there is nothing
-    # to run them against, which the skip says rather than failing the suite.
-    It 'passes the <Suite> contracts against the built services' -TestCases @(
-        @{ Suite = 'service_contracts.py'; Binary = 'seller-svc' }
-        @{ Suite = 'slice_runtime_http_contracts.py'; Binary = 'slice-runtime' }
+    # These tests start the services that cargo builds. Without the build, they
+    # skip with this cause and do not stop the suite.
+    It 'passes the <suite> contracts against the built services' -TestCases @(
+        @{ suite = 'service_contracts.py'; binary = 'seller-svc' }
+        @{ suite = 'slice_runtime_http_contracts.py'; binary = 'slice-runtime' }
     ) {
         param($suite, $binary)
         $bin = if ($env:AMISAD_BIN_DIR) { $env:AMISAD_BIN_DIR } else { Join-Path $script:repo_root 'poc/target/debug' }
@@ -217,10 +217,10 @@ Describe 'AmisAd guest deployment contracts' {
         $LASTEXITCODE | Should -Be 0 -Because ($output -join "`n")
     }
 
-    It 'passes the <Program> Node contracts' -TestCases @(
-        @{ Program = 'poc/test/deep_find_contracts.cjs' }
-        @{ Program = 'poc/test/demo_script_contracts.cjs' }
-        @{ Program = 'poc/test/demo_polling_contracts.cjs' }
+    It 'passes the <program> Node contracts' -TestCases @(
+        @{ program = 'poc/test/deep_find_contracts.cjs' }
+        @{ program = 'poc/test/demo_script_contracts.cjs' }
+        @{ program = 'poc/test/demo_polling_contracts.cjs' }
     ) {
         param($program)
         if (-not (Get-Command node -CommandType Application -ErrorAction SilentlyContinue)) {
@@ -302,10 +302,10 @@ console.log(JSON.stringify({ temp: short.TMPDIR, data: short.XDG_DATA_HOME, made
         $result.kept | Should -BeTrue
     }
 
-    It 'gives exit code <Code> from the translation check after a change of <Change>' -ForEach @(
-        @{ Change = 'the first copyright years'; From = '(c) 2001 by'; To = '(c) 2001-2002 by'; Code = 0 }
-        @{ Change = 'the copyright owner'; From = 'by the owner'; To = 'by a new owner'; Code = 1 }
-        @{ Change = 'the years in a sentence'; From = 'from 2001 to 2002'; To = 'from 2001 to 2003'; Code = 1 }
+    It 'gives exit code <code> from the translation check after a change of <change>' -ForEach @(
+        @{ change = 'the first copyright years'; from = '(c) 2001 by'; to = '(c) 2001-2002 by'; code = 0 }
+        @{ change = 'the copyright owner'; from = 'by the owner'; to = 'by a new owner'; code = 1 }
+        @{ change = 'the years in a sentence'; from = 'from 2001 to 2002'; to = 'from 2001 to 2003'; code = 1 }
     ) {
         if (-not $script:contract_python) {
             Set-ItResult -Skipped -Because 'A runnable Python 3 interpreter is required.'
@@ -326,7 +326,7 @@ console.log(JSON.stringify({ temp: short.TMPDIR, data: short.XDG_DATA_HOME, made
         foreach ($file in $files) { [IO.File]::WriteAllText($file, $body.Replace($from, $to)) }
         $output = & $script:contract_python @check 2>&1
         $LASTEXITCODE | Should -Be $code -Because ($output -join "`n")
-        if ($code) { $output -join "`n" | Should -BeExactly 'poc/test.md: recorded source is stale' }
+        if ($code) { $output -join "`n" | Should -BeExactly 'poc/test.md: recorded source is not current' }
     }
 
     It 'passes the host helper contracts' {
@@ -348,11 +348,11 @@ Describe 'AmisAd build wrappers' {
 Describe 'AmisAd host commands with an unknown parameter name' {
     # A script without [CmdletBinding()] puts an unknown name in $args and continues.
     # Thus a misspelled option has no effect and gives no error.
-    It '<Command> refuses a misspelled option' -ForEach @(
+    It '<command> refuses a misspelled option' -ForEach @(
         foreach ($path in 'test/Initialize-AmisAdLab.ps1', 'test/Clear-AmisAdLab.ps1', 'poc/build/Invoke-AmisAdBuild.ps1',
             'poc/build/Invoke-AmisAdScenarioSuite.ps1', 'poc/build/New-AmisAdContainerImage.ps1', 'poc/build/Publish-ProjectArchive.ps1',
             'poc/build/Test-AmisAdToolchain.ps1',
-            'poc/demo/by-act/Start-AmisAdByActDemo.ps1', 'poc/demo/data-view/Start-AmisAdDataViewDemo.ps1') { @{ Command = $path } }
+            'poc/demo/by-act/Start-AmisAdByActDemo.ps1', 'poc/demo/data-view/Start-AmisAdDataViewDemo.ps1') { @{ command = $path } }
     ) {
         $block = [Management.Automation.Language.Parser]::ParseFile((Join-Path $script:repo_root $command), [ref]$null, [ref]$null).ParamBlock
         $block | Should -Not -BeNullOrEmpty -Because 'without a parameter block, the script ignores the option'
@@ -367,8 +367,8 @@ Describe 'AmisAd project archive publisher' {
         $framework = Join-Path $TestDrive 'archive framework'
         $project = Join-Path $TestDrive 'archive project'
         New-Item -ItemType File -Path (Join-Path $framework 'framework/runner/modules/Test.HostContract.psm1') -Force | Out-Null
-        # The stand-in gives the archive folder of the fixture checkout, and
-        # refuses each other location.
+        # The stand-in gives the archive folder of the fixture checkout and
+        # rejects all other locations.
         $common = Join-Path $framework 'framework/automation/Yuruna.Common.psm1'
         New-Item -ItemType Directory -Path (Split-Path -Parent $common) -Force | Out-Null
         Set-Content -LiteralPath $common -Value @'
@@ -437,7 +437,7 @@ Describe 'AmisAd child process boundaries' {
         $script:sweep = Join-Path $script:fixture_root 'sweep.ps1'
         @'
 param([string[]]$prefix)
-ConvertTo-Json -InputObject ([ordered]@{ Prefix = $prefix; Extra = $args }) -Compress |
+ConvertTo-Json -InputObject ([ordered]@{ prefix = $prefix; extra = $args }) -Compress |
     Add-Content -LiteralPath (Join-Path $PSScriptRoot 'prefixes.jsonl')
 if ($prefix[0] -eq 'fail-') { exit 17 }
 exit 0
@@ -445,7 +445,7 @@ exit 0
         $script:sequence = Join-Path $script:fixture_root 'sequence.ps1'
         @'
 param([string]$sequence, [switch]$no_project_clone, [switch]$skip_pre_cycle_config_check)
-ConvertTo-Json -InputObject ([ordered]@{ Sequence = $sequence; no_project_clone = [bool]$no_project_clone; skip_pre_cycle_config_check = [bool]$skip_pre_cycle_config_check }) -Compress
+ConvertTo-Json -InputObject ([ordered]@{ sequence = $sequence; no_project_clone = [bool]$no_project_clone; skip_pre_cycle_config_check = [bool]$skip_pre_cycle_config_check }) -Compress
 for ($i = 0; $i -lt 2000; $i++) {
     [Console]::Out.WriteLine('out:' + ('x' * 100))
     [Console]::Error.WriteLine('err:' + ('y' * 100))
@@ -459,10 +459,10 @@ exit 23
         $result.Count | Should -Be 1
         $result[0] | Should -Be 0
         $records = @(Get-Content -LiteralPath (Join-Path $script:fixture_root 'prefixes.jsonl') | ConvertFrom-Json)
-        ($records.Prefix -join '|') | Should -Be 'amisad-|amisad.|test-'
+        ($records.prefix -join '|') | Should -Be 'amisad-|amisad.|test-'
         foreach ($record in $records) {
-            $record.Prefix.Count | Should -Be 1
-            $record.Extra.Count | Should -Be 0
+            $record.prefix.Count | Should -Be 1
+            $record.extra.Count | Should -Be 0
         }
     }
 
@@ -471,7 +471,7 @@ exit 23
         Clear-Content -LiteralPath $path
         Invoke-AmisAdCleanup -sweep_script $script:sweep -Prefix @('first-', 'fail-', 'never-') -log_dir $script:logs | Should -Be 17
         $records = @(Get-Content -LiteralPath $path | ConvertFrom-Json)
-        ($records.Prefix -join '|') | Should -Be 'first-|fail-'
+        ($records.prefix -join '|') | Should -Be 'first-|fail-'
     }
 
     It 'refuses an empty prefix before any sweep starts' {
@@ -488,7 +488,7 @@ exit 23
         $result[0] | Should -Be 23
         $output = @(Get-Content -LiteralPath (Join-Path $script:logs 'test stage.out.log'))
         $record = $output[0] | ConvertFrom-Json
-        $record.Sequence | Should -Be 'sequence with spaces'
+        $record.sequence | Should -Be 'sequence with spaces'
         $record.no_project_clone | Should -BeTrue
         $record.skip_pre_cycle_config_check | Should -BeTrue
         $output.Count | Should -Be 2001
@@ -615,10 +615,10 @@ Describe 'AmisAd edge admission' {
             @{ started = $false; vm_startup_error = 'VMRS volume full'; kind = 'none'; error_code = $script:driver_disk_full_code }
         }
         $result = Start-AmisAdEdge -log_root $script:logs -ready_timeout_seconds 0 -Confirm:$false
-        $result.Ok | Should -BeFalse
-        $result.State['amisad-edge-a'].attempts | Should -Be 1
-        $result.State['amisad-edge-a'].error_code | Should -Be $error_code
-        $result.State['amisad-edge-b'].attempts | Should -Be 0
+        $result.ok | Should -BeFalse
+        $result.state['amisad-edge-a'].attempts | Should -Be 1
+        $result.state['amisad-edge-a'].error_code | Should -Be $error_code
+        $result.state['amisad-edge-b'].attempts | Should -Be 0
         Should -Invoke Start-AmisAdVM -ModuleName AmisAd.Lab -Times 1 -Exactly
         Should -Invoke Start-Sleep -ModuleName AmisAd.Lab -Times 0 -Exactly
     }
@@ -629,10 +629,10 @@ Describe 'AmisAd edge admission' {
                vm_name = 'amisad-edge-a'; host_storage = @{ status = 'insufficient'; free_bytes = 1GB } }
         }
         $result = Start-AmisAdEdge -log_root $script:logs -ready_timeout_seconds 0 -Confirm:$false
-        $result.Ok | Should -BeFalse
-        $result.State['amisad-edge-a'].attempts | Should -Be 1
-        $result.State['amisad-edge-a'].host_storage.free_bytes | Should -Be 1GB
-        $result.State['amisad-edge-b'].attempts | Should -Be 0
+        $result.ok | Should -BeFalse
+        $result.state['amisad-edge-a'].attempts | Should -Be 1
+        $result.state['amisad-edge-a'].host_storage.free_bytes | Should -Be 1GB
+        $result.state['amisad-edge-b'].attempts | Should -Be 0
         Should -Invoke Start-AmisAdVM -ModuleName AmisAd.Lab -Times 1 -Exactly
         Should -Invoke Start-Sleep -ModuleName AmisAd.Lab -Times 0 -Exactly
         $failure = Get-AmisAdEdgeFailure -edge_startup $result
@@ -665,12 +665,12 @@ Describe 'AmisAd edge admission' {
 
     It 'starts both edges before waiting and returns their fresh addresses' {
         $result = Start-AmisAdEdge -log_root $script:logs -ready_timeout_seconds 0 -Confirm:$false
-        $result.Ok | Should -BeTrue
-        $result.Address['amisad-edge-a'] | Should -Be '192.0.2.11'
-        $result.Address['amisad-edge-b'] | Should -Be '192.0.2.12'
+        $result.ok | Should -BeTrue
+        $result.address['amisad-edge-a'] | Should -Be '192.0.2.11'
+        $result.address['amisad-edge-b'] | Should -Be '192.0.2.12'
         # When each report was written is kept for the failure evidence.
         $result.reported_at['amisad-edge-a'] | Should -Match 'Z$' -Because 'the report time is recorded in UTC'
-        ($result.Lines -join "`n") | Should -Match 'amisad-edge-a reported 192\.0\.2\.11 at '
+        ($result.lines -join "`n") | Should -Match 'amisad-edge-a reported 192\.0\.2\.11 at '
         $script:edge_trace[0] | Should -Be 'start:amisad-edge-a'
         $script:edge_trace[1] | Should -Be 'start:amisad-edge-b'
     }
@@ -680,17 +680,17 @@ Describe 'AmisAd edge admission' {
             return @{ started = $false; vm_startup_error = 'fixture start denied' }
         }
         $result = Start-AmisAdEdge -log_root $script:logs -ready_timeout_seconds 0 -Confirm:$false
-        $result.Ok | Should -BeFalse
-        $result.Missing | Should -Contain 'amisad-edge-b'
-        $result.State['amisad-edge-b'].vm_startup_error | Should -Be 'fixture start denied'
-        $result.Address.ContainsKey('amisad-edge-b') | Should -BeFalse
+        $result.ok | Should -BeFalse
+        $result.missing | Should -Contain 'amisad-edge-b'
+        $result.state['amisad-edge-b'].vm_startup_error | Should -Be 'fixture start denied'
+        $result.address.ContainsKey('amisad-edge-b') | Should -BeFalse
         Should -Invoke Start-AmisAdVM -ModuleName AmisAd.Lab -ParameterFilter { $name -eq 'amisad-edge-b' } -Times 3 -Exactly
     }
 
-    It 'rejects a stale, blank, or malformed report (<Case>)' -TestCases @(
-        @{ Case = 'stale'; Stale = $true; Address = '192.0.2.11' }
-        @{ Case = 'blank'; Stale = $false; Address = '' }
-        @{ Case = 'malformed'; Stale = $false; Address = 'not an address' }
+    It 'rejects a stale, blank, or malformed report (<case>)' -TestCases @(
+        @{ case = 'stale'; stale = $true; address = '192.0.2.11' }
+        @{ case = 'blank'; stale = $false; address = '' }
+        @{ case = 'malformed'; stale = $false; address = 'not an address' }
     ) {
         param($case, $stale, $address)
         $null = @($case, $stale, $address)
@@ -699,9 +699,9 @@ Describe 'AmisAd edge admission' {
         }.GetNewClosure()
         Mock Get-Content -ModuleName AmisAd.Lab -MockWith { return $address }.GetNewClosure()
         $result = Start-AmisAdEdge -log_root $script:logs -ready_timeout_seconds 0 -Confirm:$false
-        $result.Ok | Should -BeFalse
-        $result.Missing.Count | Should -Be 2
-        $result.Address.Count | Should -Be 0
+        $result.ok | Should -BeFalse
+        $result.missing.Count | Should -Be 2
+        $result.address.Count | Should -Be 0
     }
 
     It 'does not remove reports or start VMs during a rehearsal' {
@@ -715,18 +715,18 @@ Describe 'AmisAd edge admission' {
             return @{ started = $false; vm_startup_error = 'UTM control channel stopped acting'; kind = 'apple-event'; control_hung = $true }
         }
         $result = Start-AmisAdEdge -log_root $script:logs -ready_timeout_seconds 0 -Confirm:$false
-        $result.Ok | Should -BeFalse
+        $result.ok | Should -BeFalse
         $result.control_hung | Should -BeTrue
         $result.hung_edge | Should -Be 'amisad-edge-a'
-        $result.Missing | Should -Contain 'amisad-edge-a'
-        $result.Missing | Should -Contain 'amisad-edge-b'
-        $result.State['amisad-edge-a'].kind | Should -Be 'apple-event'
-        $result.State['amisad-edge-a'].attempts | Should -Be 1
-        $result.State['amisad-edge-b'].vm_startup_error | Should -Match 'not attempted.*amisad-edge-a'
-        $result.State['amisad-edge-b'].attempts | Should -Be 0
+        $result.missing | Should -Contain 'amisad-edge-a'
+        $result.missing | Should -Contain 'amisad-edge-b'
+        $result.state['amisad-edge-a'].kind | Should -Be 'apple-event'
+        $result.state['amisad-edge-a'].attempts | Should -Be 1
+        $result.state['amisad-edge-b'].vm_startup_error | Should -Match 'not attempted.*amisad-edge-a'
+        $result.state['amisad-edge-b'].attempts | Should -Be 0
         Should -Invoke Start-AmisAdVM -ModuleName AmisAd.Lab -ParameterFilter { $name -eq 'amisad-edge-a' } -Times 1 -Exactly
         Should -Invoke Start-AmisAdVM -ModuleName AmisAd.Lab -ParameterFilter { $name -eq 'amisad-edge-b' } -Times 0 -Exactly
-        ($result.Lines -join "`n") | Should -Match 'no further start is attempted'
+        ($result.lines -join "`n") | Should -Match 'no further start is attempted'
     }
 
     It 'keeps retrying a refusal that does not report the channel hung' {
@@ -734,10 +734,10 @@ Describe 'AmisAd edge admission' {
             return @{ started = $false; vm_startup_error = 'denied'; kind = 'apple-event'; control_hung = $false }
         }
         $result = Start-AmisAdEdge -log_root $script:logs -ready_timeout_seconds 0 -Confirm:$false
-        $result.Ok | Should -BeFalse
+        $result.ok | Should -BeFalse
         $result.control_hung | Should -BeFalse
-        $result.State['amisad-edge-b'].kind | Should -Be 'apple-event'
-        $result.State['amisad-edge-b'].attempts | Should -Be 3
+        $result.state['amisad-edge-b'].kind | Should -Be 'apple-event'
+        $result.state['amisad-edge-b'].attempts | Should -Be 3
         Should -Invoke Start-AmisAdVM -ModuleName AmisAd.Lab -ParameterFilter { $name -eq 'amisad-edge-b' } -Times 3 -Exactly
     }
 }
@@ -746,7 +746,7 @@ Describe 'AmisAd edge failure classification' {
     BeforeAll {
         function Get-EdgeStartupFixture {
             param([hashtable]$state, [string[]]$missing, [bool]$control_hung = $false, [string]$hung_edge = '')
-            return @{ Ok = $false; State = $state; Address = @{}; Missing = $missing; Lines = [string[]]@(); control_hung = $control_hung; hung_edge = $hung_edge }
+            return @{ ok = $false; state = $state; address = @{}; missing = $missing; lines = [string[]]@(); control_hung = $control_hung; hung_edge = $hung_edge }
         }
     }
 
@@ -769,12 +769,12 @@ Describe 'AmisAd edge failure classification' {
 
     It 'files every other way an edge stays down as provisioning_failure with one row per edge' {
         $startup = Get-EdgeStartupFixture -Missing @('amisad-edge-a', 'amisad-edge-b') -State @{
-            'amisad-edge-a' = @{ started = $true; ready = $false; vm_startup_error = 'started but never reported a fresh valid IP address'; kind = 'none'; attempts = 1 }
+            'amisad-edge-a' = @{ started = $true; ready = $false; vm_startup_error = 'started but did not report a new valid IP address'; kind = 'none'; attempts = 1 }
             'amisad-edge-b' = @{ started = $false; ready = $false; vm_startup_error = "start reported success but the VM is 'stopped' after 60s"; kind = 'not-running'; attempts = 3 }
         }
         $failure = Get-AmisAdEdgeFailure -edge_startup $startup
         $failure.failure_class | Should -Be 'provisioning_failure'
-        $failure.error_message | Should -Match '^Region edges are not live: amisad-edge-a \(started but never reported'
+        $failure.error_message | Should -Match '^Region edges are not live: amisad-edge-a \(started but did not report'
         $rows = @{}
         foreach ($row in $failure.dependency_failures) { $rows[$row.vm_name] = $row }
         $rows['amisad-edge-a'].outcome | Should -Be 'no-ip-report'
@@ -805,7 +805,7 @@ Describe 'AmisAd lab failure record' {
         @'
 function Write-CycleInfraFailure {
     param([string]$stage, [string]$failure_class, [string]$severity, [string]$guest_key, [string]$vm_name, [string]$error_message, [string]$host_platform, [hashtable]$host_memory, [hashtable[]]$dependency_failures = @())
-    $captured = @{ Stage = $stage; failure_class = $failure_class; Severity = $severity; guest_key = $guest_key; vm_name = $vm_name; host_memory = $host_memory; error_message = $error_message; host_platform = $host_platform; dependency_failures = @($dependency_failures) }
+    $captured = @{ stage = $stage; failure_class = $failure_class; severity = $severity; guest_key = $guest_key; vm_name = $vm_name; host_memory = $host_memory; error_message = $error_message; host_platform = $host_platform; dependency_failures = @($dependency_failures) }
     $captured | ConvertTo-Json -Depth 15 | Set-Content -LiteralPath (Join-Path $env:YURUNA_LOG_DIR 'captured.json')
 }
 Export-ModuleMember -Function Write-CycleInfraFailure
@@ -825,9 +825,9 @@ Export-ModuleMember -Function Write-CycleInfraFailure
             -failure_class 'hypervisor_unresponsive' -error_message 'The hypervisor control channel stopped acting' -dependency_failures $rows
         $written | Should -BeTrue
         $captured = Get-Content -Raw -LiteralPath (Join-Path $env:YURUNA_LOG_DIR 'captured.json') | ConvertFrom-Json
-        $captured.Stage | Should -Be 'Start-AmisAdEdge'
+        $captured.stage | Should -Be 'Start-AmisAdEdge'
         $captured.failure_class | Should -Be 'hypervisor_unresponsive'
-        $captured.Severity | Should -Be 'hard'
+        $captured.severity | Should -Be 'hard'
         $captured.guest_key | Should -Be '(orchestration)'
         $captured.host_platform | Should -Be 'host.macos.utm'
         $captured.error_message | Should -Be 'The hypervisor control channel stopped acting'
@@ -851,7 +851,7 @@ Export-ModuleMember -Function Write-CycleInfraFailure
             -failure_class 'provisioning_failure' -error_message 'VMRS volume full' -vm_name 'amisad-core' -startup_failure $startup | Should -BeTrue
         $captured = Get-Content -Raw -LiteralPath (Join-Path $env:YURUNA_LOG_DIR 'captured.json') | ConvertFrom-Json
         $captured.vm_name | Should -Be 'amisad-core'
-        $captured.Severity | Should -Be 'hard'
+        $captured.severity | Should -Be 'hard'
         $captured.failure_class | Should -Be 'provisioning_failure'
         $captured.host_memory.available_bytes | Should -Be 24GB
         $captured.dependency_failures[0].host_storage.free_bytes | Should -Be 9GB
@@ -866,7 +866,7 @@ Export-ModuleMember -Function Write-CycleInfraFailure
             -probe_failure @{ success = $false; exit_code = 255; output = 'Connection timed out' } | Should -BeTrue
         $captured = Get-Content -Raw -LiteralPath (Join-Path $env:YURUNA_LOG_DIR 'captured.json') | ConvertFrom-Json
         $captured.vm_name | Should -Be 'amisad-edge-b'
-        $captured.Stage | Should -Be 'Sync-AmisAdDemoKey'
+        $captured.stage | Should -Be 'Sync-AmisAdDemoKey'
         $row = $captured.dependency_failures | Where-Object area -eq 'guest-ssh'
         $row.vm_name | Should -Be 'amisad-edge-b'
         $row.address | Should -Be '192.168.7.188'
@@ -908,17 +908,17 @@ Describe 'AmisAd topology storage admission' {
     It 'checks the declared concurrent runtime plus explicit growth before provisioning and refuses a known shortage' {
         Set-Item -Path 'function:global:Test-VMStorageCapacity' -Value {
             param([string[]]$vm_name, [hashtable]$startup_memory_bytes, [hashtable]$additional_storage_bytes, [long]$reserve_bytes, [long]$provisioning_memory_bytes)
-            $script:capacity_args = @{ vm_name = $vm_name; Memory = $startup_memory_bytes; Growth = $additional_storage_bytes; Reserve = $reserve_bytes; Provisioning = $provisioning_memory_bytes }
+            $script:capacity_args = @{ vm_name = $vm_name; memory = $startup_memory_bytes; growth = $additional_storage_bytes; reserve = $reserve_bytes; provisioning = $provisioning_memory_bytes }
             return @{ allowed = $false; status = 'insufficient'; reason = 'C: needs 86 GiB, 56 GiB available'; volumes = @(@{ volume = 'C:'; free_bytes = 56GB }) }
         }
         $result = Get-AmisAdStorageAdmission -yuruna_root $script:fixture_root -host_platform 'host.windows.hyper-v' -log_dir $script:storage_dir -Stage 'BeforeProvisioning' -include_disk_growth
         $result.allowed | Should -BeFalse
         @($script:capacity_args.vm_name).Count | Should -Be 4
-        ($script:capacity_args.Memory.Values | Measure-Object -Sum).Sum | Should -Be 20GB
-        ($script:capacity_args.Growth.Values | Measure-Object -Sum).Sum | Should -Be 64GB
-        $script:capacity_args.Memory['amisad-build'] | Should -Be 0
-        $script:capacity_args.Reserve | Should -Be 2GB
-        $script:capacity_args.Provisioning | Should -Be 12GB
+        ($script:capacity_args.memory.Values | Measure-Object -Sum).Sum | Should -Be 20GB
+        ($script:capacity_args.growth.Values | Measure-Object -Sum).Sum | Should -Be 64GB
+        $script:capacity_args.memory['amisad-build'] | Should -Be 0
+        $script:capacity_args.reserve | Should -Be 2GB
+        $script:capacity_args.provisioning | Should -Be 12GB
         Should -Invoke Write-AmisAdLabFailure -ModuleName AmisAd.Lab -Times 1 -Exactly -ParameterFilter {
             $stage -eq 'StorageAdmission-BeforeProvisioning' -and $failure_class -eq 'provisioning_failure' -and $startup_failure.host_storage.status -eq 'insufficient'
         }
@@ -927,15 +927,15 @@ Describe 'AmisAd topology storage admission' {
     It 'rechecks final starts without charging the already provisioned disk growth again' {
         Set-Item -Path 'function:global:Test-VMStorageCapacity' -Value {
             param([string[]]$vm_name, [hashtable]$startup_memory_bytes, [hashtable]$additional_storage_bytes, [long]$reserve_bytes)
-            $script:capacity_args = @{ vm_name = $vm_name; Memory = $startup_memory_bytes; Growth = $additional_storage_bytes; Reserve = $reserve_bytes }
+            $script:capacity_args = @{ vm_name = $vm_name; memory = $startup_memory_bytes; growth = $additional_storage_bytes; reserve = $reserve_bytes }
             return @{ allowed = $true; status = 'ready'; reason = '' }
         }
         $result = Get-AmisAdStorageAdmission -yuruna_root $script:fixture_root -host_platform 'host.windows.hyper-v' -log_dir $script:storage_dir -Stage 'BeforeStart'
         $result.allowed | Should -BeTrue
         @($script:capacity_args.vm_name).Count | Should -Be 3
         $script:capacity_args.vm_name | Should -Not -Contain 'amisad-build'
-        ($script:capacity_args.Memory.Values | Measure-Object -Sum).Sum | Should -Be 20GB
-        $script:capacity_args.Growth.Count | Should -Be 0
+        ($script:capacity_args.memory.Values | Measure-Object -Sum).Sum | Should -Be 20GB
+        $script:capacity_args.growth.Count | Should -Be 0
         Should -Invoke Write-AmisAdLabFailure -ModuleName AmisAd.Lab -Times 0 -Exactly
     }
 }
@@ -959,7 +959,7 @@ function Resolve-AmisAdLocation {
 }
 '@ | Set-Content -LiteralPath (Join-Path $script:entry_project 'test/Import-AmisAdHostHelper.ps1')
         @'
-function Resolve-StashService { param($yuruna_root, $stash_service_host) return @{ Address = '192.0.2.1'; Lines = @() } }
+function Resolve-StashService { param($yuruna_root, $stash_service_host) return @{ address = '192.0.2.1'; lines = @() } }
 Export-ModuleMember -Function Resolve-StashService
 '@ | Set-Content -LiteralPath (Join-Path $script:entry_project 'test/AmisAd.StashService.psm1')
         @'
@@ -981,32 +981,32 @@ function Start-AmisAdEdge {
     param($name, $log_root)
     Add-Trace "logroot:$log_root"
     Add-Trace 'start:edges'
-    return @{ Ok = $env:AMISAD_FIXTURE_BLOCK -ne 'EdgeStart'; Lines = @(); Address = @{}; reported_at = @{} }
+    return @{ ok = $env:AMISAD_FIXTURE_BLOCK -ne 'EdgeStart'; lines = @(); address = @{}; reported_at = @{} }
 }
 function Get-AmisAdEdgeFailure { return @{ failure_class = 'provisioning_failure'; error_message = 'amisad-edge-b did not start'; dependency_failures = @() } }
 function Save-AmisAdControlSnapshot {
     param($edge_startup, $log_dir)
-    Add-Trace "snapshot:$($edge_startup.Ok):$log_dir"
-    return @{ Written = $true; Path = 'fixture-snapshot.json' }
+    Add-Trace "snapshot:$($edge_startup.ok):$log_dir"
+    return @{ written = $true; path = 'fixture-snapshot.json' }
 }
 function Sync-AmisAdDemoKey {
     Add-Trace 'start:core'
     if ($env:AMISAD_FIXTURE_BLOCK -eq 'HandoffProbe') {
-        return @{ Ok = $false; Lines = @(); Stage = 'Sync-AmisAdDemoKey'; failure_class = 'provisioning_failure'; vm_name = 'amisad-edge-b';
-                  Reason = 'edge SSH timed out'; startup_failure = @{}; Address = '192.168.7.188';
+        return @{ ok = $false; lines = @(); stage = 'Sync-AmisAdDemoKey'; failure_class = 'provisioning_failure'; vm_name = 'amisad-edge-b';
+                  reason = 'edge SSH timed out'; startup_failure = @{}; address = '192.168.7.188';
                   probe_failure = @{ success = $false; exit_code = 255; output = 'Connection timed out' } }
     }
-    return @{ Ok = $false; Lines = @(); Stage = 'Start-AmisAdCore'; failure_class = 'provisioning_failure'; vm_name = 'amisad-core';
-              Reason = 'amisad-core did not start: VMRS volume full'; startup_failure = @{ error_code = '0x80070070'; host_storage = @{ free_bytes = 9GB } } }
+    return @{ ok = $false; lines = @(); stage = 'Start-AmisAdCore'; failure_class = 'provisioning_failure'; vm_name = 'amisad-core';
+              reason = 'amisad-core did not start: VMRS volume full'; startup_failure = @{ error_code = '0x80070070'; host_storage = @{ free_bytes = 9GB } } }
 }
 function Save-AmisAdEdgeAddressEvidence {
     param($edge_vm, $edge_address, $reported_at, $log_dir, $additional_vm)
     Add-Trace "diagnostics:$additional_vm"
-    return @{ Lines = @(); Written = $true }
+    return @{ lines = @(); written = $true }
 }
 function Write-AmisAdLabFailure {
     param($yuruna_root, $host_platform, $stage, $failure_class, $error_message, $vm_name, $startup_failure, $address, $probe_failure, $dependency_failures)
-    @{ Stage = $stage; vm_name = $vm_name; startup_failure = $startup_failure; Address = $address; probe_failure = $probe_failure } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath "$env:AMISAD_FIXTURE_TRACE.json"
+    @{ stage = $stage; vm_name = $vm_name; startup_failure = $startup_failure; address = $address; probe_failure = $probe_failure } | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath "$env:AMISAD_FIXTURE_TRACE.json"
     return $true
 }
 Export-ModuleMember -Function *
@@ -1019,11 +1019,11 @@ Export-ModuleMember -Function *
         $env:AMISAD_FIXTURE_BLOCK = $script:saved_fixture_block
     }
 
-    It '<Entry> stops at <Gate> before the next VM operation' -TestCases @(
-        @{ Entry = 'test/Initialize-AmisAdLab.ps1'; Gate = 'BeforeProvisioning'; Stages = 0 }
-        @{ Entry = 'test/Initialize-AmisAdLab.ps1'; Gate = 'BeforeStart'; Stages = 4 }
-        @{ Entry = 'poc/build/Invoke-AmisAdScenarioSuite.ps1'; Gate = 'BeforeProvisioning'; Stages = 0 }
-        @{ Entry = 'poc/build/Invoke-AmisAdScenarioSuite.ps1'; Gate = 'BeforeStart'; Stages = 4 }
+    It '<entry> stops at <gate> before the next VM operation' -TestCases @(
+        @{ entry = 'test/Initialize-AmisAdLab.ps1'; gate = 'BeforeProvisioning'; stages = 0 }
+        @{ entry = 'test/Initialize-AmisAdLab.ps1'; gate = 'BeforeStart'; stages = 4 }
+        @{ entry = 'poc/build/Invoke-AmisAdScenarioSuite.ps1'; gate = 'BeforeProvisioning'; stages = 0 }
+        @{ entry = 'poc/build/Invoke-AmisAdScenarioSuite.ps1'; gate = 'BeforeStart'; stages = 4 }
     ) {
         param($entry, $gate, $stages)
         $env:AMISAD_FIXTURE_TRACE = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
@@ -1037,9 +1037,9 @@ Export-ModuleMember -Function *
         @($trace | Where-Object { $_ -like 'start:*' }).Count | Should -Be 0
     }
 
-    It '<Entry> stops before the scenarios and keeps the evidence if an edge does not start' -TestCases @(
-        @{ Entry = 'test/Initialize-AmisAdLab.ps1' }
-        @{ Entry = 'poc/build/Invoke-AmisAdScenarioSuite.ps1' }
+    It '<entry> stops before the scenarios and keeps the evidence if an edge does not start' -TestCases @(
+        @{ entry = 'test/Initialize-AmisAdLab.ps1' }
+        @{ entry = 'poc/build/Invoke-AmisAdScenarioSuite.ps1' }
     ) {
         param($entry)
         $env:AMISAD_FIXTURE_TRACE = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
@@ -1052,16 +1052,16 @@ Export-ModuleMember -Function *
         $trace | Should -Contain "snapshot:False:$script:logs"
         $trace | Should -Not -Contain 'start:core'
         @($trace | Where-Object { $_ -like 'stage:s0*' }) | Should -BeNullOrEmpty
-        (Get-Content -LiteralPath "$env:AMISAD_FIXTURE_TRACE.json" -Raw | ConvertFrom-Json).Stage | Should -Be 'Start-AmisAdEdge'
+        (Get-Content -LiteralPath "$env:AMISAD_FIXTURE_TRACE.json" -Raw | ConvertFrom-Json).stage | Should -Be 'Start-AmisAdEdge'
         $output = Get-Content -LiteralPath "$env:AMISAD_FIXTURE_TRACE.out" -Raw
         $output | Should -Match 'Hypervisor control snapshot: fixture-snapshot\.json'
         $output | Should -Not -Match 'Warm-up complete|ALL SCENARIOS PASSED'
         Get-Content -LiteralPath "$env:AMISAD_FIXTURE_TRACE.err" -Raw | Should -Match 'amisad-edge-b did not start'
     }
 
-    It '<Entry> records the core startup cause and captures the failed core' -TestCases @(
-        @{ Entry = 'test/Initialize-AmisAdLab.ps1' }
-        @{ Entry = 'poc/build/Invoke-AmisAdScenarioSuite.ps1' }
+    It '<entry> records the core startup cause and captures the failed core' -TestCases @(
+        @{ entry = 'test/Initialize-AmisAdLab.ps1' }
+        @{ entry = 'poc/build/Invoke-AmisAdScenarioSuite.ps1' }
     ) {
         param($entry)
         $env:AMISAD_FIXTURE_TRACE = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
@@ -1070,7 +1070,7 @@ Export-ModuleMember -Function *
         Invoke-AmisAdScript -script_path (Join-Path $script:entry_project $entry) -script_arguments $arguments `
             -output_path "$env:AMISAD_FIXTURE_TRACE.out" -error_path "$env:AMISAD_FIXTURE_TRACE.err" | Should -Be 1
         $record = Get-Content -LiteralPath "$env:AMISAD_FIXTURE_TRACE.json" -Raw | ConvertFrom-Json
-        $record.Stage | Should -Be 'Start-AmisAdCore'
+        $record.stage | Should -Be 'Start-AmisAdCore'
         $record.vm_name | Should -Be 'amisad-core'
         $record.startup_failure.error_code | Should -Be '0x80070070'
         @(Get-Content -LiteralPath $env:AMISAD_FIXTURE_TRACE) | Should -Contain 'diagnostics:amisad-core'
@@ -1079,9 +1079,9 @@ Export-ModuleMember -Function *
         $error_text | Should -Not -Match 'do not trust'
     }
 
-    It '<Entry> forwards the exact failed SSH probe to the cycle record' -TestCases @(
-        @{ Entry = 'test/Initialize-AmisAdLab.ps1' }
-        @{ Entry = 'poc/build/Invoke-AmisAdScenarioSuite.ps1' }
+    It '<entry> forwards the exact failed SSH probe to the cycle record' -TestCases @(
+        @{ entry = 'test/Initialize-AmisAdLab.ps1' }
+        @{ entry = 'poc/build/Invoke-AmisAdScenarioSuite.ps1' }
     ) {
         param($entry)
         $env:AMISAD_FIXTURE_TRACE = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
@@ -1090,16 +1090,16 @@ Export-ModuleMember -Function *
         Invoke-AmisAdScript -script_path (Join-Path $script:entry_project $entry) -script_arguments $arguments `
             -output_path "$env:AMISAD_FIXTURE_TRACE.out" -error_path "$env:AMISAD_FIXTURE_TRACE.err" | Should -Be 1
         $record = Get-Content -LiteralPath "$env:AMISAD_FIXTURE_TRACE.json" -Raw | ConvertFrom-Json
-        $record.Stage | Should -Be 'Sync-AmisAdDemoKey'
+        $record.stage | Should -Be 'Sync-AmisAdDemoKey'
         $record.vm_name | Should -Be 'amisad-edge-b'
-        $record.Address | Should -Be '192.168.7.188'
+        $record.address | Should -Be '192.168.7.188'
         $record.probe_failure.exit_code | Should -Be 255
         $record.probe_failure.output | Should -Be 'Connection timed out'
     }
 
-    It '<Entry> writes stage logs to work/tmp and reads edge reports from log/cycle outside a cycle' -TestCases @(
-        @{ Entry = 'test/Initialize-AmisAdLab.ps1' }
-        @{ Entry = 'poc/build/Invoke-AmisAdScenarioSuite.ps1' }
+    It '<entry> writes stage logs to work/tmp and reads edge reports from log/cycle outside a cycle' -TestCases @(
+        @{ entry = 'test/Initialize-AmisAdLab.ps1' }
+        @{ entry = 'poc/build/Invoke-AmisAdScenarioSuite.ps1' }
     ) {
         param($entry)
         $saved_context = $env:YURUNA_CYCLE_CONTEXT
@@ -1137,9 +1137,9 @@ Export-ModuleMember -Function *
 }
 
 Describe 'AmisAd scenario lists' {
-    It 'has each scenario sequence in <List>' -TestCases @(
-        @{ List = 'poc/build/Invoke-AmisAdScenarioSuite.ps1' }
-        @{ List = 'test/amisad.end-to-end.yml' }
+    It 'has each scenario sequence in <list>' -TestCases @(
+        @{ list = 'poc/build/Invoke-AmisAdScenarioSuite.ps1' }
+        @{ list = 'test/amisad.end-to-end.yml' }
     ) {
         param($list)
         $sequences = @(Get-ChildItem -LiteralPath (Join-Path $script:repo_root 'poc/test') -Filter 'workload.guest.ubuntu.server.24.amisad-core.s*.yml' |
@@ -1215,19 +1215,19 @@ exit 0
 
 Describe 'AmisAd control snapshot' {
     AfterEach {
-        # Unqualified on purpose: Remove-Item does not resolve a global:
-        # qualifier on the function drive from a nested scope, so the fake
-        # would otherwise outlive the test that defined it.
+        # Do not add a global: qualifier. Remove-Item does not resolve it on
+        # the function drive from a nested scope, and then the fake stays
+        # after its test.
         if (Get-Command Save-UtmControlSnapshot -CommandType Function -ErrorAction SilentlyContinue) {
             Remove-Item -Path 'function:Save-UtmControlSnapshot' -Force
         }
     }
     BeforeAll {
         $script:snapshot_startup = @{
-            Ok = $false; Address = @{}; Lines = [string[]]@(); control_hung = $true; hung_edge = 'amisad-edge-b'
-            Missing = @('amisad-edge-a', 'amisad-edge-b')
-            State = @{
-                'amisad-edge-a' = @{ started = $true; ready = $false; vm_startup_error = 'started but never reported a fresh valid IP address'; kind = 'none'; attempts = 1 }
+            ok = $false; address = @{}; lines = [string[]]@(); control_hung = $true; hung_edge = 'amisad-edge-b'
+            missing = @('amisad-edge-a', 'amisad-edge-b')
+            state = @{
+                'amisad-edge-a' = @{ started = $true; ready = $false; vm_startup_error = 'started but did not report a new valid IP address'; kind = 'none'; attempts = 1 }
                 'amisad-edge-b' = @{ started = $false; ready = $false; vm_startup_error = 'hung'; kind = 'apple-event'; attempts = 1 }
             }
         }
@@ -1242,13 +1242,13 @@ Describe 'AmisAd control snapshot' {
         $script:snapshot_args = $null
         Set-Item -Path 'function:global:Save-UtmControlSnapshot' -Value {
             [CmdletBinding(SupportsShouldProcess)] param([string]$output_directory, [string]$trigger, [string]$vm_name)
-            $script:snapshot_args = @{ output_directory = $output_directory; Trigger = $trigger; vm_name = $vm_name }
-            return [pscustomobject]@{ Written = $true; Path = (Join-Path $output_directory "utm-control-snapshot.$trigger.json") }
+            $script:snapshot_args = @{ output_directory = $output_directory; trigger = $trigger; vm_name = $vm_name }
+            return [pscustomobject]@{ written = $true; path = (Join-Path $output_directory "utm-control-snapshot.$trigger.json") }
         }
         $result = Save-AmisAdControlSnapshot -edge_startup $script:snapshot_startup -log_dir $script:logs
-        $result.Written | Should -BeTrue
+        $result.written | Should -BeTrue
         $script:snapshot_args.output_directory | Should -Be $script:logs
-        $script:snapshot_args.Trigger | Should -Be 'amisad-edge-start'
+        $script:snapshot_args.trigger | Should -Be 'amisad-edge-start'
         $script:snapshot_args.vm_name | Should -Be 'amisad-edge-a'
     }
 
@@ -1258,8 +1258,9 @@ Describe 'AmisAd control snapshot' {
         $result | Should -BeNullOrEmpty
     }
 
-    # Runs last in this block: the driver fakes above must not outlive their
-    # tests, or the no-driver case passes only because it happens to run first.
+    # Runs last in this block. The driver fakes above must not stay after their
+    # tests. If they stay, the no-driver case passes only because it runs
+    # first.
     It 'leaves no driver fake behind for the tests that follow' {
         Get-Command Save-UtmControlSnapshot -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
         Save-AmisAdControlSnapshot -edge_startup $script:snapshot_startup -log_dir $script:logs | Should -BeNullOrEmpty
@@ -1303,7 +1304,7 @@ Export-ModuleMember -Function Get-Password
     It 'returns unavailable records for a missing root without reusing another root cache' {
         $result = Get-DemoPersonaSecret -yuruna_root '' -Usernames @('fixture-three')
         $result.Count | Should -Be 1
-        $result[0].password | Should -Match '^<vault error: framework checkout not located;'
+        $result[0].password | Should -Match '^<vault error: framework checkout not located\.'
         $result = Get-DemoPersonaSecret -yuruna_root (Join-Path $script:fixture_root 'missing') -Usernames @('fixture-three')
         $result[0].password | Should -Match '^<vault error:'
         @(Get-Content -LiteralPath $script:vault_reads).Count | Should -Be 3
@@ -1336,13 +1337,13 @@ Export-ModuleMember -Function Get-Password
     }
 }
 
-# A page on another site can make its own name resolve to 127.0.0.1 (DNS
-# rebinding); its requests then reach the demo from a loopback peer.
+# A page on a different site can make its name resolve to 127.0.0.1 (DNS
+# rebinding). Then its requests get to the demo from a loopback peer.
 Describe 'AmisAd demo requests name this machine' {
     BeforeAll {
         function New-DemoRequest {
             [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-                Justification = 'Test helper: builds an in-memory request object; changes no system state.')]
+                Justification = 'Test helper: builds an in-memory request object. It changes no system state.')]
             [CmdletBinding()]
             param([string]$url, [string]$peer = '127.0.0.1', [string]$origin = '', [string]$method = 'GET')
             $headers = @{}
@@ -1353,12 +1354,12 @@ Describe 'AmisAd demo requests name this machine' {
             }
         }
     }
-    It 'answers <Url> with <Expected>' -TestCases @(
-        @{ Url = 'http://localhost:8080/'; Expected = $true }
-        @{ Url = 'http://127.0.0.1:8080/'; Expected = $true }
-        @{ Url = 'http://[::1]:8080/'; Expected = $true }
-        @{ Url = 'http://192.0.2.77:8080/'; Expected = $true; Bind = '192.0.2.77' }
-        @{ Url = 'http://attacker.example:8080/'; Expected = $false }
+    It 'answers <url> with <expected>' -TestCases @(
+        @{ url = 'http://localhost:8080/'; expected = $true }
+        @{ url = 'http://127.0.0.1:8080/'; expected = $true }
+        @{ url = 'http://[::1]:8080/'; expected = $true }
+        @{ url = 'http://192.0.2.77:8080/'; expected = $true; bind = '192.0.2.77' }
+        @{ url = 'http://attacker.example:8080/'; expected = $false }
     ) {
         param($url, $expected, $bind)
         $bind_address = if ($bind) { $bind } else { 'any' }
@@ -1377,8 +1378,8 @@ Describe 'AmisAd demo requests name this machine' {
         Test-DemoSameOrigin -Request (New-DemoRequest -Url 'http://localhost:8080/api/journal' -Method POST -Origin 'http://localhost:8080') | Should -BeTrue
         Test-DemoSameOrigin -Request (New-DemoRequest -Url 'http://localhost:8080/api/journal' -Method POST -Origin 'https://attacker.example') | Should -BeFalse
     }
-    It 'checks the host, then the origin, before any route in <Server>' -TestCases @(
-        @{ Server = 'poc/demo/data-view/Start-AmisAdDataViewDemo.ps1' }, @{ Server = 'poc/demo/by-act/Start-AmisAdByActDemo.ps1' }
+    It 'checks the host, then the origin, before any route in <server>' -TestCases @(
+        @{ server = 'poc/demo/data-view/Start-AmisAdDataViewDemo.ps1' }, @{ server = 'poc/demo/by-act/Start-AmisAdByActDemo.ps1' }
     ) {
         param($server)
         $text = Get-Content -Raw -LiteralPath (Join-Path $script:repo_root $server)
@@ -1388,6 +1389,28 @@ Describe 'AmisAd demo requests name this machine' {
         $host_check | Should -BeGreaterThan 0
         $origin_check | Should -BeGreaterThan $host_check
         $first_route | Should -BeGreaterThan $origin_check
+    }
+}
+
+Describe 'AmisAd unresolved VM address' {
+    It 'names a parameter of <server> in the response for <vm>' -TestCases @(
+        foreach ($server in 'poc/demo/data-view/Start-AmisAdDataViewDemo.ps1', 'poc/demo/by-act/Start-AmisAdByActDemo.ps1') {
+            foreach ($vm in 'amisad-core', 'edge-a', 'edge-b') { @{ server = $server; vm = $vm } }
+        }
+    ) {
+        param($server, $vm)
+        $tokens = $null; $parse_errors = $null
+        $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $script:repo_root $server), [ref]$tokens, [ref]$parse_errors)
+        $message = @($ast.FindAll({ param($node)
+                    $node -is [Management.Automation.Language.StringConstantExpressionAst] -or
+                    $node -is [Management.Automation.Language.ExpandableStringExpressionAst] }, $true) |
+                Where-Object { $_.Value -match '^The IP address of .* is unknown\.' -and ($_.Value -match 'amisad-core') -eq ($vm -eq 'amisad-core') })
+        $message.Count | Should -Be 1
+        $null = $vm -match '^(.*)$'
+        $text = & ([scriptblock]::Create($message[0].Extent.Text))
+        $text | Should -BeLike "The IP address of $vm is unknown. Start the server again with -* <ip>."
+        $null = $text -match ' -(?<name>\S+) <ip>\.$'
+        $ast.ParamBlock.Parameters.Name.VariablePath.UserPath | Should -Contain $Matches['name']
     }
 }
 
@@ -1434,28 +1457,28 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 public sealed class AmisAdFixtureContent : StringContent {
-    public bool WasDisposed;
+    public bool was_disposed;
     public AmisAdFixtureContent() : base("fixture response", Encoding.UTF8, "application/json") { }
-    protected override void Dispose(bool disposing) { WasDisposed = true; base.Dispose(disposing); }
+    protected override void Dispose(bool disposing) { was_disposed = true; base.Dispose(disposing); }
 }
 public sealed class AmisAdFixtureHandler : HttpMessageHandler {
-    public HttpRequestMessage Request;
-    public string RequestBody;
-    public readonly AmisAdFixtureContent Content = new AmisAdFixtureContent();
-    public bool Fail;
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) {
-        Request = request;
-        RequestBody = request.Content.ReadAsStringAsync().GetAwaiter().GetResult();
-        if (Fail) return Task.FromException<HttpResponseMessage>(new HttpRequestException("fixture failure"));
-        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Gone) { Content = Content });
+    public HttpRequestMessage request;
+    public string request_body;
+    public readonly AmisAdFixtureContent content = new AmisAdFixtureContent();
+    public bool fail;
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage message, CancellationToken token) {
+        request = message;
+        request_body = message.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+        if (fail) return Task.FromException<HttpResponseMessage>(new HttpRequestException("fixture failure"));
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Gone) { Content = content });
     }
 }
 '@
         }
     }
 
-    It 'preserves POST payload/status and disposes both messages in <Server>' -TestCases @(
-        @{ Server = 'by-act' }, @{ Server = 'data-view' }
+    It 'preserves POST payload/status and disposes both messages in <server>' -TestCases @(
+        @{ server = 'by-act' }, @{ server = 'data-view' }
     ) {
         param($server)
         $source_path = Join-Path $script:repo_root "poc/demo/$server/$($script:demo_script[$server])"
@@ -1475,10 +1498,10 @@ public sealed class AmisAdFixtureHandler : HttpMessageHandler {
             Invoke-DemoProxyRequest -Request $request -Response $response -target_base 'http://fixture.invalid' -Rest '/example'
             $response.StatusCode | Should -Be 410
             [Text.Encoding]::UTF8.GetString($output.ToArray()) | Should -Be 'fixture response'
-            $handler.Request.RequestUri.AbsoluteUri | Should -Be 'http://fixture.invalid/example?fixture=1'
-            $handler.RequestBody | Should -Be '{"fixture":true}'
-            $handler.Content.WasDisposed | Should -BeTrue
-            { $handler.Request.Content.ReadAsStringAsync().GetAwaiter().GetResult() } | Should -Throw
+            $handler.request.RequestUri.AbsoluteUri | Should -Be 'http://fixture.invalid/example?fixture=1'
+            $handler.request_body | Should -Be '{"fixture":true}'
+            $handler.content.was_disposed | Should -BeTrue
+            { $handler.request.Content.ReadAsStringAsync().GetAwaiter().GetResult() } | Should -Throw
             $request_body_stream.CanRead | Should -BeFalse
             $proxy_down_until.Count | Should -Be 0
         } finally {
@@ -1486,8 +1509,8 @@ public sealed class AmisAdFixtureHandler : HttpMessageHandler {
         }
     }
 
-    It 'still disposes the outgoing request when <Server> cannot send it' -TestCases @(
-        @{ Server = 'by-act' }, @{ Server = 'data-view' }
+    It 'still disposes the outgoing request when <server> cannot send it' -TestCases @(
+        @{ server = 'by-act' }, @{ server = 'data-view' }
     ) {
         param($server)
         $source_path = Join-Path $script:repo_root "poc/demo/$server/$($script:demo_script[$server])"
@@ -1496,7 +1519,7 @@ public sealed class AmisAdFixtureHandler : HttpMessageHandler {
         $functions = $ast.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -in @('Invoke-DemoProxyRequest', 'Read-RequestBody') }, $false)
         foreach ($function in $functions) { . ([scriptblock]::Create($function.Extent.Text)) }
         $handler = [AmisAdFixtureHandler]::new()
-        $handler.Fail = $true
+        $handler.fail = $true
         $http = [Net.Http.HttpClient]::new($handler)
         # data-view's Invoke-DemoProxyRequest also reads its quiet-period table from the server's scope.
         $proxy_down_until = @{}
@@ -1507,19 +1530,20 @@ public sealed class AmisAdFixtureHandler : HttpMessageHandler {
         try {
             Invoke-DemoProxyRequest -Request $request -Response $response -target_base 'http://fixture.invalid' -Rest '/example'
             $response.StatusCode | Should -Be 502
-            { $handler.Request.Content.ReadAsStringAsync().GetAwaiter().GetResult() } | Should -Throw
+            { $handler.request.Content.ReadAsStringAsync().GetAwaiter().GetResult() } | Should -Throw
             $proxy_down_until.Count | Should -Be 0
         } finally {
-            $http.Dispose(); $handler.Content.Dispose(); $request_body_stream.Dispose(); $output.Dispose()
+            $http.Dispose(); $handler.content.Dispose(); $request_body_stream.Dispose(); $output.Dispose()
         }
     }
 }
 
-# The demo hosts bind every interface, so their proxy is a path from the LAN to
-# amisad-core; it reaches only the service NodePorts the deploy step exposes.
+# The demo hosts bind all network interfaces. Thus their proxy is a path from
+# the LAN to amisad-core, but only to the service NodePorts that the deploy
+# step exposes.
 Describe 'AmisAd demo proxy reaches only the service NodePorts' {
-    It 'routes only 30080-30089 to amisad-core in <Server>' -TestCases @(
-        @{ Server = 'by-act' }, @{ Server = 'data-view' }
+    It 'routes only 30080-30089 to amisad-core in <server>' -TestCases @(
+        @{ server = 'by-act' }, @{ server = 'data-view' }
     ) {
         param($server)
         $demo_root = Join-Path $script:repo_root "poc/demo/$server"
@@ -1552,9 +1576,9 @@ Describe 'AmisAd demo proxy reaches only the service NodePorts' {
     }
 }
 
-# A stopped VM answers no connection, and the data window keeps requests to each
-# of its services in flight; the proxy stops dialing it for a while so every
-# other request does not wait behind those.
+# A stopped VM answers no connection, and the data window always has open
+# requests to each of its services. Thus the proxy does not dial it for some
+# time, and other requests do not wait behind these.
 Describe 'AmisAd data-view proxy and a VM that does not answer' {
     BeforeAll {
         if (-not ('AmisAdUnansweredHandler' -as [type])) {
@@ -1565,11 +1589,11 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 public sealed class AmisAdUnansweredHandler : HttpMessageHandler {
-    public int Calls;
-    public Exception Failure;
+    public int calls;
+    public Exception failure;
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token) {
-        Interlocked.Increment(ref Calls);
-        if (Failure != null) return Task.FromException<HttpResponseMessage>(Failure);
+        Interlocked.Increment(ref calls);
+        if (failure != null) return Task.FromException<HttpResponseMessage>(failure);
         return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") });
     }
 }
@@ -1580,14 +1604,14 @@ public sealed class AmisAdUnansweredHandler : HttpMessageHandler {
         $script:data_view_ast = [Management.Automation.Language.Parser]::ParseFile($source_path, [ref]$tokens, [ref]$parse_errors)
         $functions = $script:data_view_ast.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -in @('Invoke-DemoProxyRequest', 'Read-RequestBody') }, $false)
         foreach ($function in $functions) { . ([scriptblock]::Create($function.Extent.Text)) }
-        # One proxied GET, answered through whatever $http and $proxy_down_until the caller holds.
+        # One proxied GET, with an answer through the $http and $proxy_down_until of the caller.
         function Invoke-FixtureGet([string]$target_base) {
             $output = [IO.MemoryStream]::new()
             $request = [pscustomobject]@{ HasEntityBody = $false; HttpMethod = 'GET'; Url = [uri]'http://localhost/' }
             $response = [pscustomobject]@{ StatusCode = 0; ContentType = ''; ContentLength64 = 0; Headers = @{}; OutputStream = $output }
             try {
                 Invoke-DemoProxyRequest -Request $request -Response $response -target_base $target_base -Rest '/health'
-                [pscustomobject]@{ Status = $response.StatusCode; Body = [Text.Encoding]::UTF8.GetString($output.ToArray()) }
+                [pscustomobject]@{ status = $response.StatusCode; body = [Text.Encoding]::UTF8.GetString($output.ToArray()) }
             } finally { $output.Dispose() }
         }
     }
@@ -1606,15 +1630,15 @@ public sealed class AmisAdUnansweredHandler : HttpMessageHandler {
 
     It 'stops dialing a VM whose address could not be reached and answers 502 at once' {
         $handler = [AmisAdUnansweredHandler]::new()
-        $handler.Failure = [Net.Http.HttpRequestException]::new('No route to host (192.0.2.10:30080)',
+        $handler.failure = [Net.Http.HttpRequestException]::new('No route to host (192.0.2.10:30080)',
             [Net.Sockets.SocketException]::new([int][Net.Sockets.SocketError]::HostUnreachable))
         $http = [Net.Http.HttpClient]::new($handler)
         $proxy_down_until = @{}
         try {
             $answers = @(foreach ($port in 30080..30089) { Invoke-FixtureGet -target_base "http://192.0.2.10:$port" })
-            $handler.Calls | Should -Be 1
-            @($answers | Where-Object Status -EQ 502).Count | Should -Be 10
-            $answers[-1].Body | Should -Match '192\.0\.2\.10 did not answer a connection attempt; asking again after'
+            $handler.calls | Should -Be 1
+            @($answers | Where-Object status -EQ 502).Count | Should -Be 10
+            $answers[-1].body | Should -Match '192\.0\.2\.10 did not answer a connection attempt\. The next attempt is after'
             $quiet = ($proxy_down_until['192.0.2.10'] - [DateTime]::UtcNow).TotalSeconds
             $quiet | Should -BeGreaterThan 25
             $quiet | Should -BeLessOrEqual 30
@@ -1623,34 +1647,50 @@ public sealed class AmisAdUnansweredHandler : HttpMessageHandler {
 
     It 'treats a connect timeout the same way' {
         $handler = [AmisAdUnansweredHandler]::new()
-        $handler.Failure = [Threading.Tasks.TaskCanceledException]::new('The operation was canceled.',
+        $handler.failure = [Threading.Tasks.TaskCanceledException]::new('The operation was canceled.',
             [TimeoutException]::new('A connection could not be established within the configured ConnectTimeout.'))
         $http = [Net.Http.HttpClient]::new($handler)
         $proxy_down_until = @{}
         try {
             $answers = @(1..3 | ForEach-Object { Invoke-FixtureGet -target_base 'http://192.0.2.10:30082' })
-            $handler.Calls | Should -Be 1
-            @($answers | Where-Object Status -EQ 502).Count | Should -Be 3
+            $handler.calls | Should -Be 1
+            @($answers | Where-Object status -EQ 502).Count | Should -Be 3
             $proxy_down_until.Keys | Should -Be @('192.0.2.10')
         } finally { $http.Dispose() }
     }
 
-    It 'keeps asking a VM that <Case>' -TestCases @(
-        @{ Case = 'refused the connection'; Failure = [Net.Http.HttpRequestException]::new('Connection refused (192.0.2.10:30080)',
+    It 'sends no more requests to a VM after the socket error <socket_error>' -TestCases @(
+        @{ socket_error = 'HostDown' }, @{ socket_error = 'NetworkUnreachable' }, @{ socket_error = 'TimedOut' }
+    ) {
+        param($socket_error)
+        $handler = [AmisAdUnansweredHandler]::new()
+        $handler.failure = [Net.Http.HttpRequestException]::new('No connection (192.0.2.10:30080)',
+            [Net.Sockets.SocketException]::new([int][Net.Sockets.SocketError]$socket_error))
+        $http = [Net.Http.HttpClient]::new($handler)
+        $proxy_down_until = @{}
+        try {
+            $answers = @(1..3 | ForEach-Object { Invoke-FixtureGet -target_base 'http://192.0.2.10:30080' })
+            $handler.calls | Should -Be 1
+            @($answers | Where-Object status -EQ 502).Count | Should -Be 3
+        } finally { $http.Dispose() }
+    }
+
+    It 'keeps asking a VM that <case>' -TestCases @(
+        @{ case = 'refused the connection'; failure = [Net.Http.HttpRequestException]::new('Connection refused (192.0.2.10:30080)',
                 [Net.Sockets.SocketException]::new([int][Net.Sockets.SocketError]::ConnectionRefused)) }
-        @{ Case = 'answered after the deadline'; Failure = [Threading.Tasks.TaskCanceledException]::new('The operation was canceled.',
+        @{ case = 'answered after the deadline'; failure = [Threading.Tasks.TaskCanceledException]::new('The operation was canceled.',
                 [IO.IOException]::new('Unable to read data from the transport connection: Operation canceled.',
                     [Net.Sockets.SocketException]::new([int][Net.Sockets.SocketError]::OperationAborted))) }
     ) {
         param($case, $failure)
         $handler = [AmisAdUnansweredHandler]::new()
-        $handler.Failure = $failure
+        $handler.failure = $failure
         $http = [Net.Http.HttpClient]::new($handler)
         $proxy_down_until = @{}
         try {
             $answers = @(1..3 | ForEach-Object { Invoke-FixtureGet -target_base 'http://192.0.2.10:30080' })
-            $handler.Calls | Should -Be 3 -Because $case
-            @($answers | Where-Object Status -EQ 502).Count | Should -Be 3
+            $handler.calls | Should -Be 3 -Because $case
+            @($answers | Where-Object status -EQ 502).Count | Should -Be 3
             $proxy_down_until.Count | Should -Be 0
         } finally { $http.Dispose() }
     }
@@ -1660,8 +1700,8 @@ public sealed class AmisAdUnansweredHandler : HttpMessageHandler {
         $http = [Net.Http.HttpClient]::new($handler)
         $proxy_down_until = @{ '192.0.2.10' = [DateTime]::UtcNow.AddSeconds(-1) }
         try {
-            (Invoke-FixtureGet -target_base 'http://192.0.2.10:30080').Status | Should -Be 200
-            $handler.Calls | Should -Be 1
+            (Invoke-FixtureGet -target_base 'http://192.0.2.10:30080').status | Should -Be 200
+            $handler.calls | Should -Be 1
             $proxy_down_until['192.0.2.10'] | Should -BeLessThan ([DateTime]::UtcNow)
         } finally { $http.Dispose() }
     }
@@ -1671,20 +1711,21 @@ public sealed class AmisAdUnansweredHandler : HttpMessageHandler {
         $http = [Net.Http.HttpClient]::new($handler)
         $proxy_down_until = @{ '192.0.2.10' = [DateTime]::UtcNow.AddSeconds(30) }
         try {
-            (Invoke-FixtureGet -target_base 'http://192.0.2.10:30080').Status | Should -Be 502
-            $handler.Calls | Should -Be 0
-            (Invoke-FixtureGet -target_base 'http://192.0.2.11:30080').Status | Should -Be 200
-            $handler.Calls | Should -Be 1
+            (Invoke-FixtureGet -target_base 'http://192.0.2.10:30080').status | Should -Be 502
+            $handler.calls | Should -Be 0
+            (Invoke-FixtureGet -target_base 'http://192.0.2.11:30080').status | Should -Be 200
+            $handler.calls | Should -Be 1
             $proxy_down_until.Keys | Should -Be @('192.0.2.10')
         } finally { $http.Dispose() }
     }
 }
 
-# Both consoles run poc/demo/common/scenario-script.js, which sits beside their
-# own folders, so each server maps /common/ there and to nothing above it.
+# The two consoles run poc/demo/common/scenario-script.js, adjacent to their
+# folders. Thus each server maps /common/ only there and not to a folder above
+# it.
 Describe 'AmisAd demo scenario script' {
-    It 'serves the one scenario script to <Server>' -TestCases @(
-        @{ Server = 'by-act' }, @{ Server = 'data-view' }
+    It 'serves the one scenario script to <server>' -TestCases @(
+        @{ server = 'by-act' }, @{ server = 'data-view' }
     ) {
         param($server)
         $demo_root = Join-Path $script:repo_root "poc/demo/$server"
@@ -1701,25 +1742,25 @@ Describe 'AmisAd demo scenario script' {
             $body = [IO.MemoryStream]::new()
             $response = [pscustomobject]@{ StatusCode = 0; ContentType = ''; ContentLength64 = 0; Headers = @{}; OutputStream = $body }
             Send-DemoStaticFile -Response $response -url_path $url_path
-            [pscustomobject]@{ Status = $response.StatusCode; Type = $response.ContentType; Bytes = $body.ToArray() }
+            [pscustomobject]@{ status = $response.StatusCode; type = $response.ContentType; bytes = $body.ToArray() }
         }
 
         $shared = & $serve '/common/scenario-script.js'
-        $shared.Status | Should -Be 200
-        $shared.Type | Should -Be 'text/javascript; charset=utf-8'
+        $shared.status | Should -Be 200
+        $shared.type | Should -Be 'text/javascript; charset=utf-8'
         $expected = [IO.File]::ReadAllBytes((Join-Path $script:repo_root 'poc/demo/common/scenario-script.js'))
-        [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($shared.Bytes)) |
+        [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($shared.bytes)) |
             Should -Be ([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($expected)))
-        (& $serve '/art/icon.svg').Status | Should -Be 200
-        (& $serve '/').Type | Should -Be 'text/html; charset=utf-8'
-        # A real file outside common/, so only the containment check can refuse it.
+        (& $serve '/art/icon.svg').status | Should -Be 200
+        (& $serve '/').type | Should -Be 'text/html; charset=utf-8'
+        # A real file outside common/: only the containment check can reject it.
         Test-Path -LiteralPath (Join-Path $script:repo_root 'test/AmisAd.Lab.psm1') -PathType Leaf | Should -BeTrue
-        (& $serve '/common/../../../test/AmisAd.Lab.psm1').Status | Should -Be 404
+        (& $serve '/common/../../../test/AmisAd.Lab.psm1').status | Should -Be 404
     }
 
     # A folder whose name only starts with a served root's name is outside it.
-    It 'refuses a sibling folder of each served root in <Server>' -TestCases @(
-        @{ Server = 'by-act' }, @{ Server = 'data-view' }
+    It 'refuses a sibling folder of each served root in <server>' -TestCases @(
+        @{ server = 'by-act' }, @{ server = 'data-view' }
     ) {
         param($server)
         $tokens = $null; $parse_errors = $null
@@ -1728,8 +1769,9 @@ Describe 'AmisAd demo scenario script' {
                     ($node -is [Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -in '$art_root', '$mime') -or
                     ($node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Send-DemoStaticFile') }, $false))
         $definitions.Count | Should -Be 3
-        # The repository's layout under a private root, with a real file in a
-        # sibling of each served folder; the server derives $art_root from it.
+        # The layout of the repository in a private root, with a file in a
+        # sibling of each served folder. The server calculates $art_root from
+        # it.
         $demo_root = Join-Path $TestDrive "sibling-$server/poc/demo/$server"
         foreach ($file in 'ui/page.html', '../common/scenario-script.js', '../../components/art/icon.svg',
             "../$server-x/leak.html", '../common-x/leak.js', '../../components/art-x/leak.svg') {
@@ -1755,11 +1797,11 @@ Describe 'AmisAd demo scenario script' {
     }
 }
 
-# The core->edge SSH key. The private half is generated inside the cluster VM and never
-# leaves it; the host reads only the public half and writes it into the edges over
-# the harness SSH channel. These cases pin the parts of that hand-off that a wrong
-# edit would silently break: what is accepted from a guest, what an edge is told to
-# do, what the driver does when a step fails, and that nothing private is read.
+# The core->edge SSH key. The private half is made in the cluster VM and stays there.
+# The host reads only the public half and writes it into the edges through the harness
+# SSH channel. These cases test the parts of that hand-off that an incorrect edit
+# breaks without a message. They test the accepted guest input, the command for an
+# edge, the driver actions after an error, and that no private data is read.
 Describe 'AmisAd demo key hand-off' {
     BeforeAll {
         # A real ed25519 public key and the fingerprint ssh-keygen -l prints for it.
@@ -1776,18 +1818,18 @@ Describe 'AmisAd demo key hand-off' {
             ConvertTo-AmisAdDemoPublicKey -Text ($script:public_line -replace ' amisad-demo$', '') | Should -Be $script:public_line
         }
 
-        It 'refuses <Case> and builds nothing from it' -TestCases @(
-            @{ Case = 'a private key block'; Text = "-----BEGIN OPENSSH PRIVATE KEY-----`nb3BlbnNzaC1rZXktdjEAAAAA`n-----END OPENSSH PRIVATE KEY-----" }
-            @{ Case = 'nothing'; Text = '' }
-            @{ Case = 'two keys'; Text = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIuJrt/8WhXzBmDf0aFbjuT8mVlK/UqFz1dYvOQddkes a`nssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMXDzPQHGoQt3kLvzKj5yG2cE1yBC0w0pGZ0pTgLq1Jm b" }
-            @{ Case = 'an RSA key'; Text = 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7 amisad-demo' }
-            @{ Case = 'a truncated key'; Text = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIuJrt amisad-demo' }
-            @{ Case = 'shell metacharacters in the body'; Text = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI'; reboot; echo '0123456789012345678901234567890123 amisad-demo" }
-            @{ Case = 'a key with a command option in front'; Text = 'command="reboot" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIuJrt/8WhXzBmDf0aFbjuT8mVlK/UqFz1dYvOQddkes amisad-demo' }
+        It 'refuses <case> and builds nothing from it' -TestCases @(
+            @{ case = 'a private key block'; text = "-----BEGIN OPENSSH PRIVATE KEY-----`nb3BlbnNzaC1rZXktdjEAAAAA`n-----END OPENSSH PRIVATE KEY-----" }
+            @{ case = 'nothing'; text = '' }
+            @{ case = 'two keys'; text = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIuJrt/8WhXzBmDf0aFbjuT8mVlK/UqFz1dYvOQddkes a`nssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMXDzPQHGoQt3kLvzKj5yG2cE1yBC0w0pGZ0pTgLq1Jm b" }
+            @{ case = 'an RSA key'; text = 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7 amisad-demo' }
+            @{ case = 'a truncated key'; text = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIuJrt amisad-demo' }
+            @{ case = 'shell metacharacters in the body'; text = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI'; reboot; echo '0123456789012345678901234567890123 amisad-demo" }
+            @{ case = 'a key with a command option in front'; text = 'command="reboot" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIuJrt/8WhXzBmDf0aFbjuT8mVlK/UqFz1dYvOQddkes amisad-demo' }
         ) {
             param($case, $text)
             $null = $case
-            $arguments = @{ Text = $text }
+            $arguments = @{ text = $text }
             { ConvertTo-AmisAdDemoPublicKey @arguments } | Should -Throw
         }
 
@@ -1807,15 +1849,15 @@ Describe 'AmisAd demo key hand-off' {
                 if ($null -ne $existing) { [IO.File]::WriteAllText((Join-Path $ssh 'authorized_keys'), $existing, [Text.UTF8Encoding]::new($false)) }
                 Push-Location $work
                 try {
-                    # HOME is set inside bash from a relative path, so no host path has to
-                    # mean the same thing to the shell and to PowerShell.
+                    # bash sets HOME from a relative path. Thus the shell does not have to
+                    # read a host path of PowerShell.
                     $output = & $script:bash.Source -c ('HOME="$PWD/home"; export HOME; ' + $command) 2>&1
                     $code = $LASTEXITCODE
                 } finally { Pop-Location }
                 [pscustomobject]@{
-                    Code = $code; Output = ($output -join "`n")
-                    Keys = Join-Path $ssh 'authorized_keys'; Dir = $ssh
-                    Lines = @(if (Test-Path -LiteralPath (Join-Path $ssh 'authorized_keys')) { [IO.File]::ReadAllLines((Join-Path $ssh 'authorized_keys')) })
+                    code = $code; output = ($output -join "`n")
+                    keys = Join-Path $ssh 'authorized_keys'; dir = $ssh
+                    lines = @(if (Test-Path -LiteralPath (Join-Path $ssh 'authorized_keys')) { [IO.File]::ReadAllLines((Join-Path $ssh 'authorized_keys')) })
                 }
             }
         }
@@ -1843,36 +1885,37 @@ Describe 'AmisAd demo key hand-off' {
             $command = Get-AmisAdAuthorizeKeyCommand -public_key $script:public_line
             $stale = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOLDOLDOLDOLDOLDOLDOLDOLDOLDOLDOLDOLDOLDOLD amisad-demo'
             $first = Invoke-AuthorizeFixture -Command $command -Existing "$($script:other_line)`n$stale`n"
-            $first.Code | Should -Be 0 -Because $first.Output
-            $first.Lines | Should -Be @($script:other_line, $script:public_line)
-            # A second pass changes nothing: no duplicate, no reordering.
-            $again = Invoke-AuthorizeFixture -Command $command -Existing ($first.Lines -join "`n")
-            $again.Code | Should -Be 0 -Because $again.Output
-            $again.Lines | Should -Be @($script:other_line, $script:public_line)
+            $first.code | Should -Be 0 -Because $first.output
+            $first.lines | Should -Be @($script:other_line, $script:public_line)
+            # A second pass makes no change: no duplicate, the same sequence.
+            $again = Invoke-AuthorizeFixture -Command $command -Existing ($first.lines -join "`n")
+            $again.code | Should -Be 0 -Because $again.output
+            $again.lines | Should -Be @($script:other_line, $script:public_line)
         }
 
         It 'creates the directory and file when the edge has neither' -Skip:(-not (Get-Command bash -ErrorAction SilentlyContinue)) {
             $run = Invoke-AuthorizeFixture -Command (Get-AmisAdAuthorizeKeyCommand -public_key $script:public_line) -Existing $null
-            $run.Code | Should -Be 0 -Because $run.Output
-            $run.Lines | Should -Be @($script:public_line)
+            $run.code | Should -Be 0 -Because $run.output
+            $run.lines | Should -Be @($script:public_line)
             if ($IsLinux -or $IsMacOS) {
-                (Get-Item -Force -LiteralPath $run.Dir).UnixMode | Should -Be 'drwx------'
-                (Get-Item -Force -LiteralPath $run.Keys).UnixMode | Should -Be '-rw-------'
+                (Get-Item -Force -LiteralPath $run.dir).UnixMode | Should -Be 'drwx------'
+                (Get-Item -Force -LiteralPath $run.keys).UnixMode | Should -Be '-rw-------'
             }
         }
 
         It 'keeps a key that has no trailing newline and still appends on its own line' -Skip:(-not (Get-Command bash -ErrorAction SilentlyContinue)) {
             $run = Invoke-AuthorizeFixture -Command (Get-AmisAdAuthorizeKeyCommand -public_key $script:public_line) -Existing $script:other_line
-            $run.Code | Should -Be 0 -Because $run.Output
-            $run.Lines | Should -Be @($script:other_line, $script:public_line)
+            $run.code | Should -Be 0 -Because $run.output
+            $run.lines | Should -Be @($script:other_line, $script:public_line)
         }
 
         It 'leaves the old authorized_keys untouched when a step fails' -Skip:(-not (Get-Command bash -ErrorAction SilentlyContinue)) {
-            # awk is shadowed by a failing stand-in; the chain must stop before the move.
+            # A stand-in that returns an error replaces awk. The chain must stop before
+            # the move.
             $command = 'awk() { return 1; }; ' + (Get-AmisAdAuthorizeKeyCommand -public_key $script:public_line)
             $run = Invoke-AuthorizeFixture -Command $command -Existing "$($script:other_line)`n"
-            $run.Code | Should -Not -Be 0
-            $run.Lines | Should -Be @($script:other_line)
+            $run.code | Should -Not -Be 0
+            $run.lines | Should -Be @($script:other_line)
         }
 
         It 'builds the login proof from validated parts only' {
@@ -1908,13 +1951,14 @@ Export-ModuleMember -Function Get-VMState, Start-YurunaVM, Set-KeyFixtureState
 '@ | Set-Content -LiteralPath $fixture_module
             Import-Module $fixture_module -Global -Force
 
-            # A guest double. Answers by what the command is; records every call.
+            # A guest double. The command selects its answer, and it records all
+            # calls.
             $script:calls = [System.Collections.Generic.List[hashtable]]::new()
             $script:answers = @{}
             $script:guest = {
                 param([string]$vm_name, [string]$user, [string]$command, [int]$timeout_seconds, [string]$address)
                 $null = $timeout_seconds
-                $script:calls.Add(@{ VM = $vm_name; User = $user; Command = $command; Address = $address })
+                $script:calls.Add(@{ vm = $vm_name; user = $user; command = $command; address = $address })
                 $kind = if ($command -eq 'true') { 'probe' }
                     elseif ($command -like 'cat *amisad-demo-key.pub*') { 'read' }
                     elseif ($command -like 'umask 077*') { 'authorize' }
@@ -1936,42 +1980,42 @@ Export-ModuleMember -Function Get-VMState, Start-YurunaVM, Set-KeyFixtureState
         It 'reads the public key, authorizes both edges, then proves each login from the core' {
             $result = Sync-AmisAdDemoKey -yuruna_root $script:fixture_root -invoke_guest $script:guest -poll_seconds 0 -ready_seconds 5 `
                 -edge_address @{ 'amisad-edge-a' = '192.0.2.11'; 'amisad-edge-b' = '192.0.2.12' } -Confirm:$false
-            $result.Ok | Should -BeTrue -Because ($result.Lines -join "`n")
-            $result.Fingerprint | Should -Be $script:fingerprint
-            ($script:calls | ForEach-Object { "$($_.VM)/$($_.User)@$($_.Address)" }) | Should -Be @(
+            $result.ok | Should -BeTrue -Because ($result.lines -join "`n")
+            $result.fingerprint | Should -Be $script:fingerprint
+            ($script:calls | ForEach-Object { "$($_.vm)/$($_.user)@$($_.address)" }) | Should -Be @(
                 'amisad-core/amisad-core-admin@', 'amisad-core/amisad-core-admin@',
                 'amisad-edge-a/amisad-edge-a-admin@192.0.2.11', 'amisad-edge-a/amisad-edge-a-admin@192.0.2.11',
                 'amisad-edge-b/amisad-edge-b-admin@192.0.2.12', 'amisad-edge-b/amisad-edge-b-admin@192.0.2.12',
                 'amisad-core/amisad-core-admin@', 'amisad-core/amisad-core-admin@')
-            $script:calls[2].Command | Should -Be 'true' -Because 'an address report does not prove sshd is accepting logins'
-            $script:calls[3].Command | Should -Match ([regex]::Escape($script:public_line))
-            $script:calls[6].Command | Should -Match 'amisad-edge-a-admin@192\.0\.2\.11 true$'
-            $script:calls[7].Command | Should -Match 'amisad-edge-b-admin@192\.0\.2\.12 true$'
-            ($result.Lines -join "`n") | Should -Match 'Reaching amisad-edge-a at 192\.0\.2\.11, the address it reported'
+            $script:calls[2].command | Should -Be 'true' -Because 'an address report does not prove sshd is accepting logins'
+            $script:calls[3].command | Should -Match ([regex]::Escape($script:public_line))
+            $script:calls[6].command | Should -Match 'amisad-edge-a-admin@192\.0\.2\.11 true$'
+            $script:calls[7].command | Should -Match 'amisad-edge-b-admin@192\.0\.2\.12 true$'
+            ($result.lines -join "`n") | Should -Match 'Connecting to amisad-edge-a at 192\.0\.2\.11, the address that it reported'
         }
 
         It 'reads only the public file and never copies the private key anywhere' {
             $null = Sync-AmisAdDemoKey -yuruna_root $script:fixture_root -invoke_guest $script:guest -poll_seconds 0 -ready_seconds 5 -Confirm:$false
             foreach ($call in $script:calls) {
-                # The private path may appear only as the identity of the login proof, which
-                # runs ON the core, and never as something to read out of it.
-                if ($call.Command -match 'amisad-demo-key(?!\.pub)') {
-                    $call.VM | Should -Be 'amisad-core'
-                    $call.Command | Should -Match '^ssh -i "\$HOME/\.ssh/amisad-demo-key" '
+                # The private path can be used only as the identity of the login proof,
+                # which runs ON the core. No command must read it from there.
+                if ($call.command -match 'amisad-demo-key(?!\.pub)') {
+                    $call.vm | Should -Be 'amisad-core'
+                    $call.command | Should -Match '^ssh -i "\$HOME/\.ssh/amisad-demo-key" '
                 }
-                $call.Command | Should -Not -Match '\b(scp|sftp|rsync)\b'
+                $call.command | Should -Not -Match '\b(scp|sftp|rsync)\b'
             }
         }
 
         It 'starts the core when it is not running, and stops when it will not start' {
             Set-KeyFixtureState -State 'off' -start_accepted $false
             $result = Sync-AmisAdDemoKey -yuruna_root $script:fixture_root -invoke_guest $script:guest -poll_seconds 0 -ready_seconds 5 -Confirm:$false
-            $result.Ok | Should -BeFalse
-            $result.Reason | Should -Match 'did not start'
+            $result.ok | Should -BeFalse
+            $result.reason | Should -Match 'did not start'
             $script:calls.Count | Should -Be 0
 
             Set-KeyFixtureState -State 'off' -start_accepted $true
-            (Sync-AmisAdDemoKey -yuruna_root $script:fixture_root -invoke_guest $script:guest -poll_seconds 0 -ready_seconds 5 -Confirm:$false).Ok | Should -BeTrue
+            (Sync-AmisAdDemoKey -yuruna_root $script:fixture_root -invoke_guest $script:guest -poll_seconds 0 -ready_seconds 5 -Confirm:$false).ok | Should -BeTrue
         }
 
         It 'reports the core startup stage and evidence before any guest or key operation' {
@@ -1981,104 +2025,104 @@ Export-ModuleMember -Function Get-VMState, Start-YurunaVM, Set-KeyFixtureState
                    error_code = '0x80070070'; host_storage = @{ status = 'insufficient'; free_bytes = 9GB } }
             }
             $result = Sync-AmisAdDemoKey -yuruna_root $script:fixture_root -invoke_guest $script:guest -Confirm:$false
-            $result.Ok | Should -BeFalse
-            $result.Stage | Should -Be 'Start-AmisAdCore'
+            $result.ok | Should -BeFalse
+            $result.stage | Should -Be 'Start-AmisAdCore'
             $result.vm_name | Should -Be 'amisad-core'
             $result.startup_failure.error_code | Should -Be '0x80070070'
             $result.startup_failure.host_storage.free_bytes | Should -Be 9GB
-            ($result.Lines -join "`n") | Should -Not -Match 'key hand-off failed|do not trust'
+            ($result.lines -join "`n") | Should -Not -Match 'key hand-off failed|do not trust'
             $script:calls.Count | Should -Be 0
         }
 
         It 'fails when the core never answers SSH' {
             $script:answers['probe'] = @{ success = $false; exit_code = 255; output = 'connection timed out' }
             $result = Sync-AmisAdDemoKey -yuruna_root $script:fixture_root -invoke_guest $script:guest -poll_seconds 0 -ready_seconds 0 -Confirm:$false
-            $result.Ok | Should -BeFalse
-            $result.Reason | Should -Match 'did not answer SSH'
-            ($script:calls | Where-Object { $_.VM -ne 'amisad-core' }).Count | Should -Be 0
+            $result.ok | Should -BeFalse
+            $result.reason | Should -Match 'did not answer SSH'
+            ($script:calls | Where-Object { $_.vm -ne 'amisad-core' }).Count | Should -Be 0
         }
 
-        It 'touches no edge when the core cannot give up a public key (<Case>)' -TestCases @(
-            @{ Case = 'the file is missing'; Output = 'cat: No such file or directory'; Success = $false }
-            @{ Case = 'it holds a private key'; Output = "-----BEGIN OPENSSH PRIVATE KEY-----`nb3BlbnNzaC1rZXktdjEAAAAA`n-----END OPENSSH PRIVATE KEY-----"; Success = $true }
-            @{ Case = 'it holds two keys'; Output = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIuJrt/8WhXzBmDf0aFbjuT8mVlK/UqFz1dYvOQddkes a`nssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMXDzPQHGoQt3kLvzKj5yG2cE1yBC0w0pGZ0pTgLq1Jm b"; Success = $true }
+        It 'touches no edge when the core cannot give up a public key (<case>)' -TestCases @(
+            @{ case = 'the file is missing'; output = 'cat: No such file or directory'; success = $false }
+            @{ case = 'it holds a private key'; output = "-----BEGIN OPENSSH PRIVATE KEY-----`nb3BlbnNzaC1rZXktdjEAAAAA`n-----END OPENSSH PRIVATE KEY-----"; success = $true }
+            @{ case = 'it holds two keys'; output = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIuJrt/8WhXzBmDf0aFbjuT8mVlK/UqFz1dYvOQddkes a`nssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMXDzPQHGoQt3kLvzKj5yG2cE1yBC0w0pGZ0pTgLq1Jm b"; success = $true }
         ) {
             param($case, $output, $success)
             $null = $case
             $script:answers['read'] = @{ success = $success; exit_code = $(if ($success) { 0 } else { 1 }); output = $output }
             $result = Sync-AmisAdDemoKey -yuruna_root $script:fixture_root -invoke_guest $script:guest -poll_seconds 0 -ready_seconds 5 -Confirm:$false
-            $result.Ok | Should -BeFalse
-            ($script:calls | Where-Object { $_.VM -like 'amisad-edge-*' }).Count | Should -Be 0
-            # What came out of the guest is never echoed into the report.
-            ($result.Lines -join "`n") | Should -Not -Match 'BEGIN OPENSSH PRIVATE KEY'
-            ($result.Lines -join "`n") | Should -Not -Match 'b3BlbnNzaC1rZXk'
+            $result.ok | Should -BeFalse
+            ($script:calls | Where-Object { $_.vm -like 'amisad-edge-*' }).Count | Should -Be 0
+            # The report must not contain the text from the guest.
+            ($result.lines -join "`n") | Should -Not -Match 'BEGIN OPENSSH PRIVATE KEY'
+            ($result.lines -join "`n") | Should -Not -Match 'b3BlbnNzaC1rZXk'
         }
 
         It 'waits for an edge to answer SSH at its reported address, and names that address when it never does' {
             $script:answers['probe|amisad-edge-a'] = @{ success = $false; exit_code = 255; output = 'Connection refused' }
             $result = Sync-AmisAdDemoKey -yuruna_root $script:fixture_root -invoke_guest $script:guest -poll_seconds 0 -ready_seconds 0 `
                 -edge_address @{ 'amisad-edge-a' = '192.0.2.11'; 'amisad-edge-b' = '192.0.2.12' } -Confirm:$false
-            $result.Ok | Should -BeFalse
-            $result.Reason | Should -Match 'amisad-edge-a did not answer SSH at 192\.0\.2\.11'
-            ($script:calls | Where-Object { $_.Command -like 'umask 077*' }).Count | Should -Be 0
+            $result.ok | Should -BeFalse
+            $result.reason | Should -Match 'amisad-edge-a did not answer SSH at 192\.0\.2\.11'
+            ($script:calls | Where-Object { $_.command -like 'umask 077*' }).Count | Should -Be 0
         }
 
         It 'identifies edge-b and retains the probe when it stops answering after its address report' {
             $script:answers['probe|amisad-edge-b'] = @{ success = $false; exit_code = 255; output = 'Connection timed out' }
             $result = Sync-AmisAdDemoKey -yuruna_root $script:fixture_root -invoke_guest $script:guest -poll_seconds 0 -ready_seconds 0 `
                 -edge_address @{ 'amisad-edge-a' = '192.168.7.61'; 'amisad-edge-b' = '192.168.7.188' } -Confirm:$false
-            $result.Ok | Should -BeFalse
-            $result.Stage | Should -Be 'Sync-AmisAdDemoKey'
+            $result.ok | Should -BeFalse
+            $result.stage | Should -Be 'Sync-AmisAdDemoKey'
             $result.vm_name | Should -Be 'amisad-edge-b'
-            $result.Address | Should -Be '192.168.7.188'
+            $result.address | Should -Be '192.168.7.188'
             $result.probe_failure.exit_code | Should -Be 255
             $result.probe_failure.output | Should -Be 'Connection timed out'
-            @($script:calls | Where-Object { $_.VM -eq 'amisad-edge-b' -and $_.Command -like 'umask 077*' }).Count | Should -Be 0
+            @($script:calls | Where-Object { $_.vm -eq 'amisad-edge-b' -and $_.command -like 'umask 077*' }).Count | Should -Be 0
         }
 
         It 'stops at the first edge that cannot be authorized and names it' {
             $script:answers['authorize|amisad-edge-a'] = @{ success = $false; exit_code = 255; output = 'Permission denied (publickey)' }
             $result = Sync-AmisAdDemoKey -yuruna_root $script:fixture_root -invoke_guest $script:guest -poll_seconds 0 -ready_seconds 5 -Confirm:$false
-            $result.Ok | Should -BeFalse
-            $result.Reason | Should -Match 'amisad-edge-a'
-            ($script:calls | Where-Object { $_.VM -eq 'amisad-edge-b' }).Count | Should -Be 0
-            ($script:calls | Where-Object { $_.Command -like 'ssh -i *' }).Count | Should -Be 0
+            $result.ok | Should -BeFalse
+            $result.reason | Should -Match 'amisad-edge-a'
+            ($script:calls | Where-Object { $_.vm -eq 'amisad-edge-b' }).Count | Should -Be 0
+            ($script:calls | Where-Object { $_.command -like 'ssh -i *' }).Count | Should -Be 0
         }
 
         It 'fails the warm-up when the core cannot log in to an edge with the key' {
             $script:answers['login|amisad-core'] = @{ success = $false; exit_code = 255; output = 'Permission denied (publickey)' }
             $result = Sync-AmisAdDemoKey -yuruna_root $script:fixture_root -invoke_guest $script:guest -poll_seconds 0 -ready_seconds 5 `
                 -edge_address @{ 'amisad-edge-a' = '192.0.2.11'; 'amisad-edge-b' = '192.0.2.12' } -Confirm:$false
-            $result.Ok | Should -BeFalse
-            $result.Reason | Should -Match 'cannot log in to amisad-edge-a'
+            $result.ok | Should -BeFalse
+            $result.reason | Should -Match 'cannot log in to amisad-edge-a'
         }
 
         It 'skips the login proof, loudly, for an edge with no known address' {
             $result = Sync-AmisAdDemoKey -yuruna_root $script:fixture_root -invoke_guest $script:guest -poll_seconds 0 -ready_seconds 5 -Confirm:$false
-            $result.Ok | Should -BeTrue
-            ($result.Lines -join "`n") | Should -Match 'Skipped the login check for amisad-edge-a'
-            ($script:calls | Where-Object { $_.Command -like 'ssh -i *' }).Count | Should -Be 0
+            $result.ok | Should -BeTrue
+            ($result.lines -join "`n") | Should -Match 'Skipped the login check for amisad-edge-a'
+            ($script:calls | Where-Object { $_.command -like 'ssh -i *' }).Count | Should -Be 0
         }
 
         It 'does nothing under -WhatIf' {
             $result = Sync-AmisAdDemoKey -yuruna_root $script:fixture_root -invoke_guest $script:guest -WhatIf
-            $result.Ok | Should -BeTrue
+            $result.ok | Should -BeTrue
             $script:calls.Count | Should -Be 0
         }
     }
 
     Context 'the default SSH channel when host discovery finds nothing' {
-        # The edges reported fresh addresses, but the host's own discovery
-        # returns nothing for them -- Invoke-GuestSsh then dials the bare VM
-        # name, which DNS cannot resolve. The hand-off must reach each edge at
-        # the address it reported, through the framework's -resolved_address.
+        # The edges reported new addresses, but the discovery of the host does
+        # not find them. Invoke-GuestSsh then dials the bare VM name, which
+        # DNS cannot resolve. The hand-off must use the reported address of
+        # each edge, with -resolved_address of the framework.
         BeforeEach {
             $script:amis_ad_ssh_calls = [System.Collections.Generic.List[hashtable]]::new()
             $script:amis_ad_public_line = $script:public_line
             Set-Item -Path 'function:global:Invoke-GuestSsh' -Value {
                 param([string]$vm_name, [string]$user, [string]$command, [int]$timeout_seconds, [string]$resolved_address)
                 $null = $timeout_seconds
-                $script:amis_ad_ssh_calls.Add(@{ VM = $vm_name; User = $user; Command = $command; resolved_address = $resolved_address })
+                $script:amis_ad_ssh_calls.Add(@{ vm = $vm_name; user = $user; command = $command; resolved_address = $resolved_address })
                 if ($vm_name -like 'amisad-edge-*' -and -not $resolved_address) {
                     return @{ success = $false; exit_code = 255; output = "ssh: Could not resolve hostname ${vm_name}: Name or service not known" }
                 }
@@ -2098,23 +2142,23 @@ Export-ModuleMember -Function Get-VMState, Start-YurunaVM, Set-KeyFixtureState
         It 'installs the key at the reported address and keeps the VM name and user' {
             $result = Sync-AmisAdDemoKey -yuruna_root $script:fixture_root -poll_seconds 0 -ready_seconds 5 `
                 -edge_address @{ 'amisad-edge-a' = '192.168.7.161'; 'amisad-edge-b' = '192.168.7.162' } -Confirm:$false
-            $result.Ok | Should -BeTrue -Because ($result.Lines -join "`n")
-            $edge_calls = @($script:amis_ad_ssh_calls | Where-Object { $_.VM -like 'amisad-edge-*' })
+            $result.ok | Should -BeTrue -Because ($result.lines -join "`n")
+            $edge_calls = @($script:amis_ad_ssh_calls | Where-Object { $_.vm -like 'amisad-edge-*' })
             $edge_calls.Count | Should -BeGreaterThan 0
             foreach ($call in $edge_calls) {
-                $call.User | Should -Be "$($call.VM)-admin"
-                $call.resolved_address | Should -Be $(if ($call.VM -eq 'amisad-edge-a') { '192.168.7.161' } else { '192.168.7.162' })
+                $call.user | Should -Be "$($call.vm)-admin"
+                $call.resolved_address | Should -Be $(if ($call.vm -eq 'amisad-edge-a') { '192.168.7.161' } else { '192.168.7.162' })
             }
-            # The core has no reported address, so it keeps ordinary discovery.
-            @($script:amis_ad_ssh_calls | Where-Object { $_.VM -eq 'amisad-core' -and $_.resolved_address }).Count | Should -Be 0
+            # The core has no reported address: it keeps the usual discovery.
+            @($script:amis_ad_ssh_calls | Where-Object { $_.vm -eq 'amisad-core' -and $_.resolved_address }).Count | Should -Be 0
         }
 
         It 'still uses discovery for an edge that reported nothing' {
             $result = Sync-AmisAdDemoKey -yuruna_root $script:fixture_root -poll_seconds 0 -ready_seconds 0 `
                 -edge_address @{ 'amisad-edge-b' = '192.168.7.162' } -Confirm:$false
-            $result.Ok | Should -BeFalse
-            $result.Reason | Should -Match 'amisad-edge-a did not answer SSH at its discovered address'
-            ($result.Lines -join "`n") | Should -Match 'No reported address for amisad-edge-a'
+            $result.ok | Should -BeFalse
+            $result.reason | Should -Match 'amisad-edge-a did not answer SSH at its discovered address'
+            ($result.lines -join "`n") | Should -Match 'No reported address for amisad-edge-a'
         }
     }
 }
@@ -2142,8 +2186,8 @@ Describe 'AmisAd edge address evidence' {
         $result = Save-AmisAdEdgeAddressEvidence -edge_vm 'amisad-edge-a', 'amisad-edge-b' -log_dir $script:evidence_dir `
             -edge_address @{ 'amisad-edge-a' = '192.168.7.161'; 'amisad-edge-b' = '192.168.7.162' } `
             -reported_at @{ 'amisad-edge-a' = '2026-10-18T13:24:10.0000000Z' }
-        $result.Written | Should -BeTrue
-        $text = Get-Content -LiteralPath $result.Path -Raw
+        $result.written | Should -BeTrue
+        $text = Get-Content -LiteralPath $result.path -Raw
         $text | Should -Match '"reported_at_utc": "2026-10-18T13:24:10\.0000000Z"'
         $record = $text | ConvertFrom-Json
         $a = $record.edges | Where-Object vm -eq 'amisad-edge-a'
@@ -2153,14 +2197,14 @@ Describe 'AmisAd edge address evidence' {
         $a.network_state_saved | Should -BeTrue
         ($record.edges | Where-Object vm -eq 'amisad-edge-b').discovered_address | Should -Be '192.168.7.162'
         $script:amis_ad_network_captures | Should -Be @("amisad-edge-a|$(Join-Path $script:evidence_dir 'amisad-edge-a')", "amisad-edge-b|$(Join-Path $script:evidence_dir 'amisad-edge-b')")
-        ($result.Lines -join "`n") | Should -Match 'amisad-edge-a: reported 192\.168\.7\.161; discovery now returns nothing'
+        ($result.lines -join "`n") | Should -Match 'amisad-edge-a: reported 192\.168\.7\.161; discovery now returns no address'
     }
 
     It 'never fails the stage when discovery throws, and records the error' {
         Set-Item -Path 'function:global:Get-VMIP' -Value { param([string]$vm_name) $null = $vm_name; throw 'WMI query timed out' }
         $result = Save-AmisAdEdgeAddressEvidence -edge_vm 'amisad-edge-a' -log_dir $script:evidence_dir
-        $result.Written | Should -BeTrue
-        $a = (Get-Content -LiteralPath $result.Path -Raw | ConvertFrom-Json).edges[0]
+        $result.written | Should -BeTrue
+        $a = (Get-Content -LiteralPath $result.path -Raw | ConvertFrom-Json).edges[0]
         $a.discovery_error | Should -Match 'WMI query timed out'
         $a.network_state_saved | Should -BeNullOrEmpty -Because 'a host whose driver has no capture verb records none'
     }
@@ -2173,7 +2217,7 @@ Describe 'AmisAd edge address evidence' {
             return $true
         }
         $result = Save-AmisAdEdgeAddressEvidence -edge_vm 'amisad-edge-a', 'amisad-edge-b' -additional_vm 'amisad-core' -log_dir $script:evidence_dir
-        $result.Written | Should -BeTrue
+        $result.written | Should -BeTrue
         foreach ($vm in 'amisad-edge-a', 'amisad-edge-b', 'amisad-core') {
             $record = Get-Content -LiteralPath (Join-Path $script:evidence_dir "$vm/vm-network.state.json") -Raw | ConvertFrom-Json
             $record.vm_name | Should -Be $vm
@@ -2197,8 +2241,8 @@ Describe 'AmisAd edge address evidence' {
             return $out_file
         }
         $result = Save-AmisAdEdgeAddressEvidence -edge_vm 'amisad-edge-a', 'amisad-edge-b' -additional_vm 'amisad-core', 'amisad-edge-b' -log_dir $script:evidence_dir
-        $result.Written | Should -BeTrue
-        $record = Get-Content -LiteralPath $result.Path -Raw | ConvertFrom-Json -AsHashtable
+        $result.written | Should -BeTrue
+        $record = Get-Content -LiteralPath $result.path -Raw | ConvertFrom-Json -AsHashtable
         $record.vm_diagnostics.Count | Should -Be 3
         $script:amis_ad_artifact_captures | Should -Be @('serial:amisad-edge-a', 'frame:amisad-edge-a', 'serial:amisad-edge-b', 'frame:amisad-edge-b', 'serial:amisad-core', 'frame:amisad-core')
         foreach ($vm in 'amisad-edge-a', 'amisad-edge-b', 'amisad-core') {
@@ -2226,8 +2270,8 @@ Describe 'AmisAd edge address evidence' {
         }
         $result = Save-AmisAdEdgeAddressEvidence -edge_vm 'amisad-edge-a', 'amisad-edge-b' -additional_vm 'amisad-core' `
             -edge_address @{ 'amisad-edge-b' = '192.168.7.188' } -log_dir $script:evidence_dir
-        $result.Written | Should -BeTrue
-        $record = Get-Content -LiteralPath $result.Path -Raw | ConvertFrom-Json -AsHashtable
+        $result.written | Should -BeTrue
+        $record = Get-Content -LiteralPath $result.path -Raw | ConvertFrom-Json -AsHashtable
         $record.vm_diagnostics['amisad-edge-a'].serial_capture.outcome | Should -Be 'error'
         $record.vm_diagnostics['amisad-edge-a'].serial_capture.reason | Should -Match 'serial reader unavailable'
         $record.vm_diagnostics['amisad-edge-a'].screenshot.outcome | Should -Be 'saved'
@@ -2240,8 +2284,8 @@ Describe 'AmisAd edge address evidence' {
 
     It 'records unavailable optional capture verbs without failing the evidence write' {
         $result = Save-AmisAdEdgeAddressEvidence -edge_vm 'amisad-edge-b' -log_dir $script:evidence_dir
-        $result.Written | Should -BeTrue
-        $record = Get-Content -LiteralPath $result.Path -Raw | ConvertFrom-Json -AsHashtable
+        $result.written | Should -BeTrue
+        $record = Get-Content -LiteralPath $result.path -Raw | ConvertFrom-Json -AsHashtable
         $record.vm_diagnostics['amisad-edge-b'].serial_capture.outcome | Should -Be 'unavailable'
         $record.vm_diagnostics['amisad-edge-b'].screenshot.outcome | Should -Be 'unavailable'
     }
@@ -2260,8 +2304,8 @@ Describe 'AmisAd edge address evidence' {
             return $out_file
         }
         $result = Save-AmisAdEdgeAddressEvidence -edge_vm 'amisad-edge-b' -log_dir $script:evidence_dir
-        $result.Written | Should -BeTrue
-        $record = Get-Content -LiteralPath $result.Path -Raw | ConvertFrom-Json -AsHashtable
+        $result.written | Should -BeTrue
+        $record = Get-Content -LiteralPath $result.path -Raw | ConvertFrom-Json -AsHashtable
         $record.vm_diagnostics['amisad-edge-b'].serial_capture.outcome | Should -Be 'not-saved'
         $record.vm_diagnostics['amisad-edge-b'].screenshot.outcome | Should -Be 'not-saved'
         Get-Content -LiteralPath (Join-Path $script:evidence_dir 'amisad-edge-b/serial-console.info.txt') | Should -Be 'no bytes for amisad-edge-b'
@@ -2276,8 +2320,8 @@ Describe 'AmisAd edge address evidence' {
             return $ppm_path
         }
         $result = Save-AmisAdEdgeAddressEvidence -edge_vm 'amisad-edge-b' -log_dir $script:evidence_dir
-        $result.Written | Should -BeTrue
-        $record = Get-Content -LiteralPath $result.Path -Raw | ConvertFrom-Json -AsHashtable
+        $result.written | Should -BeTrue
+        $record = Get-Content -LiteralPath $result.path -Raw | ConvertFrom-Json -AsHashtable
         $record.vm_diagnostics['amisad-edge-b'].screenshot.outcome | Should -Be 'saved'
         $record.vm_diagnostics['amisad-edge-b'].screenshot.path | Should -Be (Join-Path $script:evidence_dir 'amisad-edge-b/console.ppm')
         Get-Content -LiteralPath $record.vm_diagnostics['amisad-edge-b'].screenshot.path | Should -Be 'P3 1 1 255 0 0 0'
@@ -2294,18 +2338,18 @@ Describe 'AmisAd edge address evidence' {
             return $null
         }
         $result = Save-AmisAdEdgeAddressEvidence -edge_vm 'amisad-edge-b' -log_dir $script:evidence_dir
-        $result.Written | Should -BeTrue
-        $record = Get-Content -LiteralPath $result.Path -Raw | ConvertFrom-Json -AsHashtable
+        $result.written | Should -BeTrue
+        $record = Get-Content -LiteralPath $result.path -Raw | ConvertFrom-Json -AsHashtable
         $record.vm_diagnostics['amisad-edge-b'].screenshot.outcome | Should -Be 'not-saved'
         $record.vm_diagnostics['amisad-edge-b'].screenshot.path | Should -BeNullOrEmpty
         Get-Content -LiteralPath $old_frame | Should -Be 'previous frame'
     }
 }
 
-# Keeping the private key out of every served tree is a property of the whole
-# repository, not of one function, so it is held by reading the sources: a later
-# edit that brings the old shape back (a key made on the host, a key fetched from
-# the host service) fails here before it reaches a lab.
+# No served tree can contain the private key. This is a property of the full
+# repository, not of one function, thus the test reads the sources. It finds an
+# edit that uses the previous design again (a key made on the host, a key from
+# the host service) before it gets to a lab.
 Describe 'AmisAd key handling policy' {
     BeforeAll {
         $script:sources = @(Get-ChildItem -LiteralPath $script:repo_root -Recurse -File -Include '*.ps1', '*.psm1', '*.sh', '*.yml', '*.py', '*.cjs' |
@@ -2356,8 +2400,8 @@ Describe 'AmisAd key handling policy' {
     }
 
     It 'leaves the scenarios that reach an edge reading the key from the admin home of the cluster VM' {
-        # The scenarios reach an edge only through the shared helper, which
-        # holds the one login that names the key.
+        # The scenarios connect to an edge only through the shared helper. It
+        # has the only login that names the key.
         $helper = Get-Content -LiteralPath (Join-Path $script:repo_root 'poc/test/amisad-scenario.sh') -Raw
         $helper | Should -Match 'ssh_opts=\(-i "\$REAL_HOME/\.ssh/amisad-demo-key"'
         $scenarios = @($script:sources | Where-Object { $_.Name -match '^ubuntu\.server\.24\.amisad-core\.s\d{3}\..+\.sh$' })
@@ -2396,7 +2440,7 @@ function Get-ExtensionHostAddress {
     return @()
 }
 function Get-ExtensionHostLastOutcome {
-    return @{ Area = 'stash-service'; Outcome = 'no-host'; Detail = '404 -- no live host'; Uri = 'http://pool/api/extension-hosts?area=stash-service' }
+    return @{ area = 'stash-service'; outcome = 'no-host'; detail = '404 -- no live host'; uri = 'http://pool/api/extension-hosts?area=stash-service' }
 }
 Export-ModuleMember -Function Get-ExtensionHostAddress, Get-ExtensionHostLastOutcome
 '@ | Set-Content -LiteralPath (Join-Path $modules_dir 'Test.Extension.psm1')
@@ -2416,35 +2460,35 @@ Export-ModuleMember -Function Get-ExtensionHostAddress, Get-ExtensionHostLastOut
     It 'retains the discovery endpoint and its no-host response for every failed attempt' {
         $env:AMISAD_TEST_STASH_MODE = 'no-host'
         $r = Resolve-StashService -yuruna_root $script:stash_framework
-        $r.Address | Should -BeNullOrEmpty
-        $r.Failures.Count | Should -Be 4
-        $r.Failures[3].area | Should -Be 'stash-service'
-        $r.Failures[3].outcome | Should -Be 'no-host'
-        $r.Failures[3].endpoint | Should -Be 'http://pool/api/extension-hosts?area=stash-service'
-        $r.Failures[3].detail | Should -Be '404 -- no live host'
-        $r.Failures[3].attempt | Should -Be 4
+        $r.address | Should -BeNullOrEmpty
+        $r.failures.Count | Should -Be 4
+        $r.failures[3].area | Should -Be 'stash-service'
+        $r.failures[3].outcome | Should -Be 'no-host'
+        $r.failures[3].endpoint | Should -Be 'http://pool/api/extension-hosts?area=stash-service'
+        $r.failures[3].detail | Should -Be '404 -- no live host'
+        $r.failures[3].attempt | Should -Be 4
     }
     It 'retains a discovery exception instead of reusing an unrelated pool outcome' {
         $env:AMISAD_TEST_STASH_MODE = 'discovery-error'
         $r = Resolve-StashService -yuruna_root $script:stash_framework
-        $r.Failures[0].outcome | Should -Be 'discovery-error'
-        $r.Failures[0].detail | Should -Be 'Aggregator request failed'
+        $r.failures[0].outcome | Should -Be 'discovery-error'
+        $r.failures[0].detail | Should -Be 'Aggregator request failed'
     }
     It 'retains the health endpoint when a discovered stash does not answer' {
         $env:AMISAD_TEST_STASH_MODE = 'unreachable'
         $r = Resolve-StashService -yuruna_root $script:stash_framework
-        $r.Address | Should -BeNullOrEmpty
-        $r.Failures[0].area | Should -Be 'stash-service'
-        $r.Failures[0].address | Should -Be '10.0.0.9'
-        $r.Failures[0].endpoint | Should -Be 'http://10.0.0.9/healthz'
-        $r.Failures[0].outcome | Should -Be 'unreachable'
+        $r.address | Should -BeNullOrEmpty
+        $r.failures[0].area | Should -Be 'stash-service'
+        $r.failures[0].address | Should -Be '10.0.0.9'
+        $r.failures[0].endpoint | Should -Be 'http://10.0.0.9/healthz'
+        $r.failures[0].outcome | Should -Be 'unreachable'
         $env:AMISAD_TEST_STASH_PUBLISHED | Should -BeNullOrEmpty
     }
     It 'still publishes a verified stash and returns no failure evidence' {
         $env:AMISAD_TEST_STASH_MODE = 'healthy'
         $r = Resolve-StashService -yuruna_root $script:stash_framework
-        $r.Address | Should -Be '10.0.0.10'
-        $r.Failures.Count | Should -Be 0
+        $r.address | Should -Be '10.0.0.10'
+        $r.failures.Count | Should -Be 0
         $env:AMISAD_TEST_STASH_PUBLISHED | Should -Be '10.0.0.10'
     }
 }
@@ -2461,8 +2505,8 @@ Describe 'AmisAd touch targets' {
             foreach ($block in [regex]::Matches($css, '@media\s*\(any-pointer:\s*coarse\)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}')) {
                 foreach ($rule in [regex]::Matches($block.Groups[1].Value, '([^{}]+)\{([^{}]*)\}')) {
                     $rules += [pscustomobject]@{
-                        Selectors = @($rule.Groups[1].Value -split ',' | ForEach-Object { ($_ -replace '\s+', ' ').Trim() })
-                        Body      = $rule.Groups[2].Value
+                        selectors = @($rule.Groups[1].Value -split ',' | ForEach-Object { ($_ -replace '\s+', ' ').Trim() })
+                        body      = $rule.Groups[2].Value
                     }
                 }
             }
@@ -2470,8 +2514,8 @@ Describe 'AmisAd touch targets' {
         }
         function Get-CoarseDeclaration {
             param([object[]]$rules, [string]$selector, [string]$property)
-            return @($rules | Where-Object { $_.Selectors -contains $selector } | ForEach-Object {
-                    $m = [regex]::Match($_.Body, '(?:^|;)\s*' + [regex]::Escape($property) + '\s*:\s*([^;]+)')
+            return @($rules | Where-Object { $_.selectors -contains $selector } | ForEach-Object {
+                    $m = [regex]::Match($_.body, '(?:^|;)\s*' + [regex]::Escape($property) + '\s*:\s*([^;]+)')
                     if ($m.Success) { $m.Groups[1].Value.Trim() }
                 })
         }

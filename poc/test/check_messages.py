@@ -2,7 +2,7 @@
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2026-2027 by Alisson Sol et al.
 # GUID: 42038377-6bec-428e-9acb-98dc0bb163d7
-"""Reject missing, unused, or stale problem translations before building."""
+"""Reject missing, unused, or out-of-date problem translations before a build."""
 import hashlib
 import json
 from pathlib import Path
@@ -10,8 +10,8 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCALES = ROOT / 'components/lib/amisad-common/locales'
-# Services that answer every error with a catalog code, which clients branch on;
-# a free-text Response::error there would hand them a message to parse instead.
+# Services that answer each error with a catalog code, which clients use to
+# branch. With a free-text Response::error, clients must parse a message.
 CODED_SERVICES = ['services/fabric-coordinator/src/main.rs', 'services/resource-svc/src/main.rs']
 
 
@@ -25,7 +25,7 @@ def check():
     for service in CODED_SERVICES:
         sites = (ROOT / 'components' / service).read_text(encoding='utf-8').count('Response::error(')
         if sites:
-            raise ValueError(f'{service}: {sites} free-text Response::error sites; answer with a catalog code '
+            raise ValueError(f'{service}: {sites} free-text Response::error sites. Answer with a catalog code '
                              'through Response::problem or Response::problem_detail')
     if set(source) != used:
         raise ValueError(f'Catalog keys differ from code: missing={used - set(source)}, unused={set(source) - used}')
@@ -37,7 +37,7 @@ def check():
                 raise ValueError(f'{locale}/{key}: empty text or description')
             expected = hashlib.sha256(source[key]['text'].encode()).hexdigest()
             if entry['source_hash'] != expected:
-                raise ValueError(f'{locale}/{key}: stale translation; regenerate for changed English text')
+                raise ValueError(f'{locale}/{key}: the translation is not current. Make it again for the changed English text')
             if entry['origin'] != ('source' if locale == 'en-US' else 'machine'):
                 raise ValueError(f'{locale}/{key}: missing source provenance')
     return len(used), len(catalogs)
@@ -67,7 +67,7 @@ def check_web_messages():
 
 if __name__ == '__main__':
     count, locales = check()
-    print(f'{count} messages in {locales} locales; no missing, stale, or unused entries')
+    print(f'{count} messages in {locales} locales. No entry is missing, unused or not current')
 
     check_web_messages()
-    print('3 web recovery messages in 4 locales; current machine provenance and no unused keys')
+    print('3 web recovery messages in 4 locales, with current machine provenance and no unused keys')

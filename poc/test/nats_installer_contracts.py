@@ -19,19 +19,19 @@ TARBALL = b'fixture nats-server release tarball'
 
 class NatsInstaller(unittest.TestCase):
     def fixture(self, directory, pin_the_fixture_tarball):
-        """A disposable root with command fixtures; returns (root, script, env)."""
+        """Make a disposable root with command fixtures. Return (root, script, env)."""
         root = Path(directory)
         posix = root.as_posix()
         for folder in ['bin', 'usr/local/bin', 'etc/systemd/system', 'tmp']:
             (root / folder).mkdir(parents=True, exist_ok=True)
         source = SCRIPT.read_text()
-        # Paths are spliced in POSIX form so the same file runs under Git Bash
+        # The paths have the POSIX form. Thus the same file runs in Git Bash
         # (where a backslash in a script is an escape) and on Linux.
         for prefix in ['/tmp/', '/usr/local', '/etc/systemd']:
             source = source.replace(prefix, posix + prefix)
         if pin_the_fixture_tarball:
-            # Exercise the real comparison: pin the fixture's digest in place of the
-            # release's, so the verifier hashes with the real sha256sum.
+            # Test the real comparison: pin the digest of the fixture and not of the
+            # release. The verifier thus hashes with the real sha256sum.
             digest = hashlib.sha256(TARBALL).hexdigest()
             source = re.sub(r'(NATS_SHA256_(?:AMD64|ARM64)=)[0-9a-f]{64}', r'\g<1>' + digest, source)
         script = root / 'installer.sh'
@@ -41,7 +41,7 @@ class NatsInstaller(unittest.TestCase):
         installed.chmod(0o755)
         commands = {
             'sudo': 'exec "$@"',
-            # wget -qO <file> <url>: leaves the fixture tarball where the installer asked for it.
+            # wget -qO <file> <url>: puts the fixture tarball at the location from the installer.
             'wget': 'while [ $# -gt 0 ]; do case "$1" in -qO) out="$2"; shift 2 ;; '
                     'https://*) echo "$1" > "$FIXTURE/url"; shift ;; *) shift ;; esac; done\n'
                     'printf %s "$TARBALL" > "$out"\necho wget >> "$FIXTURE/actions"',
@@ -56,8 +56,8 @@ class NatsInstaller(unittest.TestCase):
             'systemctl': 'echo "$*" >> "$FIXTURE/actions"\nif [ "$1" = restart ]; then echo 2.15.4 > "$FIXTURE/runtime"; fi',
             'curl': 'case "$*" in *varz*) printf \'{"version":"%s"}\\n\' "$(cat "$FIXTURE/runtime")";; esac',
             'sleep': ':', 'sync': ':',
-            # The health probe pipes JSON through python3; run it with the interpreter
-            # running this test, so a host whose python3 is only a launcher still works.
+            # The health probe pipes JSON through python3. Use the interpreter of this
+            # test, because the python3 of a host can be only a launcher.
             'python3': 'exec "$PYTHON" "$@"',
         }
         for name, body in commands.items():
@@ -96,12 +96,12 @@ class NatsInstaller(unittest.TestCase):
             result = self.run_installer(root, env)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('sha256 verified', result.stdout)
-            # The private download directory is gone once the install finished.
+            # After the install, the private download directory is not there.
             self.assertEqual([p.name for p in (root / 'tmp').iterdir() if p.name.startswith('amisad-nats')], [])
 
     def test_refuses_a_download_that_is_not_the_pinned_release(self):
         with tempfile.TemporaryDirectory() as directory:
-            # The real pins stay in place, so the fixture tarball cannot match them.
+            # The real pins stay: the fixture tarball cannot match them.
             root, script, env = self.fixture(directory, pin_the_fixture_tarball=False)
             installed = root / 'usr/local/bin/nats-server'
             before = installed.read_text()

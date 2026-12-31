@@ -1,42 +1,43 @@
 # Service behavior and recovery
 
-The POC services share a small HTTP server. Aggregate request lines and headers
-are limited to 32 KiB, bodies to 1 MiB, and the whole request read to 20 seconds.
-Oversized requests return 413, malformed framing returns 400, and an expired read
-returns 408. Duplicate Content-Length and Transfer-Encoding are rejected. Bodies
-must be UTF-8. JSON allows at most 64 nested containers and rejects duplicate keys,
-unescaped control characters, invalid surrogate escapes, leading-zero integers,
-and incomplete fractions/exponents. Invalid JSON uses the localized `invalid_request`
-problem response. Responses have a five-second write timeout.
+The POC services use the same small HTTP server.
+The limit is 32 KiB for the request line with the headers, and 1 MiB for the body.
+A larger request gets HTTP 413.
+A request that does not fully arrive in 20 seconds gets HTTP 408.
+A write of the response stops after 5 seconds.
 
-Each connection is read and answered on its own thread, at most 32 at a time;
-further connections wait in the listen backlog. `/health` and `/version` answer
-without the service state, so they respond while a handler runs or a client
-stalls mid-request. Every other request starts its handler only after it has
-fully arrived, and each service runs one handler at a time under its state lock,
-so service state keeps a single writer. Handlers see every request header in
-arrival order and look names up ignoring ASCII case. After SIGTERM, running
-handlers finish and answer, and requests that have not started answer 503
-`service_stopping`. A handler panic exits the process with status 101.
+The server gives HTTP 400 (`invalid_request`) for an incorrect request format, a second `Content-Length` header or a `Transfer-Encoding` header.
+It gives the same error if the body is not UTF-8 or not correct JSON.
+JSON can have a maximum of 64 nested containers.
+The parser rejects duplicate keys, control characters without an escape, incorrect surrogate escapes, integers with a leading zero, and incomplete fractions or exponents.
 
-`/health` answers 503 `service_stalled` once the running handler has gone 120
-seconds without starting or finishing an outbound call through the shared client;
-a handler that makes no call counts from its start. Only the handler's own calls
-count as progress. Calls from other threads, such as slice-runtime's lease
-renewal or seller-svc's event resends, do not, so they cannot hide a wedged
-handler.
+The server uses one thread for each connection, with a maximum of 32.
+More connections wait in the listen backlog.
+`/health` and `/version` do not use the service state.
+Thus they respond while a handler runs or a different client does not complete its request.
+For other requests, a handler starts after the full request arrives.
+A lock on the state lets only one handler run at a time.
 
-The shared client stops an outbound call after 52 seconds. The time to
-find the address of the peer is not part of that limit. Thus the 120-second limit
-finds a handler wedged in other work, such as one blocked in a database call on a
-half-open connection. It fires for any handler that spends 120 seconds without an
-outbound call, however, including one busy with a slow database statement. The charts'
-liveness probe reads `/health`, so Kubernetes then restarts the service.
+A handler gets the request headers in their sequence of arrival.
+Header names can have uppercase or lowercase letters.
+After SIGTERM, a handler that runs completes its response.
+Requests that wait for a handler get HTTP 503 (`service_stopping`).
+A panic in a handler stops the process with exit code 101.
+
+If a handler does not start or complete an outbound call for 120 seconds, `/health` gives HTTP 503 (`service_stalled`).
+For a handler without an outbound call, the time starts with the handler.
+Only calls that the handler makes through the shared client are progress.
+Calls from other threads, for example the lease renewals of `slice-runtime`, cannot hide a handler that does not continue.
+
+The shared client stops an outbound call after 52 seconds, without the time to find the address of the peer.
+Thus the limit of 120 seconds finds a handler that waits for other work, for example a database call on a half-open connection.
+A slow database statement can also cause this error.
+The liveness probe in each chart reads `/health`, thus Kubernetes then restarts the service.
 
 ## Ownership and retries
 
 - For the offer catalog and inventory, the connector uses the tenant from the grant.
-  If the tenant is different, the gateway rejects the offer catalog before it sends the offers.
+  If an offer has a different tenant, the gateway rejects the offer catalog before it sends the offers.
   An update cannot change the tenant of an offer. The same limit applies in SQL.
   Only the lab uses the internal API for `seller-svc`.
   Some internal endpoints do not use authentication.
@@ -44,279 +45,249 @@ liveness probe reads `/health`, so Kubernetes then restarts the service.
   The field `delta_ts` gives the **inventory source version** for the offer.
   This number must be 0 or more. If the field is missing, the version is 0.
   The connector sends this number without a change.
-- If the version and stock are the same, the service accepts the update again (HTTP 200).
-  If the version is less than the last version, the service rejects the update (HTTP 409, `inventory_conflict`).
-  If the stock changes without an increase in version, the service gives the same error.
+- The service accepts the same version and stock again (HTTP 200).
+  It rejects a previous version, or a different stock for the same version (HTTP 409, `inventory_conflict`).
   The stock does not change after an error.
-- With `DATABASE_URL`, the service saves the stock and version together in `seller.inventory`.
-  After a restart, the service reads these 2 values from this table.
+- With `DATABASE_URL`, the service saves the stock and version in `seller.inventory` and reads them after a restart.
   Before you restart `seller-svc` after an upgrade, run `db/schema.sql` to add the table.
-- An instruction replay with identical match ID, value, and splits returns 200;
-  conflicting contents return 409. Order creation behaves the same way for the
-  match ID, offer, tenant, need context, and appointment. A new write returns 201.
-- Manual booking retains its deterministic match ID. Retrying after failure between
-  the instruction and order resumes these writes. A completed identical booking
-  returns 200 without another notification or attribution. A different selection
-  on that completed handle returns 409. Shortlists and completed response caches
-  remain in memory; coordinator restart still loses those handles. Instructions
-  and orders survive restart when their services use `DATABASE_URL`.
-- A delegated approval stays held until its commit succeeds. A failed commit
-  answers 502 or 503 and keeps the hold, so the principal can approve again:
-  each attempt records one mandate use, and the retry resumes the settlement
-  instruction and order writes, whose identical replays answer 200. A committed
-  approval leaves the held list, so approving it again answers 404
-  `held_match_not_found`; revoking the mandate drops its holds. Holds stay in
-  memory, like shortlists. Every delegated need is dispatched with policy
-  `manual`, so the environment returns a shortlist and the coordinator decides
-  commit or hold against the mandate's per-item limit. A match record that comes back anyway
-  answers 502 `manual_dispatch_ignored` with no consent use or order recorded,
-  which leaves the environment's own instruction for the auditor to report as
-  unbacked. Approving a held match whose mandate no longer covers it -- the
-  mandate expired, or was re-granted for another category -- answers 403
-  `mandate_not_valid` with no mandate use, instruction or order recorded, and
-  the match stays pending approval. The per-item limit is not checked again
-  because Maya can approve matches that exceed it. The approval executes under the
-  mandate and records a mandate use. If the mandate does not include the match, the
-  auditor counts this use as a violation. The scope check is the same as for the resume
-  of a commit within the per-item limit, and a repeat gives the same refusal. If a
-  delegated commit within the per-item limit is not completed, the response is 502
-  or 503. The commit stays pending for the same need: the same
-  opaque envelope for the same jurisdiction, stated by the same delegate for
-  the same principal. The delegate's retry of that need resumes it with the
-  same environment, offer and match ID instead of a new dispatch, recording
-  one more mandate use while the instruction and order replay with 200; a
-  committed need leaves nothing pending, so stating it again is a new
-  purchase. The retry passes the mandate check first, so an expired mandate
-  refuses it, and a pending commit the current mandate's per-item limit or scope no
-  longer covers is dropped and the need dispatched anew. Revoking the mandate
-  drops its pending commits, as it drops holds, so a re-grant dispatches the
-  need anew. A seller that refuses the order outright (a 4xx, such as 409 or
-  400 for an offer it no longer knows) leaves nothing pending either, so the
-  next statement of the need dispatches anew; a 5xx or a lost connection keeps
-  the commit pending. A dropped commit's settlement instruction stays without
-  its order. Pending commits stay in memory, like holds.
-- Fulfillment advances an order to `settled` only after ledger confirmation.
-  Confirmation failure returns 503 without advancing the order. Repeating the
-  confirmation is safe, including after service restart or an ambiguous response.
-  Previously stranded `fulfilled` rows can be retried through the same endpoint.
-- A full refund is identified by match and case. The adjustment entries themselves
-  are its durable replay record, committed together. An identical replay returns
-  200 with the previous outcome and appends nothing. A different case, case reuse
-  for another match, or inconsistent prior compensation returns 409. Historical
-  duplicate refunds are never silently deleted or repaired.
-- Every ledger append needs the ledger write token when ledger-svc has one: a POST
-  without `Authorization: Bearer <LEDGER_WRITE_TOKEN>`, or with another value,
-  answers 401 `write_token_required` and appends nothing; reads never need it.
-  fabric-coordinator, seller-svc, platform-svc and slice-runtime send it on their
-  ledger POSTs whenever they were started with it; slice-runtime started without
-  it says so once on stderr. Sam's refund goes through platform-svc:
-  `POST /v1/support/cases/refund` with a `case_id` answers 404 for
-  an unknown case, otherwise posts the adjustment for the case's own match (a
-  `match_id` in the body is ignored) and relays the ledger's status and body, so
-  an identical replay answers 200 with the prior outcome. That route, case
-  creation, the disclosure request and resolution need Sam's identity-mock
-  token (`token` in the body): platform-svc verifies it with identity-mock and
-  answers 401 `unverified_actor` when identity does not accept it and 403
-  `support_agent_required` for another actor, before any change or ledger call;
-  an unreachable identity-mock answers 503 `upstream_unavailable` and an
-  unreadable answer 502 `upstream_failed`, also before any change. A route
-  that names an unknown case answers 404 first; case reads stay open. The
-  check binds a write to the actor `sam`, not to an authenticated person:
-  identity-mock mints a token for any actor named in `POST /v1/tokens` with no
-  credential, so a caller who reaches identity-mock can obtain Sam's token.
-  The coordinator's delivery of a disclosure grant
-  (`POST /v1/support/cases/disclosure/grant`) needs the ledger write token instead:
-  when platform-svc has one, a delivery without
-  `Authorization: Bearer <LEDGER_WRITE_TOKEN>`, or with another value, answers
-  401 `grant_token_required` and changes nothing; without one it stays open.
-  fabric-coordinator sends it on that delivery whenever it was started with it.
-- Audit certification requires a well-formed chain envelope, every row's payload
-  and hashes, and a matching head. Explicit empty chains with the genesis head are
-  accepted; missing evidence returns 502. Each environment must contain exactly
-  `created`, `attested`, `executed` or `aborted`, then `destroyed`, in that order.
-  Auditing compares settlement rows with the read-only instruction inventory:
-  unique parties and exact amounts must match the confirmed instruction; a refund
-  must negate every original party exactly once under one unique case. Orphan,
-  duplicate, partial, excessive, or contradictory monetary evidence fails certification.
-  Lifecycle rows are grouped in one pass.
+- A new settlement instruction or order gets HTTP 201.
+  A repeated instruction with the same match ID, value and splits gets HTTP 200.
+  Different contents for the same match ID get HTTP 409.
+  For an order, the service compares the match ID, offer, tenant, need context and appointment.
+- The environment ID and offer ID give the match ID of a manual booking.
+  Thus a new attempt after an error continues with the same instruction and order.
+  A repeated request for a completed booking gets HTTP 200, without a new notification or attribution.
+  A different selection for that handle gets HTTP 409 (`already_booked`).
+  The coordinator keeps shortlists and completed bookings in memory, thus a restart removes these handles.
+  With `DATABASE_URL`, the instructions and orders stay available after a restart.
+- For each delegated need, the coordinator requests a shortlist (policy `manual`).
+  Then it compares the price with the per-item limit of the mandate.
+  If the environment gives a match record, the response is HTTP 502 (`manual_dispatch_ignored`), without a consent use or order.
+  Thus the auditor reports the settlement instruction from that environment as a match without consent.
+- A match above the limit waits for approval until its commit is complete.
+  After HTTP 502 or 503, the principal can approve the match again.
+  Each attempt records one mandate use and sends the same instruction and order, which get HTTP 200 if they exist.
+  After the commit, a second approval gets HTTP 404 (`held_match_not_found`).
+- At the time of approval, the mandate must be active and have the category of the match.
+  If not, the response is HTTP 403 (`mandate_not_valid`), and the match continues to wait.
+  The coordinator then records nothing, because the auditor rejects a use outside the mandate.
+  The principal can approve a price above the limit, thus the coordinator does not compare the price again.
+- After HTTP 502 or 503, a commit within the limit stays pending.
+  It continues when the same delegate sends the same envelope for the same jurisdiction and principal.
+  The coordinator uses the same environment, offer and match ID, and records one more mandate use.
+  The existing instruction and order get HTTP 200.
+  After the commit is complete, the same request is a new purchase.
+- Before the coordinator continues a pending commit, it examines the mandate.
+  If the mandate expired, the coordinator refuses the request.
+  If the limit or category does not include the commit, the coordinator removes the commit and sends the need to a new environment.
+  If the seller rejects the order with HTTP 4xx, for example for an unknown offer, the commit does not stay pending.
+  After HTTP 5xx or a lost connection, it stays pending.
+- If the principal revokes the mandate, the coordinator removes its pending commits and the matches that wait for approval.
+  The settlement instruction of a removed commit stays without an order.
+  The coordinator keeps these commits and matches in memory.
+- An order gets the state `settled` only after the ledger confirms the settlement.
+  If the confirmation is not successful, the response is HTTP 503 (`settlement_unavailable`), and the state does not change.
+  You can safely send the request again, also after a restart or an unknown result.
+  The same request completes an order that stays in the state `fulfilled`.
+- The match and the case identify a full refund.
+  The ledger adds all adjustment entries in one transaction.
+  A repeated request gets HTTP 200 with the previous result and adds nothing.
+  A different case, a case with a different match, or incorrect previous adjustments give HTTP 409 (`refund_conflict`).
+  The service does not delete or repair duplicate refunds in the ledger.
+- If `ledger-svc` has a ledger write token, each POST must have the header `Authorization: Bearer <LEDGER_WRITE_TOKEN>`.
+  If the header is missing or incorrect, the response is HTTP 401 (`write_token_required`), and the ledger adds nothing.
+  Without a token, `ledger-svc` accepts writes from all callers. Reads never use the token.
+  If `fabric-coordinator`, `seller-svc`, `platform-svc` and `slice-runtime` have the token at startup, they send it to the ledger.
+  Without the token, `ledger-svc` and `slice-runtime` give a message on `stderr` at startup.
+  The token does not identify the caller.
+- For a refund, Sam sends the `case_id` to `POST /v1/support/cases/refund` in `platform-svc`.
+  The service sends the adjustment for the match of that case and ignores a `match_id` in the body.
+  It returns the status and body from the ledger.
+- To create a case, request a disclosure, give a refund or resolve a case, the caller must send the token of Sam in `token`.
+  An unknown case first gets HTTP 404.
+  Before a change or a request to the ledger, `platform-svc` examines the token with `identity-mock`.
+  An unknown token gets HTTP 401 (`unverified_actor`), and a different actor gets HTTP 403 (`support_agent_required`).
+  If `identity-mock` is not available, the response is HTTP 503 (`upstream_unavailable`).
+  If its response is not readable, the caller gets HTTP 502 (`upstream_failed`).
+- All callers can read a case.
+  The token identifies the actor `sam`, but not a person.
+  `POST /v1/tokens` in `identity-mock` gives a token for each actor name without a credential.
+  Thus each caller with access to `identity-mock` can get the token of Sam.
+- For a disclosure grant, the coordinator sends the ledger write token to `POST /v1/support/cases/disclosure/grant` in the same header.
+  If `platform-svc` has a token, a missing or incorrect header gets HTTP 401 (`grant_token_required`) and changes nothing.
+  Without a token, `platform-svc` accepts a grant from each caller.
+- For a certification, each chain must have its entries and head.
+  Each entry must have a payload and correct hashes, and the head must agree with the last entry.
+  An empty chain with the genesis head is correct.
+  If the evidence is missing or has an incorrect format, the response is HTTP 502.
+  Each environment must have exactly the entries `created`, `attested`, `executed` or `aborted`, then `destroyed`, in this sequence.
+- The auditor compares the settlement rows with the settlement instructions.
+  The parties and amounts must agree with the confirmed instruction.
+  A refund must have one negative amount for each party, all with the same case.
+  If a row has no instruction or the amounts are duplicate, partial, too large or contradictory, the certification is not successful.
 
-The ledger service exposes the ledger entry hash (`row_hash`) as `hash` and
-the previous ledger entry hash (`prev_hash`) as `prev`. The `network` recipient
-gets the carrier share. In a five-way split, the cost per boosted match
-(`ad_cents_per_match`) funds the ad partner credit (`ad_cents`), in cents.
-The seller service returns the appointment day (`slot_day`) as `day`.
+The ledger service gives the ledger entry hash (`row_hash`) as `hash` and the previous ledger entry hash (`prev_hash`) as `prev`.
+The party `network` gets the carrier share.
+In a split with 5 parties, the cost per boosted match (`ad_cents_per_match`) pays the ad partner credit (`ad_cents`), in cents.
+The seller service gives the appointment day (`slot_day`) as `day`.
 
 ## Consent chain
 
-ledger-svc keeps one immutable consent chain for four grant types:
-`participation` and `contribution` are the buyer's own consents (s003.silence),
-`mandate` is the mandate a buyer grants a delegate (s006.mandate), and `disclosure` is a
-scoped, time-boxed disclosure grant for a support case (s008.mediation). All four fold the same
-way: the newest `grant` or `revoke` entry for a subject and grant type makes it
-`granted` or `revoked`, and a subject with no entry reads `none`, which leaves
-the default policy to the coordinator; the ledger only reports facts. A `use`
-entry is the coordinator's execution-time record that a consent was relied on,
-for a match or a disclosure delivery. It never changes the folded state, and
-its chain position is what the auditor checks against the grants and revokes
-before it (s010.certification).
+`ledger-svc` keeps one append-only consent chain for 4 grant types:
+
+- `participation` and `contribution` are consents of the buyer (`s003.silence`).
+- `mandate` lets a delegate act for the buyer (`s006.mandate`).
+- `disclosure` gives access to data for one support case until an expiration time (`s008.mediation`).
+
+The last `grant` or `revoke` entry for a subject and grant type gives the state `granted` or `revoked`.
+Without an entry, the state is `none`.
+For participation and contribution, the coordinator accepts `none` as a grant.
+
+A `use` entry shows that a match or the delivery of a disclosure used a consent.
+The coordinator records it at the time of the use. It does not change the state.
+The auditor compares the use with the grants and revocations before it in the chain (`s010.certification`).
 
 ## Localized problem messages
 
-New problem responses carry a stable `code` and localized `error`. Clients branch
-on HTTP status and `code`, never on translated text. `Accept-Language` selects
-`en-US`, `pt-BR`, `zh-CN`, or `he-IL`, honoring positive quality weights and language
-fallbacks. Unsupported languages fall back to English. `AMISAD_LOCALE` selects the
-process default when no request language is supplied. Protocol keys, IDs, route
-names, and order states remain unchanged. JSON is UTF-8, including Hebrew text;
-consuming UIs are responsible for text direction and bidi isolation around IDs.
+A problem response has a stable `code` and a localized `error`.
+In a client, use the HTTP status and the `code`, not the translated text, to select an operation.
+`Accept-Language` selects `en-US`, `pt-BR`, `zh-CN` or `he-IL` from the languages and their quality weights.
+For other languages, the text is in English.
+If the request gives no language, `AMISAD_LOCALE` selects the default for the process.
 
-Every response carries the request ID in `X-Request-Id`. A caller's value of 1 to 64 letters,
-digits, `.`, `_` or `-` is kept; anything else, or no value, is replaced by a
-minted 16-character hexadecimal ID. Calls a handler makes to other services
-forward it, error bodies that are JSON objects repeat it as `correlation_id`,
-and each 5xx answer writes one stderr line naming the service, status, code,
-method, path and ID. The ID never enters a ledger row or the edge egress log.
-`Response::problem_detail` adds `detail`, an untranslated developer diagnostic;
-localization replaces only a catalog problem's `error` text and keeps every
-other member.
+Protocol keys, IDs, route names and order states have no translation.
+The JSON is UTF-8.
+For Hebrew, the user interface must set the text direction and isolate the IDs.
 
-Catalogs live in `components/lib/amisad-common/locales/` and are embedded by Cargo
-and Bazel. Non-English entries are machine-generated drafts with English source
-hashes and provenance; they await linguistic review. `test/check_messages.py`
-rejects missing, unused, empty, or stale entries. When adding or changing a problem,
-regenerate all three translated entries from the new English source, retain the
-stable key and description, and update its source hash. When removing a problem,
-remove its unused key from all four catalogs. The validator checks usage against
-Rust call sites, `Response::problem` and `Response::problem_detail` alike, and
-fails on any free-text `Response::error` in fabric-coordinator or resource-svc.
-Every error those two services answer keeps its HTTP status and carries a
-catalog `code`, with any former free text in `detail`: `upstream_unavailable`
-when a dependency could not be reached, `upstream_failed` when it answered
-unexpectedly, and one code per client error, such as `unknown_handle` or
-`no_compliant_edge`. Consent and mandate refusals keep their `status` and
-`reason`. Store failures in ledger-svc, seller-svc and resource-svc answer 503
-`store_unavailable`. The coordinator's own stderr lines name the request ID.
-ads-svc, audit-svc, connect-svc, identity-mock, insights-svc, ledger-svc,
-platform-svc, seller-svc and slice-runtime still answer their other errors as
-free text under `error` until they move to the catalog the same way.
+Each response gives the request ID in `X-Request-Id`.
+The service keeps the ID from the caller if it has 1 to 64 letters, digits, `.`, `_` or `-`.
+If not, the service makes an ID with 16 hexadecimal characters.
+A handler sends the ID with its calls to other services.
+If an error body is a JSON object, it contains the ID in `correlation_id`.
+The ledger rows and the egress log of the edge do not contain the ID.
 
-See [test automation](../test.md#native-service-contract-checks) for verification.
+For each HTTP 5xx response, the service writes one line to `stderr` with the service, status, code, method, path and ID.
+`Response::problem_detail` adds `detail`, a diagnostic text for developers without a translation.
+
+The catalogs are in `components/lib/amisad-common/locales/`.
+Cargo and Bazel include them in the binaries.
+The entries for the other languages are machine translations without a review.
+Each entry has the hash of its English source text.
+
+If you add or change a problem, make the 3 translated entries again from the English text.
+Keep the key and the description, and update the source hash.
+If you remove a problem, delete its key from the 4 catalogs.
+Then run `test/check_messages.py`.
+It rejects entries that are missing, empty, old, or not in a Rust call of `Response::problem` or `Response::problem_detail`.
+
+`fabric-coordinator` and `resource-svc` use a catalog `code` for each error, and `check_messages.py` rejects `Response::error` in their code.
+If a different service is not available, the code is `upstream_unavailable`.
+If its response is not as expected, the code is `upstream_failed`.
+Each client error has its own code, for example `unknown_handle` or `no_compliant_edge`.
+If the coordinator refuses a need or booking because of a consent or mandate, the response has `status` and `reason` without a `code`.
+
+If a database write is not successful, `ledger-svc`, `seller-svc` and `resource-svc` give HTTP 503 (`store_unavailable`).
+The other services also have errors with only text in `error`.
+
+For the tests, see [test automation](../test.md#native-service-contract-checks).
 
 ## Deployment and client bounds
 
-Ledger, seller and resource charts require exactly one replica and retain
-`Recreate` rollout strategy because the three services cache database state.
-Running additional replicas outside these charts is unsupported. Container builds
-copy the committed Cargo lock and use `--locked`; dependency changes must update
-that lock explicitly.
+The ledger, seller and resource services keep database data in memory. Do not run more than one replica.
+Their charts accept only one replica and use the `Recreate` strategy.
+The container builds use `Cargo.lock` with `--locked`. After a change to a dependency, update this file.
 
 If you set `DATABASE_URL`, `resource-svc` saves each allocation policy in
 `resource.allocation_policies` before it uses the policy.
-At startup, the service reads the policies again.
-Thus, a restart does not remove the limits on regions for a jurisdiction.
-If the database write fails, the service returns HTTP 503
-(`store_unavailable`). It does not change the policy in memory.
+Thus a restart does not remove the limits on regions for a jurisdiction.
+If the database write is not successful, the service does not change the policy in memory.
 
 The service keeps edge registrations in memory.
 For a lease, set `lease_secs` to an integer from 1 to 3600.
 For other values, the service returns HTTP 400 (`invalid_request`).
-Before the lease ends, the edge must register again to keep its registration.
-After the lease ends, the service does not select that edge.
-The response to `GET /v1/edges` gives 0 for `lease_remaining_secs` for that lease.
+Before the lease ends, the edge must register again.
+After the lease ends, the service does not select that edge, and `GET /v1/edges` gives 0 for `lease_remaining_secs`.
 
-Without a lease, the registration has no time limit.
-The scenario scripts and demonstrations use this type of registration.
 If `ADVERTISE_URL`, `REGION` and `RESOURCE_URL` have values at startup,
 `slice-runtime` registers the edge for 30 seconds.
 It renews the lease each 10 seconds.
-The lab scripts do not set `ADVERTISE_URL`.
+The scenario scripts and demonstrations do not set `ADVERTISE_URL`.
+They register the edge without a lease, and this registration has no time limit.
 
-The Flutter buyer imposes a 20-second total HTTP deadline including response body
-reads. It closes the transport on timeout, ignores responses from earlier actions,
-and disposes text controllers on screen removal. Starting a new match invalidates
-an outstanding order refresh; the previous order cannot replace the new status.
+In the Flutter application for the buyer, each HTTP request has a time limit of 20 seconds, which includes the response body.
+After this time, the application closes the connection.
+It ignores responses to previous actions.
+Thus the status of a previous order cannot replace the status of a new match.
 
-The NATS installer compares the installed binary with its pinned version, replaces
-older binaries, restarts on binary or unit changes, and verifies the live `/varz`
-version before reporting success. Repeating an unchanged install does not restart
-an active matching service. Demo firewall helpers check native exit codes and
-elevation results; an existing Windows firewall rule does not skip the separate
-HTTP URL reservation. A failed operation returns false and logs a warning.
+The NATS installer replaces a binary that does not have the pinned version.
+It restarts the service only after a change to the binary or the systemd unit.
+Before it reports success, it makes sure that `/varz` gives the pinned version.
+
+The firewall functions for the demonstrations examine the exit code of each command and of the process with administrator rights.
+On Windows, they also reserve the HTTP URL if the firewall rule exists.
+If an operation is not successful, the function gives a warning and returns `$false`.
 
 ## Lab deployment secrets
 
-The amisad-core deploy step
-(`test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh`) makes two
-secrets for each build and publishes each only as a Kubernetes Secret in the
-`amisad` namespace.
+The deployment script (`test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh`) makes a new password and a new token in each run.
+It publishes each value only as a Kubernetes Secret in the `amisad` namespace.
 
-`amisad_publish_database_password` gives the application database role `amisad` a new password
-and publishes it as Secret `amisad-database` (key `password`), which the ledger,
-seller and resource charts read. 48 hex characters fit in `DATABASE_URL`
-without escaping. It is the deploy step's first contact with the cluster and
-the database, and kubectl does not retry a refused TCP dial, so it first waits,
-up to its budget (300 seconds by default), for the apiserver's `/readyz` and
-for `pg_isready`, and ensures the namespace, all before the ALTER: a cluster or
-database that is still starting changes nothing. Only the Secret's delete and
-create follow the ALTER. If either fails, the role is left on a password no
-Secret carries and the step exits before helm; the next run sets a new password
-and creates the Secret again unconditionally, so a re-run converges.
+`amisad_publish_database_password` sets a new password for the database role `amisad`.
+It publishes the password in the Secret `amisad-database` (key `password`) for the ledger, seller and resource charts.
+The password has 48 hexadecimal characters, thus `DATABASE_URL` can contain it without an escape.
 
-`amisad_publish_ledger_write_token` runs right after it and relies on its wait
-for the apiserver and on the namespace. It makes a new token and publishes it
-as Secret `amisad-ledger-write` (key `token`). The ledger-svc,
-fabric-coordinator, seller-svc and platform-svc charts read it into
-`LEDGER_WRITE_TOKEN`, and the scenario scripts read it from the Secret for the
-edges' slice-runtime; ledger-svc refuses an append without it. A run that fails
-exits before helm, and the next one makes a new token and creates the Secret
-again.
+`kubectl` does not try a refused TCP connection again.
+Thus the function first waits a maximum of 300 seconds (default) for `/readyz` of the API server and for `pg_isready`.
+Then it creates the namespace if it is missing.
+Keep these steps before `ALTER ROLE`, because a cluster or database that is not ready must not cause a change.
 
-The two values never go to a file, an argument list or the profile trace.
-`kubectl` reads each Secret on standard input. `create`, which is different from
-`apply`, does not write the value in a last-applied-configuration annotation. The
-body of each function is a subshell, thus its `set +x` ends with it. For the
-password, the session stops statement logging, then `psql` reads the ALTER on
-standard input. Thus the statement log of the database does not get the password.
+After `ALTER ROLE`, the function only deletes the Secret and creates it again.
+If one of these steps is not successful, no Secret contains the new password, and the script stops before Helm.
+The next run sets a new password and creates the Secret again, which corrects this condition.
 
-Every run, a transport retry included, makes a new password and a new token.
-Pods read both Secrets when they start, so a re-run leaves running pods on the
-previous values until the readiness step restarts them before each scenario.
+Then `amisad_publish_ledger_write_token` publishes a new ledger write token in the Secret `amisad-ledger-write` (key `token`).
+Keep this sequence, because the second function does not wait for the API server or create the namespace.
+The charts for `ledger-svc`, `fabric-coordinator`, `seller-svc` and `platform-svc` put the token in `LEDGER_WRITE_TOKEN`.
+The scenario scripts read the Secret for `slice-runtime` on the edges.
+If this step is not successful, the script stops before Helm, and the next run makes a new token.
+
+The 2 values do not go to a file, an argument list or the profile trace.
+`kubectl` reads each Secret on standard input.
+Use `create`, because `apply` also writes the value in the annotation `last-applied-configuration`.
+The body of each function is a subshell, thus its `set +x` ends with the function.
+For the password, `psql` reads its commands on standard input.
+The first commands stop the statement log for the session, thus the log does not get the password.
+
+A repeated run after a transport error also makes new values.
+A pod reads the Secrets only at startup.
+Thus the pods keep the previous values until `ubuntu.server.24.amisad-core.ready.sh` restarts them before the next scenario.
 
 ## Lab edge delivery
 
-The helpers in `test/amisad-scenario.sh` deliver each build's slice-runtime to
-the edge VMs.
+The functions in `test/amisad-scenario.sh` copy `slice-runtime` from each build to the edge VMs.
 
-- `amisad_edge_addr` prints an edge's address, or nothing, and returns 0
-  either way: the caller decides what an unresolved edge means. `getent`
-  answers first, because the cluster VM resolves the edge without the host when it
-  can. Otherwise the address comes from the host service's IP address file.
-  When the host's DHCP lease expires during a scenario, the DHCP server can
-  assign it a new address. The environment holds the startup coordinates.
-  After a failed handoff fetch, the guest retries once if its locator succeeds,
-  reloading `/etc/yuruna/host.env` first when readable.
-- The edge VMs are never restored between scenarios, so the previous
-  scenario's slice-runtime is still running when the next one delivers its
-  binary. pkill returns as soon as SIGTERM is sent, not when the process is
-  gone; until then, overwriting `/tmp/slice-runtime` fails with ETXTBSY (scp
-  reports it as "dest open: Failure") and a fresh instance cannot bind the
-  port. `amisad_stop_slice_runtime` therefore waits for the exit, and sends
-  SIGKILL to an instance that outlives the SIGTERM allowance.
-- `amisad_deliver_slice_runtime` copies the binary to an edge and starts it
-  once the previous instance has exited. The cluster VM logs in as the edge admin with
-  the demo keypair the users step generated in the admin home. Each step names
-  the edge when it fails and returns that step's status, so the function
-  behaves the same called plainly under errexit and inside `$( )`, where
-  errexit does not reach. An empty region starts the runtime without a region
-  identity, as an unset one does. Given an address variable, it also stores
-  there the address the edge reports for itself, which can differ from the one
-  it was reached at.
-- The ledger write token reaches the edge on the start session's standard
-  input, where the edge shell reads it into the runtime's environment.
-  `amisad_ledger_write_token` writes it, then a newline, for that pipe;
-  ledger-svc refuses appends without it. Without the Secret, as on a lab
-  deployed by hand, the line is empty and a warning says so: the runtime then
-  sends no token, which only a ledger started without one accepts.
+- `amisad_edge_addr` writes the address of an edge.
+  Without an address, it writes nothing and also returns 0. Thus the caller must examine the output.
+  It first uses `getent`, which does not use the host.
+  Then it reads the IP address file from the host service.
+  The address of the host can change during a scenario when its DHCP lease expires.
+  Thus, after an unsuccessful download, the function starts `yuruna-host-locate.sh`, reads `/etc/yuruna/host.env` again and tries one more time.
+- The test does not restore the edge VMs between scenarios, thus `slice-runtime` from the previous scenario continues to run.
+  While it runs, `scp` cannot replace `/tmp/slice-runtime`, and a new process cannot use the port.
+  The error is ETXTBSY, which `scp` shows as "dest open: Failure".
+  `pkill` does not wait for the end of the process.
+  Thus `amisad_stop_slice_runtime` waits approximately 10 seconds after SIGTERM and then sends SIGKILL.
+- After the previous process stops, `amisad_deliver_slice_runtime` copies the binary to an edge and starts it.
+  The cluster VM connects as the administrator of the edge with the key `~/.ssh/amisad-demo-key`.
+  If a step is not successful, the function gives the name of the edge and returns the exit code of the step.
+  Thus the function also works inside `$( )`, where `errexit` has no effect.
+  If the region is empty, the runtime has no region identity.
+  The last argument can be the name of a variable for the address that the edge gives for itself.
+  This address can be different from the address of the connection.
+- `amisad_ledger_write_token` writes the ledger write token and a newline to the standard input of the SSH session that starts the runtime.
+  The shell on the edge puts the token in the environment of the runtime.
+  If the Secret is missing, for example after a manual deployment, the line is empty and the function gives a warning.
+  The runtime then sends no token, and only a ledger without a token accepts its entries.
 
 ---
 

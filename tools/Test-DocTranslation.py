@@ -131,7 +131,7 @@ def check_document(root, source, row):
         issues.append(source + ": relative link targets or fragments differ")
     for link in actual:
         if isinstance(link, str):
-            continue  # Absolute URLs are compared byte for byte, never fetched.
+            continue  # Absolute URLs are compared byte for byte, not fetched.
         target, fragment = link
         if not target.exists():
             issues.append(source + ": local link target is missing: " + str(target))
@@ -140,7 +140,7 @@ def check_document(root, source, row):
     if row is None:
         issues.append(source + ": translation is not recorded")
     elif row["source_hash"] != document_hash(raw):
-        issues.append(source + ": recorded source is stale")
+        issues.append(source + ": recorded source is not current")
     return issues
 
 
@@ -177,7 +177,7 @@ def main():
     root = args.root.resolve()
     selected = args.source or list(DOCUMENTS)
     if args.record_machine and not args.source:
-        parser.error("--record-machine requires explicit --source selections")
+        parser.error("--record-machine must have explicit --source selections")
     manifest_path = rooted(root, MANIFEST)
     manifest = load_manifest(manifest_path)
     rows = {row["source"]: row for row in manifest["documents"]}
@@ -194,16 +194,16 @@ def main():
         if not issues and args.record_machine:
             rows[source] = row
         elif not issues and row.get("origin") == "machine":
-            print(source + ": current machine translation; professional/native review not certified")
+            print(source + ": the machine translation is current. This check does not certify a professional or native review")
     if findings:
         print("\n".join(findings))
         return 1
     if args.record_machine:
-        # This command can only set machine origin; it has no accepted/professional mode.
+        # This command can only set machine origin. It has no accepted/professional mode.
         manifest["documents"] = sorted(rows.values(), key=lambda row: row["source"])
         manifest_path.parent.mkdir(parents=True, exist_ok=True)
         manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print(f"Checked {len(selected)} local document(s); 0 problem(s).")
+    print(f"Checked {len(selected)} local document(s), 0 problem(s).")
     return 0
 
 

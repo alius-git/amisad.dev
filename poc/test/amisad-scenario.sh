@@ -5,8 +5,8 @@
 # Shared service diagnostics, the database query helper, lab endpoint discovery
 # and the slice-runtime start.
 # --- REGION: amisad_curl
-# curl -sf inside command substitution hides a non-2xx body and leaves callers
-# with a parser error at line 1. Preserve the HTTP status and body here.
+# In a command substitution, curl -sf does not show a non-2xx body, and the
+# caller gets a parser error at line 1. Keep the HTTP status and body here.
 amisad_curl() { # <same args as curl -sf>
     local out status body url='' arg
     for arg in "$@"; do
@@ -27,9 +27,9 @@ amisad_curl() { # <same args as curl -sf>
             return 1
             ;;
     esac
-    # A 2xx with no body is normal for a POST and fatal for a caller about to
-    # parse it. Say so here rather than leave the parser to report a syntax
-    # error at line 1 of nothing.
+    # A 2xx without a body is usual for a POST, but fatal for a caller that
+    # parses it. Report it here. If not, the parser reports a syntax error at
+    # line 1 of an empty text.
     if [ -z "$body" ]; then
         printf '!! note: %s answered HTTP %s with an empty body\n' "$url" "$status" >&2
     fi
@@ -40,8 +40,8 @@ amisad_curl() { # <same args as curl -sf>
 PSQL() { sudo -u postgres psql -d amisad -tAc "$1"; }
 
 # --- REGION: amisad_edge_addr
-# Prints the edge's address or nothing and returns 0 either way: the caller
-# decides what an unresolved edge means.
+# Prints the address of the edge, or no text, and always returns 0: the
+# caller makes the decision about an unresolved edge.
 # See poc/contracts/service-behavior.md, "Lab edge delivery".
 amisad_edge_addr() { # <edge-vm-name>
     local edge="$1" ip attempt
@@ -60,18 +60,19 @@ amisad_edge_addr() { # <edge-vm-name>
             "http://${YURUNA_HOST_SERVICE_IP}:${YURUNA_HOST_SERVICE_PORT}/log/handoff/${edge}.ip.txt" 2>/dev/null || true)
         if [ -n "$ip" ]; then printf '%s' "$ip"; return 0; fi
         if [ "$attempt" -eq 1 ]; then
-            echo "edge '${edge}' handoff fetch from ${YURUNA_HOST_SERVICE_IP}:${YURUNA_HOST_SERVICE_PORT} failed; refreshing the host coordinates and retrying." >&2
+            echo "edge '${edge}' handoff fetch from ${YURUNA_HOST_SERVICE_IP}:${YURUNA_HOST_SERVICE_PORT} failed. The script finds the host coordinates again and retries." >&2
         fi
     done
     return 0
 }
 
 # --- REGION: amisad_stop_slice_runtime
-# Stops slice-runtime and waits for it to exit, escalating to SIGKILL, so the
-# next binary can overwrite /tmp/slice-runtime and bind the port.
-# Matching is by process NAME (-x), never -f: fetch-and-execute runs the caller
-# via `bash -c "<script text>"`, and that text contains "slice-runtime", so a
-# `pkill -f` would SIGTERM the scenario itself (exit 143).
+# Stops slice-runtime, if necessary with SIGKILL, and waits for its exit. Then
+# the next binary can replace /tmp/slice-runtime and bind the port.
+#
+# The match uses the process NAME (-x), not -f. fetch-and-execute runs the caller
+# with `bash -c "<script text>"`, and that text contains "slice-runtime". Thus
+# `pkill -f` sends SIGTERM to the scenario itself (exit 143).
 # See poc/contracts/service-behavior.md, "Lab edge delivery".
 amisad_stop_slice_runtime() { # <ssh-target|''> [ssh-option...]   ('' stops it on this VM)
     local target="$1" script
@@ -96,8 +97,8 @@ exit 1
 STOP
 )
     if [ -n "$target" ]; then
-        # The stop script is composed here and runs on the edge; client-side
-        # expansion of "$script" is the point.
+        # This function makes the stop script, which runs on the edge. Thus
+        # the client must expand "$script".
         # shellcheck disable=SC2029
         ssh "$@" "$target" "$script"
     else
@@ -106,25 +107,25 @@ STOP
 }
 
 # --- REGION: amisad_ledger_write_token
-# Writes this build's ledger write token, then a newline, to standard output
-# for a pipe into the runtime's start.
-# The token stays out of the caller's variables, every argument list and every
-# file, so neither the caller's xtrace nor ps shows it, and the runtime
+# Writes the ledger write token of this build and a newline to standard output,
+# for a pipe into the start of the runtime.
+# The token does not go into a variable of the caller, an argument list or a
+# file. Thus the xtrace of the caller and ps do not show it. The runtime
 # receives it only in its environment.
 # See poc/contracts/service-behavior.md, "Lab edge delivery".
 amisad_ledger_write_token() (
     set +x
     set -o pipefail
     if ! kubectl -n amisad get secret amisad-ledger-write -o 'jsonpath={.data.token}' | base64 -d; then
-        echo "!! no ledger write token from Secret amisad/amisad-ledger-write; slice-runtime starts without one" >&2
+        echo "!! no ledger write token from Secret amisad/amisad-ledger-write. Thus slice-runtime starts without a token" >&2
     fi
     echo
 )
 
 # --- REGION: amisad_deliver_slice_runtime
-# Copies this build's slice-runtime to an edge and starts it there once the
-# previous instance has exited; the ledger write token travels only on the
-# start session's standard input.
+# After the previous instance exits, copies the slice-runtime of this build to
+# an edge and starts it there. The ledger write token goes only through the
+# standard input of the start session.
 # See poc/contracts/service-behavior.md, "Lab edge delivery".
 amisad_deliver_slice_runtime() { # <ssh-target> <ledger-url> <resource-url> <region|''> [address-variable]
     local target="$1" ledger="$2" resource="$3" region="$4" rc reported
@@ -145,9 +146,9 @@ amisad_deliver_slice_runtime() { # <ssh-target> <ledger-url> <resource-url> <reg
 }
 
 # --- REGION: amisad_wait_slice_runtime
-# A fresh slice-runtime answers /health within seconds. Allow it 30, then let a
-# last probe decide, so a runtime that never comes up fails the caller instead
-# of leaving the scenario to assert against nothing.
+# A new slice-runtime answers /health in seconds. Wait a maximum of 30 seconds,
+# then use the result of a last probe. Thus, if the runtime does not start, the
+# caller gets an error and does not assert without a runtime.
 # If the address gives no response, the time limit of 2 seconds for each probe
 # keeps the total wait near one minute.
 amisad_wait_slice_runtime() { # <endpoint>
@@ -161,16 +162,16 @@ amisad_wait_slice_runtime() { # <endpoint>
 }
 
 # --- REGION: amisad_start_slice_runtime
-# Starts this build's slice-runtime for a single-edge scenario on amisad-edge-a
-# (on this VM only when the edge is unresolved and AMISAD_ALLOW_SINGLE_VM=1)
-# and leaves its endpoint in SLICE_EP. SLICE_EP is global because the scenario
-# registers and calls that endpoint afterwards. Call this as a plain command,
-# never inside $( ) or a condition: errexit has to reach every step, and the
-# refusal below has to end the scenario with exit 4.
+# Starts the slice-runtime of this build for a single-edge scenario on
+# amisad-edge-a and puts its endpoint in SLICE_EP. It uses this VM only if the
+# edge is unresolved and AMISAD_ALLOW_SINGLE_VM=1. SLICE_EP is global, because
+# the scenario then registers and calls that endpoint. Call this as a plain
+# command, not in $( ) or a condition. errexit must apply to each step, and the
+# refusal below must end the scenario with exit 4.
 amisad_start_slice_runtime() { # <ledger-url> <resource-url> [region]
     local ledger="$1" resource="$2" region="${3:-}" edge_host edge_ip node_ip
-    # Resolve the edge from its boot-time IP address file on the host service; an
-    # explicit EDGE_HOST env wins.
+    # Get the edge from its boot-time IP address file on the host service. An
+    # explicit EDGE_HOST env has priority.
     if [ -r /etc/yuruna/host.env ]; then
         # shellcheck disable=SC1091
         . /etc/yuruna/host.env

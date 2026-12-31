@@ -15,8 +15,8 @@
 #>
 
 # AmisAd POC full build: toolchain check -> Bazel (Rust workspace) -> app wrappers.
-# Bazel is the single entry point; the Flutter and Vite builds are `bazel run`
-# targets because their toolchains fight Bazel sandboxing (see poc/README.md).
+# Bazel starts all builds. The Flutter and Vite builds are `bazel run` targets,
+# because their tools cannot operate in the Bazel sandbox. See poc/read.more.md.
 [CmdletBinding()]
 param()
 

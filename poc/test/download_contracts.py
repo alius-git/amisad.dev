@@ -2,16 +2,16 @@
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2026-2027 by Alisson Sol et al.
 # GUID: 42f057b1-ba14-4948-bdb4-6373022bd3ef
-"""Verified nested downloads: the helper every guest script carries, the order
-in which each script uses it, and the launch commands that supply the digests.
+"""Verified nested downloads: the helper in each guest script, the order in
+which each script uses it, and the launch commands that supply the digests.
 
-fetch-and-execute verifies the script it launches against a digest the host
-types into the command. What that script then downloads and extracts, installs
-or feeds to a program is a plain HTTP answer, so each such input is checked
-against a SHA-256 carried by the same launch command BEFORE it is used.
+fetch-and-execute compares the script that it launches with a digest that the
+host types into the command. The downloads of that script are plain HTTP
+answers, which it extracts, installs or gives to a program. Thus it compares
+each one with a SHA-256 from the same launch command BEFORE use.
 
-Shell behavior is exercised with bash on relative paths only (cwd is the
-fixture directory), so the same file runs under Git Bash and on Linux.
+The tests run the shell code with bash and only relative paths (cwd is the
+fixture directory). Thus the same file runs in Git Bash and on Linux.
 """
 import hashlib
 import os
@@ -78,7 +78,7 @@ def sha256(data):
 
 
 class Contract(unittest.TestCase):
-    """Assertions that name the missing thing instead of dumping a whole script."""
+    """Assertions that name the missing item and do not show the full script."""
 
     def contains(self, needle, text, message):
         self.assertTrue(needle in text, message)
@@ -136,13 +136,13 @@ class VerificationHelper(Contract):
                         'ip=$(amisad_edge_addr amisad-edge-a); echo "rc=$? ip=[$ip]"\n', directory)
 
     def test_edge_lookup_refreshes_the_host_coordinates_and_retries_once(self):
-        # The host took a new address while the scenario ran: the first fetch
-        # goes to the address the script started with and fails, the locator
-        # rewrites host.env, and the second fetch reaches the host.
+        # The host got a new address while the scenario ran. The first fetch
+        # uses the initial address and is not successful. Then the locator
+        # writes host.env again, and the second fetch gets to the host.
         with tempfile.TemporaryDirectory() as directory:
             result = self.edge_lookup(directory, "printf 'YURUNA_HOST_SERVICE_IP=192.0.2.9\\nYURUNA_HOST_SERVICE_PORT=8080\\n' > ./host.env")
             self.assertIn('rc=0 ip=[192.168.122.50]', result.stdout)
-            self.assertIn('refreshing the host coordinates and retrying', result.stderr)
+            self.assertIn('finds the host coordinates again and retries', result.stderr)
             self.assertEqual(Path(directory, 'attempts').read_text().splitlines(),
                              ['http://192.0.2.1:8080/log/handoff/amisad-edge-a.ip.txt',
                               'http://192.0.2.9:8080/log/handoff/amisad-edge-a.ip.txt'])
@@ -298,8 +298,8 @@ class StashBinaries(Contract):
 
 
 class PinnedUpstreamDownloads(Contract):
-    """rustup-init, bazelisk and the NATS server are executed or installed as root,
-    so each is checked against a publisher's SHA-256 pinned in the (verified) script."""
+    """rustup-init, bazelisk and the NATS server run or are installed as root. Thus the
+    (verified) script compares each one with a pinned SHA-256 from its publisher."""
 
     def test_both_scripts_carry_the_same_check(self):
         self.assertEqual(pinned_block(TOOLS), pinned_block(NATS), 'the pinned-download check drifted between scripts')
@@ -357,7 +357,8 @@ class PinnedUpstreamDownloads(Contract):
     def install(self, function, setup, payload, after=''):
         """Run one install function of tools.sh with a stand-in curl that 'downloads' payload.
 
-        Returns (stdout, stderr, names left in the temp directory, what a fake rustup-init recorded).
+        Returns (stdout, stderr, remaining names in the temp directory, records of a fake
+        rustup-init).
         """
         with tempfile.TemporaryDirectory() as directory:
             Path(directory, 'payload').write_bytes(payload)
@@ -529,7 +530,7 @@ class ScriptsVerifyBeforeUse(Contract):
 class LaunchCommandsCarryTheDigests(Contract):
     @staticmethod
     def commands(sequence):
-        """Every command: value in a sequence file."""
+        """Each command: value in a sequence file."""
         return re.findall(r'^\s*command:\s*"(.*)"\s*$', text_of(SEQUENCES / sequence), flags=re.M)
 
     def command_for(self, sequence, script_suffix):
@@ -544,7 +545,7 @@ class LaunchCommandsCarryTheDigests(Contract):
         text = text_of(SEQUENCES / sequence)
         self.assertRegex(text, r'(?s)action: call_extension\s+method: digest\.PublishGuestFileSha256\s+args:\s+name: amisad-binaries\b')
         self.assertIn('path: "/tmp/amisad-*-binaries.tgz"', text)
-        # The compile script leaves the tarball where the host reads it.
+        # The compile script puts the tarball where the host reads it.
         self.assertIn('TARBALL="/tmp/amisad-${ARCH}-binaries.tgz"', text_of(COMPILE))
         self.assertLess(text.index('amisad-build.compile.sh'), text.index('digest.PublishGuestFileSha256'))
 

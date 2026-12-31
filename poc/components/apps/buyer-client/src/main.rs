@@ -23,8 +23,8 @@ fn identity_url() -> String {
     std::env::var("IDENTITY_URL").unwrap_or_else(|_| String::from("http://identity-mock:8080"))
 }
 
-/// Maya's s001.fulfillment need: wish-list gift, buyer budget, delivery deadline,
-/// automatic closing. `context` is the only part a seller ever sees.
+/// Maya's s001.fulfillment need: a wish-list gift with a buyer budget, a delivery
+/// deadline and automatic closing. `context` is the only part that a seller sees.
 fn need_json() -> json::Json {
     json::obj(vec![
         ("category", json::s("housewares")),
@@ -40,8 +40,8 @@ fn need_json() -> json::Json {
 }
 
 /// Maya's s002.fitting need: a considered purchase with layered constraints,
-/// an explicit exclusion, a fitting deadline (day ordinal, Monday=1), and
-/// manual approval - nothing may commit until she books.
+/// an explicit exclusion, a fitting deadline (day ordinal, Monday=1) and
+/// manual approval. There is no commitment until she books.
 fn dress_need_json() -> json::Json {
     json::obj(vec![
         ("category", json::s("dresses")),
@@ -66,8 +66,9 @@ fn dress_need_json() -> json::Json {
     ])
 }
 
-/// s003.silence open need 1: an auto-close dress need no seeded offer fits
-/// yet - it stays open until a seller publishes a fitting offer.
+/// s003.silence open need 1: an auto-close need for a dress. No seeded
+/// offer fits it. It stays open until a seller publishes an offer that
+/// fits.
 fn open_dress_need_json() -> json::Json {
     json::obj(vec![
         ("category", json::s("dresses")),
@@ -90,9 +91,9 @@ fn open_dress_need_json() -> json::Json {
     ])
 }
 
-/// s003.silence open need 2: stays open for the whole scenario (nothing
-/// published ever fits it), so aggregation still has one contributing need
-/// until withdrawal ends contribution.
+/// s003.silence open need 2: it stays open for the full scenario, because
+/// no published offer fits it. Thus the aggregation has one contributing
+/// need until the withdrawal stops the contribution.
 fn open_decanter_need_json() -> json::Json {
     json::obj(vec![
         ("category", json::s("housewares")),
@@ -107,9 +108,10 @@ fn open_decanter_need_json() -> json::Json {
     ])
 }
 
-/// s005.attribution need: a manual summer-collection need in the campaign's
-/// category and region, so the match environment can boost Elena's offer
-/// with Kai's creative. No fitting slot - Maya simply accepts.
+/// s005.attribution need: a manual summer-collection need in the category
+/// and region of the campaign. Thus the match environment can boost Elena's
+/// offer with Kai's creative. There is no fitting slot, and Maya accepts
+/// the offer directly.
 fn summer_need_json() -> json::Json {
     json::obj(vec![
         ("category", json::s("housewares")),
@@ -133,7 +135,7 @@ fn issue_token() -> String {
     issue_token_for("maya")
 }
 
-/// Mint a token for a named actor (Maya by default; Pat for delegate mode).
+/// Makes a token for a named actor (Maya by default, Pat for delegate mode).
 fn issue_token_for(actor: &str) -> String {
     let token_body = json::obj(vec![
         ("actor", json::s(actor)),
@@ -226,8 +228,8 @@ fn workspace(actor: &str) {
     );
 }
 
-/// Pat states a delegated need. attribute (optional) narrows the need to a
-/// premium offer, so the over-cap path can be exercised deterministically.
+/// Pat states a delegated need. attribute (optional) limits the need to a
+/// premium offer. Thus a run of the over-cap path is deterministic.
 fn delegate_need(actor: &str, principal: &str, category: &str, budget_cents: i64, attribute: Option<&str>) {
     let mut need_pairs = vec![
         ("category", json::s(category)),
@@ -266,9 +268,9 @@ fn activity() {
     post_as("/v1/activity", &json::obj(vec![("token", json::s(&issue_token()))]), 200);
 }
 
-/// s008.mediation: Maya grants a scoped, time-boxed disclosure for a support
-/// case. Her identity stays out of the case; only the pseudonymous consent
-/// grant records it.
+/// s008.mediation: Maya grants a scoped disclosure with a time limit for a
+/// support case. Her identity is not in the case. Only the pseudonymous
+/// consent grant records the disclosure.
 fn disclose(case_id: &str, artifact: &str, ttl_secs: i64) {
     post_as(
         "/v1/disclosures",
@@ -289,8 +291,8 @@ fn submit() -> json::Json {
 fn submit_need(need: &json::Json) -> json::Json {
     let token = issue_token();
 
-    // The need travels as an opaque envelope; only the match environment
-    // opens it. (Envelope encryption is a noted POC deviation.)
+    // The need goes out as an opaque envelope that only the match environment
+    // opens. (No envelope encryption: a recorded POC deviation.)
     let need_body = json::obj(vec![
         ("token", json::s(&token)),
         ("jurisdiction", json::s("region-a")),
@@ -319,7 +321,7 @@ fn book(handle: &str, offer_id: &str, slot_id: Option<&str>) {
         ("handle", json::s(handle)),
         ("offer_id", json::s(offer_id)),
     ];
-    // A fitting booking (s002) names a slot; a plain accept (s005) omits it.
+    // A fitting booking (s002) gives a slot. A plain accept (s005) does not.
     if let Some(s) = slot_id {
         pairs.push(("slot_id", json::s(s)));
     }
@@ -411,9 +413,9 @@ fn main() {
             }
             _ => fail("usage: buyer-client open <dress|decanter>"),
         },
-        // s003.silence consent controls. Pause revokes participation only. Withdraw
-        // revokes contribution. Resume grants both (and the
-        // coordinator immediately re-serves the open needs).
+        // s003.silence consent controls. Pause revokes only participation. Withdraw
+        // revokes contribution. Resume grants the two, and the coordinator
+        // immediately serves the open needs again.
         Some("pause") => consent("participation", "revoke"),
         Some("withdraw") => consent("contribution", "revoke"),
         Some("resume") => {
@@ -489,8 +491,8 @@ mod tests {
                 assert!(!text.contains(marker), "open need leaked marker: {marker}");
             }
         }
-        // The decanter budget must stay below every seeded housewares offer,
-        // or the need would match at submit time instead of staying open.
+        // The decanter budget must stay below each seeded housewares offer.
+        // If not, the need matches at submit time and does not stay open.
         let budget = open_decanter_need_json().i64_of("budget_cents").unwrap();
         assert!(budget < 11000, "decanter budget {budget} can match a seeded offer");
     }

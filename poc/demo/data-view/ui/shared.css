@@ -5,11 +5,11 @@
    Data window (dark, .theme-dark on body). Brand tokens copied from
    ../../../components/art/palette.css (canonical - do not fork the values).
 
-   Baseline is Safari 13.1 / iPadOS 13: no flexbox `gap` (grid-gap only), no
-   :is()/:where()/:has(), no container queries, no logical properties. Spacing
-   inside flex rows is done with margins for that reason. Navigation and form
-   controls keep their 44px height floor; full interactive timeline cells
-   are 44px square. The read-only mini timeline stays dense. */
+   The baseline is Safari 13.1 / iPadOS 13: no flexbox `gap` (grid-gap only),
+   no :is()/:where()/:has(), no container queries, no logical properties. Thus
+   flex rows use margins. Navigation and form controls keep their 44px height
+   floor. Full interactive timeline cells are 44px square. The read-only mini
+   timeline stays dense. */
 :root {
   --amisad-navy: #2b3a67;
   --amisad-terracotta: #e2725b;
@@ -24,8 +24,8 @@
   --warn: #b26a00;
   --bad: #b3352b;
 
-  /* Dark surface family for the data window. Hue-matched to the navy so the
-     two windows read as one product side by side. */
+  /* Dark surface family for the data window. Hue-matched to the navy, to show
+     the two windows as one product side by side. */
   --d-void: #0c1020;
   --d-deep: #131a30;
   --d-panel: #182140;
@@ -59,7 +59,7 @@ body {
 }
 .mono { font-family: "SF Mono", "Cascadia Mono", Consolas, "Roboto Mono", monospace; }
 
-/* REGION: Header chrome (both windows) */
+/* REGION: Header chrome (the two windows) */
 .bar {
   display: flex;
   align-items: center;
@@ -70,8 +70,9 @@ body {
   position: sticky;
   top: 0;
   z-index: 40;
-  /* Both windows declare viewport-fit=cover, so in landscape the page extends
-     under the notch; the inset has to be added on top of the base padding. */
+  /* The two windows declare viewport-fit=cover, thus in landscape the page
+     extends behind the notch. Use the larger of the base padding and the
+     inset. */
   padding-left: max(14px, env(safe-area-inset-left));
   padding-right: max(14px, env(safe-area-inset-right));
 }
@@ -93,14 +94,14 @@ body {
 .chip.bad { color: #ffb4a8; opacity: 1; }
 .chip.good { color: #9df5c8; opacity: 1; }
 /* A topology or consent chip can be wider than a phone (the core and edge
-   addresses alone run about 390px), and nowrap would then scroll the whole page
-   sideways. Safari before 15.4 ignores overflow-wrap: anywhere; the spaces in
-   the chip text still give it places to break. */
+   addresses alone use about 390px). With nowrap, the full page then scrolls
+   sideways. Safari before 15.4 ignores overflow-wrap: anywhere, but can break
+   at the spaces in the chip text. */
 @media (max-width: 600px) {
   .chip { white-space: normal; overflow-wrap: anywhere; }
 }
-/* Wrapped onto several rows, a pinned bar would hold a third of a phone screen
-   in either orientation, so there it scrolls away with the page. */
+/* A pinned bar that wraps onto several rows uses a third of a phone screen in
+   each orientation. Thus it scrolls with the page there. */
 @media (max-width: 700px), (max-height: 500px) {
   .bar { position: static; }
 }
@@ -135,8 +136,8 @@ button.danger:hover { background: #ee8570; }
 button.busy { background: var(--amisad-terracotta); }
 select {
   font: inherit;
-  /* 16px floor: iOS Safari zooms the whole page when a focused form control's
-     text is smaller, and the demo never zooms back out on its own. */
+  /* A 16px floor: iOS Safari zooms the full page if a focused form control's
+     text is smaller, and the demo does not zoom back out. */
   font-size: 1rem;
   min-height: 44px;
   padding: 0 10px;
@@ -164,10 +165,10 @@ select {
   font-weight: 700;
 }
 .hint { font-size: 0.75rem; color: var(--muted); margin: 4px 0 0 0; line-height: 1.45; }
-/* A link inside a hint (the cast's "Data window") is as short as the small text
-   around it. On a touch screen it takes the 44px floor; inline-flex because an
-   inline box ignores min-height. any-pointer also reaches a touch screen beside
-   a mouse, and a fine pointer keeps the dense line. */
+/* A link in a hint (the cast's "Data window") is as short as the small text
+   around it. On a touch screen, it gets the 44px floor, with inline-flex
+   because an inline box ignores min-height. any-pointer also applies to a touch
+   screen beside a mouse, and a fine pointer keeps the dense line. */
 @media (any-pointer: coarse) {
   .hint a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
 }
@@ -215,8 +216,8 @@ select {
 }
 .tl-label.on { color: var(--amisad-terracotta); font-weight: 700; }
 .tl-cells { display: flex; align-items: center; }
-/* The cell fills the lane so the interactive target is larger than its
-   inset status bar. Mini cells are read-only and keep their compact size. */
+/* The cell fills the lane. Thus the interactive target is larger than its
+   inset status bar. Mini cells are read-only and stay compact. */
 .tl-cell {
   width: var(--cell);
   min-width: var(--cell);
@@ -251,8 +252,8 @@ select {
 }
 .tl--mini .tl-cell::before { top: 2px; bottom: 2px; }
 .tl-cell.empty { cursor: default; }
-/* A ghost slot: the step exists in the script but has not run. Seeing all 69
-   of them before the demo starts is the point of the chart. */
+/* A ghost slot: the step is in the script but has not run. The purpose of the
+   chart is to show all 69 of them before the demo starts. */
 .tl-cell.ghost::after {
   content: "";
   position: absolute;
@@ -305,7 +306,7 @@ select {
   background: var(--d-void);
   color: var(--d-text);
   /* A faint horizontal rule pattern reads as a control-room surface without
-     costing a repaint per frame the way an animated overlay would. */
+     the repaint per frame of an animated overlay. */
   background-image: -webkit-linear-gradient(top, rgba(89, 224, 255, 0.035) 1px, transparent 1px);
   background-image: linear-gradient(to bottom, rgba(89, 224, 255, 0.035) 1px, transparent 1px);
   background-size: 100% 3px;

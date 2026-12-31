@@ -14,7 +14,7 @@
 .PRIVATEDATA
 #>
 
-# Publish a manual HEAD archive; see ../test.md#project-archive-helper.
+# Publish a manual HEAD archive. See ../test.md#project-archive-helper.
 #
 # .PARAMETER yuruna_root
 #   Yuruna framework checkout to publish into. Optional -- see

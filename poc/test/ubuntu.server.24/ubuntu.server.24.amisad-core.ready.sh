@@ -2,11 +2,11 @@
 # LICENSEURI https://yuruna.link/license
 # Copyright (c) 2026-2027 by Alisson Sol et al.
 # GUID: 4266ae95-bb37-4c94-9abc-528abc09316f
-# AmisAd POC - put the restored amisad-core in position for a scenario run: the
-# apiserver answering, the CNI able to place a sandbox, CoreDNS and every amisad
-# deployment restarted onto pods that exist now, and every NodePort answering.
-# Runs as a component step, so a cluster that has not converged is replayed from
-# the restore instead of failing the scenario that was about to use it.
+# AmisAd POC - prepares the restored amisad-core for a scenario run. The
+# apiserver and all NodePorts must answer, and the CNI must be able to make a
+# sandbox. CoreDNS and all amisad deployments restart on new pods. It runs as a
+# component step, thus a cluster that did not converge is replayed from the
+# restore and does not stop the next scenario.
 # --- REGION: Initialize environment
 set -euo pipefail
 
@@ -18,10 +18,10 @@ if [ -z "$REAL_HOME" ]; then
 fi
 
 # --- REGION: amisad_wait_apiserver
-# kubectl does not retry a refused TCP dial, and the snapshot's static-pod
-# apiserver only starts answering seconds after shell login, so poll a raw
-# endpoint before asking the cluster for anything. Bound the dial itself as
-# well as retries; a black-holed API must not outlive the restore's budget.
+# kubectl does not retry a refused TCP dial, and the static-pod apiserver of
+# the snapshot answers only seconds after shell login. Thus poll a raw
+# endpoint before other cluster requests. Put a limit on the dial and the
+# retries. A black-holed API must not use more than the restore budget.
 amisad_wait_apiserver() {
     local budget="${1:-300}" remaining max_time last_rc=0 response='' last_error=''
     local deadline=$((SECONDS + budget))
@@ -37,15 +37,15 @@ amisad_wait_apiserver() {
         fi
         if [ "$SECONDS" -lt "$deadline" ]; then sleep 1; fi
     done
-    echo "apiserver readiness budget (${budget}s) expired; last kubectl exit: ${last_rc}" >&2
+    echo "apiserver readiness budget (${budget}s) expired, last kubectl exit: ${last_rc}" >&2
     if [ -n "$last_error" ]; then printf '%s\n' "$last_error" >&2; fi
     return 1
 }
 
 # --- REGION: amisad_wait_flannel
-# /run is a tmpfs, so this file exists only once flannel has written it during
-# THIS boot -- the point from which the CNI can place a sandbox. A pod created
-# before it fails with a missing subnet.env and comes back at a new address.
+# /run is a tmpfs. Thus this file is there only after flannel wrote it during
+# THIS boot. Then the CNI can make a sandbox. A pod made before that stops
+# with a missing subnet.env and then gets a new address.
 amisad_wait_flannel() {
     local budget="${1:-300}" deadline
     deadline=$((SECONDS + budget))
@@ -63,7 +63,7 @@ amisad_wait_apiserver 300 || {
     exit 9
 }
 amisad_wait_flannel 300 || {
-    echo "flannel never wrote /run/flannel/subnet.env; the pod network cannot place new sandboxes" >&2
+    echo "flannel did not write /run/flannel/subnet.env. The pod network cannot place new sandboxes" >&2
     exit 9
 }
 SERVICES="seller-svc resource-svc ads-svc insights-svc platform-svc audit-svc connect-svc fabric-coordinator identity-mock ledger-svc"
@@ -79,10 +79,10 @@ done
 NODE_IP=$(hostname -I | awk '{print $1}')
 
 # --- REGION: amisad_wait_nodeport
-# Each request and retry fits in the remaining readiness budget. A stale
-# NodePort can otherwise spend over a minute in curl's default TCP timeout,
-# even after its replacement pod is ready. These node-local checks must not
-# follow a host or guest HTTP proxy.
+# Each request and retry is in the remaining readiness budget. With the
+# default TCP timeout of curl, an obsolete NodePort can use more than a
+# minute, also after its new pod is ready. These node-local checks must not
+# use a host or guest HTTP proxy.
 amisad_wait_nodeport() {
     local node_ip="$1" port="$2" budget="${3:-300}" remaining max_time last_rc=0
     local deadline=$((SECONDS + budget))
@@ -98,7 +98,7 @@ amisad_wait_nodeport() {
         fi
         if [ "$SECONDS" -lt "$deadline" ]; then sleep 1; fi
     done
-    echo "NodePort ${port} health budget (${budget}s) expired; last curl exit: ${last_rc}" >&2
+    echo "NodePort ${port} health budget (${budget}s) expired, last curl exit: ${last_rc}" >&2
     return 1
 }
 

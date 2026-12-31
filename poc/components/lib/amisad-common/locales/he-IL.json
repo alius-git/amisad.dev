@@ -59,7 +59,7 @@
       "text": "השירות אינו מתקדם בבקשה הנוכחית.",
       "source_hash": "721793ae0bed67dac689b7ea65c22c68e3b7393968f11f9d126d9bcadf9f25fa",
       "origin": "machine",
-      "description": "The running handler made no outbound progress within the stall limit; liveness probes restart the service."
+      "description": "The handler made no outbound progress in the stall limit. The liveness probes start the service again."
     },
     "unverified_actor": {
       "text": "לא ניתן היה לאמת את אסימון הגורם הפועל.",
@@ -77,7 +77,7 @@
       "text": "ייפוי הכוח כבר אינו חל על התאמה זו: הוא פג, בוטל או מציין כעת קטגוריה אחרת.",
       "source_hash": "9973d8c38daa22a82f164d2b7e5761129a1caff612ab1ca3b48c55515e6d30d4",
       "origin": "machine",
-      "description": "A held match was approved while its mandate no longer covered it (expired, or re-granted for another category); no mandate use, settlement instruction or order was recorded, and the match stays held. Revoking a mandate drops its holds instead."
+      "description": "A held match was approved, but its mandate did not cover it (the mandate expired or was granted again for a different category). No mandate use, settlement instruction or order was recorded, and the match stays held. A revoked mandate releases its holds."
     },
     "support_agent_required": {
       "text": "פעולה זו בתיק התמיכה מחייבת את הזהות של נציג התמיכה.",
@@ -89,7 +89,7 @@
       "text": "המזהה הזה אינו מוכר.",
       "source_hash": "355d5054cbe8f06fc321f3492672fe7e73008f02ad9cebd15ef453d176265cfd",
       "origin": "machine",
-      "description": "No shortlist or order is kept under the handle; handles do not survive a coordinator restart."
+      "description": "There is no shortlist or order for the handle. Handles do not continue after a restart of the coordinator."
     },
     "offer_not_on_shortlist": {
       "text": "ההצעה אינה ברשימה המקוצרת הזו.",
@@ -107,7 +107,7 @@
       "text": "הרשימה המקוצרת הזו כבר הוזמנה עם בחירה אחרת.",
       "source_hash": "7f18e530239f602af1e9175851234458f16e52996785dcd548b3016a8baa64bc",
       "origin": "machine",
-      "description": "The handle has a completed booking for another offer or slot; an identical replay answers 200 instead."
+      "description": "The handle has a completed booking for a different offer or slot. An identical replay answers 200."
     },
     "not_found": {
       "text": "המשאב המבוקש אינו קיים.",
@@ -119,13 +119,13 @@
       "text": "לא ניתן היה להגיע לשירות שהבקשה הזו תלויה בו. יש לנסות שוב את הבקשה.",
       "source_hash": "0bf7631c40c95bfdf07835f906f578407d78a525652c142f201a0e0e2dbb599d",
       "origin": "machine",
-      "description": "A call to another service failed before it returned an answer; detail names the service and the error."
+      "description": "A call to a different service failed before it returned an answer. detail names the service and the error."
     },
     "upstream_failed": {
       "text": "שירות שהבקשה הזו תלויה בו החזיר תשובה לא צפויה.",
       "source_hash": "7d67a9ba668890961e16cd7d9870add6be53ab1edfefebb2c5aac3f37f07ed78",
       "origin": "machine",
-      "description": "Another service answered with an unexpected status or a body that could not be read; detail carries its answer."
+      "description": "A different service answered with an unexpected status or an unreadable body. detail contains its answer."
     },
     "no_compliant_edge": {
       "text": "אין צומת קצה באזור תואם עם קיבולת עבור תחום השיפוט הזה.",
@@ -143,13 +143,13 @@
       "text": "סביבת ההתאמה התעלמה ממדיניות האישור הידני.",
       "source_hash": "daf63321c32026fa8bbd2f1eca6e85edfb78205d868b843d8781c8008ab384e9",
       "origin": "machine",
-      "description": "A delegated need was dispatched for a shortlist and a match record came back; no consent use or order was recorded for it."
+      "description": "A delegated need was dispatched for a shortlist, and the answer was a match record. No consent use or order was recorded for it."
     },
     "store_unavailable": {
       "text": "האחסון הקבוע של השירות אינו זמין. יש לנסות שוב את הבקשה.",
       "source_hash": "7df6832805f837f8c65b2c24c50d2a0e9b60cc3e471ab89fb836ae1e6f62f175",
       "origin": "machine",
-      "description": "A PostgreSQL statement failed while the connection stayed open, so the request was not applied; detail names the store and the error."
+      "description": "A PostgreSQL statement failed on an open connection. Thus the request was not applied. detail names the store and the error."
     },
     "write_token_required": {
       "text": "כדי להוסיף רשומות לפנקס, יש לספק את אסימון הכתיבה לפנקס.",

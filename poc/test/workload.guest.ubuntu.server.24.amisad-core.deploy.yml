@@ -4,8 +4,8 @@
 # Copyright (c) 2026-2027 by Alisson Sol et al.
 #
 # AmisAd POC - cluster VM deploy tier: restore the amisad-core-k8s snapshot, deploy the ten
-# services + demo users from the stash binaries, then snapshot as "amisad-core".
-# Every scenario restores that snapshot - that restore IS the per-scenario reset.
+# services + demo users from the stash binaries, then make the snapshot "amisad-core". Each
+# scenario restores it: that restore IS the per-scenario reset.
 
 sequence_guid: 4244dd04-5c0e-4b7d-9f3a-2e8d47c60a44
 sequence_revision: 5
@@ -22,9 +22,9 @@ requires_snapshot:
 variables:
   username: amisad-core-admin
   hostname: amisad-core
-  # Stash-service VM the binaries are pulled from (yuruna-stash-service).
-  # Discovered live at run time (Get-VMIP) instead of a hard-coded literal;
-  # the guest .deploy.sh aborts before deploying if this resolves empty.
+  # The stash service guest that supplies the binaries (yuruna-stash-service).
+  # Its address is found at run time (Get-VMIP), not hard-coded. If it is
+  # empty, the guest .deploy.sh stops before the deployment.
   stash_host: "${ext:stash-service.ResolveStashServiceAddress(yuruna-stash-service)}"
 
 # --- REGION: component
@@ -39,11 +39,11 @@ component:
 
 # --- REGION: workload
 workload:
-  # Two downloads are extracted here, so the launch command carries the SHA-256
-  # of each and the script verifies both before extracting: the project source archive
-  # (hashed by the host at step time) and the architecture-specific binary archive (the digest the
-  # host read from the build VM right after it uploaded, published by the
-  # compile sequence). See poc/test.md "Verified nested downloads".
+  # The script extracts two downloads and first compares each with its SHA-256 from the launch
+  # command. The host calculates the digest of the project source archive at step time. For the
+  # architecture-specific binary archive, the host read the digest from the build VM immediately
+  # after the upload, and the compile sequence published it. See poc/test.md "Verified nested
+  # downloads".
   - action: ssh_fetch_and_execute
     command: "STASH_HOST='${stash_host}' AMISAD_PROJECT_ARCHIVE_SHA256='${ext:digest.GetArchiveSha256(project)}' AMISAD_BINARIES_SHA256='${ext:digest.GetPublishedSha256(amisad-binaries)}' /usr/local/lib/yuruna/fetch-and-execute.sh data/work/project/poc/test/ubuntu.server.24/ubuntu.server.24.amisad-core.deploy.sh"
     timeout_seconds: 3600
@@ -54,17 +54,17 @@ workload:
     timeout_seconds: 300
     description: "Add non-admin demo users (maya, elena, tom, priya, marcel, kai, pat, alex, sam, dana, ingrid) + generate the core->edge demo SSH key pair (the private key stays in this VM)"
 
-  # Passwords via ssh_exec, the ssh action with sensitive masking in its
-  # handler (ssh_fetch_and_execute ignores 'sensitive'; vault plaintext must not
-  # ride an unmasked command line).
+  # The passwords go through ssh_exec, the ssh action with sensitive masking in
+  # its handler (ssh_fetch_and_execute ignores 'sensitive'). Vault plaintext
+  # must not be in an unmasked command line.
   - action: ssh_exec
     command: "printf 'maya:%s\\nelena:%s\\ntom:%s\\npriya:%s\\nmarcel:%s\\nkai:%s\\npat:%s\\nalex:%s\\nsam:%s\\ndana:%s\\ningrid:%s\\n' '${ext:authentication.GetPassword(maya)}' '${ext:authentication.GetPassword(elena)}' '${ext:authentication.GetPassword(tom)}' '${ext:authentication.GetPassword(priya)}' '${ext:authentication.GetPassword(marcel)}' '${ext:authentication.GetPassword(kai)}' '${ext:authentication.GetPassword(pat)}' '${ext:authentication.GetPassword(alex)}' '${ext:authentication.GetPassword(sam)}' '${ext:authentication.GetPassword(dana)}' '${ext:authentication.GetPassword(ingrid)}' | sudo chpasswd"
     timeout_seconds: 120
     sensitive: true
     description: "Set the demo users' vault-managed passwords"
 
-  # The step above rewrites /etc/shadow and an inline ssh_exec has no flush
-  # tail, so the flush is a step here (poc/test.md "Snapshot page-cache flush").
+  # The step above writes /etc/shadow, and an inline ssh_exec has no flush tail.
+  # Thus the flush is a step here (poc/test.md "Snapshot page-cache flush").
   - action: ssh_exec
     command: "sync"
     timeout_seconds: 120

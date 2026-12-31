@@ -2,10 +2,10 @@
 <!-- LICENSEURI https://yuruna.link/license -->
 <!-- Copyright (c) 2026-2027 by Alisson Sol et al. -->
 <!-- GUID: 42196dfd-7feb-4eb9-ad78-753b2f73aebc -->
-<!-- AmisAd data-view demo, Actions window: the whole scenario script as a
-     swimlane diagram plus the runner that executes the selected step
-     against the live lab. Served by ../Start-AmisAdDataViewDemo.ps1; the companion
-     Data is at /data and Slides at /slides.html. -->
+<!-- AmisAd data-view demo, Actions window: the full scenario script as a
+     swimlane diagram, and the runner that does the selected step on the live
+     lab. ../Start-AmisAdDataViewDemo.ps1 serves it. The Data page is at
+     /data, and the slides are at /slides.html. -->
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -128,8 +128,8 @@
         <span class="swatch" style="background:var(--act-1)"></span><b>Act I</b>
         <span class="swatch" style="background:var(--act-2);margin-left:10px"></span><b>Act II</b>
         <span class="swatch" style="background:var(--act-3);margin-left:10px"></span><b>Act III</b>
-        <span class="swatch" style="background:var(--warn);margin-left:10px"></span><b>refused -- the boundary held</b>
-        <span style="margin-left:10px">- dotted = not run yet - tap any slot to inspect it</span>
+        <span class="swatch" style="background:var(--warn);margin-left:10px"></span><b>rejected -- the boundary is intact</b>
+        <span style="margin-left:10px">- dotted = not started - tap a slot to see its data</span>
       </div>
     </div>
 
@@ -141,7 +141,7 @@
         <div class="panel" id="identity"></div>
         <div class="panel">
           <h2>Demo notebook</h2>
-          <p class="hint">IDs captured from responses; later steps reuse them automatically.</p>
+          <p class="hint">IDs from the responses. Subsequent steps use them automatically.</p>
           <div id="notebook"></div>
         </div>
         <div class="panel">

@@ -38,9 +38,9 @@
   var scan = { responses: 0, bytes: 0, identity_hits: 0, identity_what: "", context_hits: 0, context_where: {} };
 
   // --- REGION: Scanning
-  // Runs over every lab response the pump receives. Host-side endpoints are
-  // never scanned: /api/personas is the operator's own vault view, and
-  // /api/journal legitimately carries persona labels for the UI.
+  // Runs on each lab response that the pump receives. Host-side endpoints are
+  // not scanned: /api/personas is the operator's own vault view, and
+  // /api/journal correctly contains persona labels for the UI.
   function scanResponse(url, text) {
     if (!text) return;
     scan.responses++;
@@ -86,7 +86,7 @@
 
   async function pollBox(box) {
     var url = urlFor(box);
-    if (!url) return;                    // a lazy box whose id is not captured yet
+    if (!url) return;                    // a lazy box without a captured id
     var st = box_state[box.id] || (box_state[box.id] = { rows: [], attribution: "", flash_until: 0 });
     var res;
     try {
@@ -164,7 +164,7 @@
       for (var i = 0; i < AD.BOXES.length; i++) {
         var candidate = AD.BOXES[i];
         var last = last_run[candidate.id] || 0;
-        // Strict comparison preserves the first box on ties, matching the stable sort.
+        // Strict comparison keeps the first box on ties, as the stable sort does.
         if (last < oldest && due(candidate, now) && urlFor(candidate)) {
           oldest = last;
           box = candidate;
@@ -178,10 +178,10 @@
     }
   }
 
-  // VM power state and the per-service health dots ride the same pump at the
-  // slow cadence; a health probe going 502 through the proxy is exactly the
-  // "process is down" signal the room needs, and proves reachability along the
-  // path the demo itself uses.
+  // The same pump updates the VM power state and the per-service health dots
+  // at the slow cadence. A 502 for a health probe through the proxy is the
+  // "process is down" signal for the room. The probe also shows reachability
+  // on the path that the demo uses.
   var last_vm_at = 0;
   async function pumpVms() {
     if (Date.now() - last_vm_at < SLOW_PERIOD_MS) return;
@@ -229,9 +229,9 @@
       var who = (AD.PERSONAS[s.persona] || { name: s.persona }).name;
       ticker.unshift(AD.hhmmss(ev.ts) + "  " + s.id + "  " + who + " -- " + s.label +
         (s.status === "fail" ? "  [FAILED]" : s.status === "refused-pass" ? "  [refused, as designed]" : ""));
-      // Fast-poll exactly what this step can have changed, and hold the
-      // attribution until the value actually moves - so the line always names
-      // the step that caused the number on screen.
+      // Fast-poll only the values that this step can change, and keep the
+      // attribution until the value changes. Thus the line always names the
+      // step that caused the number on screen.
       var touches = s.touches || [];
       for (var t = 0; t < touches.length; t++) {
         var bs = box_state[touches[t]] || (box_state[touches[t]] = { rows: [], attribution: "", flash_until: 0 });
@@ -293,7 +293,7 @@
         html += "</div><div class=\"vm-cap\">" +
           (by_name[name] === "edge-a"
             ? "match environments run here"
-            : "registered, standing by -- sovereignty keeps this jurisdiction's traffic away") +
+            : "registered and available, but no traffic of this jurisdiction arrives here (sovereignty)") +
           "</div>";
       }
       html += "</div>";
@@ -324,7 +324,7 @@
           '<div class="src">' + (service_names[box.svc] || box.svc) + " - " + box.port + (st.stale ? " - " + st.stale : "") + "</div>";
         var rows = st.rows || [];
         if (!rows.length) {
-          html += '<div class="kv"><span>' + (urlFor(box) ? "waiting..." : "not yet in play") + "</span><span>--</span></div>";
+          html += '<div class="kv"><span>' + (urlFor(box) ? "waiting..." : "not in use at this time") + "</span><span>--</span></div>";
         }
         for (var r = 0; r < rows.length; r++) {
           var d = st.deltas && st.deltas[rows[r][0]];
@@ -395,8 +395,8 @@
       $("#clock").textContent = p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
     }, 1000);
 
-    // The pump: one lab request at a time, spaced so a full fast sweep lands
-    // in a few seconds without ever running two requests at once.
+    // The pump: only one lab request at a time. The spacing completes a full
+    // fast sweep in a small number of seconds.
     (async function loop() {
       for (;;) {
         try {
@@ -407,7 +407,8 @@
       }
     })();
 
-    // Flash decay and the disclosure countdown both need a repaint per second.
+    // Flash decay and the disclosure countdown each use one repaint per
+    // second.
     setInterval(function () { renderBoxes(); }, 1000);
   }
 

@@ -5,12 +5,12 @@
 name = "ledger-svc"
 version = "0.1.0"
 edition = "2021"
-# Lab toolchain pin (build VM + MODULE.bazel); keeps dependency resolution honest.
+# Lab toolchain pin (build VM + MODULE.bazel) for correct dependency resolution.
 rust-version = "1.99"
 description = "Append-only hash-chained consent and settlement ledgers and attestation log (AmisAd POC skeleton)"
 
 [dependencies]
 amisad-common = { path = "../../lib/amisad-common" }
-# PostgreSQL client for the durable ledger/catalog stores (DATABASE_URL-gated);
-# resolved for Bazel through crate_universe from the committed Cargo.lock.
+# PostgreSQL client for the durable ledger/catalog stores (DATABASE_URL-gated).
+# Resolved for Bazel through crate_universe from the committed Cargo.lock.
 postgres = "0.19"

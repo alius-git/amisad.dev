@@ -1,12 +1,12 @@
 // LICENSEURI https://yuruna.link/license
 // Copyright (c) 2026-2027 by Alisson Sol et al.
 // GUID: 427c3c48-cc3a-4a7e-bede-9fa2a942a288
-// Drives Chrome through its DevTools protocol with Node built-ins only, so the
-// check needs no browser automation package.
+// Controls Chrome through its DevTools protocol with only the built-in modules of
+// Node. Thus no browser automation package is necessary for the check.
 const fs = require('node:fs'), http = require('node:http'), os = require('node:os'), path = require('node:path');
 const assert = require('node:assert/strict'), { spawn, spawnSync } = require('node:child_process');
 
-// Node 20 exposes WebSocket only behind a flag; Node 22 and later expose it by default.
+// Node 20 supplies WebSocket only with a flag. Node 22 and later supply it by default.
 if (require.main === module && typeof WebSocket === 'undefined') {
   const child = spawnSync(process.execPath, ['--experimental-websocket', __filename], { stdio: 'inherit' });
   process.exit(child.status === null ? 1 : child.status);
@@ -37,7 +37,7 @@ function findChrome() {
       if (fs.existsSync(candidate)) return candidate;
     }
   }
-  throw new Error('Chrome or Chromium was not found; set CHROME_PATH');
+  throw new Error('Chrome or Chromium was not found. Set CHROME_PATH');
 }
 
 async function waitFor(read, what, limit_ms = 15000) {
@@ -120,8 +120,8 @@ async function main() {
     for (const [locale, title] of LOCALES) await checkLocale(cdp, base_url, user_agent, locale, title);
     console.log('PASS unknown deep link and home recovery in four locales.');
   } finally {
-    if (cdp) { try { await Promise.race([cdp.send('Browser.close'), new Promise(r => setTimeout(r, 2000))]); } catch { /* the browser may already be gone */ } cdp.close(); }
-    // The profile is removed only after the browser exits; Chrome writes into it while it shuts down.
+    if (cdp) { try { await Promise.race([cdp.send('Browser.close'), new Promise(r => setTimeout(r, 2000))]); } catch { /* the browser is possibly closed */ } cdp.close(); }
+    // Remove the profile only after the browser exits, because Chrome writes into it until then.
     if (browser && browser.exitCode === null && browser.signalCode === null) {
       const exited = new Promise(r => browser.once('exit', r));
       if (!await Promise.race([exited.then(() => true), new Promise(r => setTimeout(() => r(false), 5000))])) { browser.kill('SIGKILL'); await exited; }

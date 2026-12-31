@@ -45,7 +45,7 @@ paths:
         "503": { description: "fabric-coordinator was not available" }
   /v1/aggregates:
     get:
-      summary: "Aggregation cycle history (counts only; no identity, no content)"
+      summary: "Aggregation cycle history (only counts, no identity, no content)"
       responses:
         "200": { description: "cycles, latest_contributions, history" }
   /v1/insights/record:
@@ -61,7 +61,7 @@ paths:
         "400": { description: "The body is not JSON (invalid_request), or category or region is missing" }
   /v1/workbench:
     get:
-      summary: "Above-threshold aggregates only; below-threshold cells are suppressed (absent)"
+      summary: "Only the aggregates above the threshold. Cells below the threshold are absent (suppressed)."
       responses:
         "200": { description: "threshold, aggregates" }
   /v1/outlooks:

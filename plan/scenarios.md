@@ -71,7 +71,7 @@ Only Maya can make the decision.
 
 **Step-by-Step Sequence**
 
-1. Maya requests a midi dress with sleeves and fabric for warm weather. Maya gives a color exclusion ("not dusty blue"). The fitting must be near Maya's office before Friday. Maya selects manual closing.
+1. Maya requests a midi dress with sleeves and fabric for warm weather. Maya gives a color exclusion ("not dusty blue"). The fitting must be near Maya's office before Friday. Maya selects manual approval.
 2. Elena's offer catalog has some applicable dresses and a minimum of one dusty blue dress. Elena has appointments for fittings. One is on Thursday. The second seller in the test has offers after the deadline or too far from the office.
 3. The match environment returns only offers that agree with **all** conditions. The shortlist has no dusty blue dress and no offers from the seller too far from the office.
 4. Maya examines the shortlist in AmisAd/buyer. No match closed automatically. The system shows zero commitments.
@@ -229,7 +229,7 @@ Order events go back to that system.
 **Step-by-Step Sequence**
 
 1. Alex registers as an integration partner. Priya's participant registry examines identity and standing. Alex gets access only to the sandbox.
-2. Alex makes a connector in a sandbox tenant with the applicable versions of the contracts. The connector receives catalog data and inventory updates and sends webhooks for order events. The sandbox certifies the connector.
+2. Alex makes a connector in a sandbox tenant with the applicable versions of the contracts. The connector sends catalog data and inventory updates and receives webhooks for order events. The sandbox certifies the connector.
 3. Elena gives the connector access to the production tenant only for the catalog, inventory and orders. AmisAd/connect supplies credentials with these limits.
 4. The connector copies Elena's offer catalog from the enterprise resource planning (ERP) system to the tenant. The offers are available for matching. The test simulates a sale of the last unit of one item at the shop counter. The ERP system sends an inventory update. Stock in AmisAd goes to zero before the end of the synchronization interval.
 5. A buyer in the test enters a need for that item. The test finds no offer for the item. The buyer gets a match for an alternative in stock in the same offer catalog.

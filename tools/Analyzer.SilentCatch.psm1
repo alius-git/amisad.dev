@@ -35,11 +35,11 @@ function Find-SilentCatchClause {
         The catch clauses of a parsed script whose whole body discards the error.
     .DESCRIPTION
         An empty body (a comment is not a statement), or a body whose only
-        statement assigns $_ to $null. $PSItem is the same variable as $_.
-        Spacing never reaches the syntax tree and the comparisons ignore case,
-        so only the shape of the statement counts.
+        statement assigns $_ to $null. $PSItem is the same variable as $_. The
+        syntax tree has no spacing and the comparisons ignore case, thus only
+        the shape of the statement is important.
     .PARAMETER Ast
-        The parsed script; nested script blocks are searched too.
+        The parsed script. Nested script blocks are also searched.
     .OUTPUTS
         System.Management.Automation.Language.CatchClauseAst
     #>
@@ -70,12 +70,12 @@ function Find-SilentCatchClause {
 function Get-SilentCatchAllowance {
     <#
     .SYNOPSIS
-        How many catch blocks that discard the error a repository file may
-        still hold, and the list that says so.
+        The permitted number of catch blocks that discard the error in a
+        repository file, and the list that gives it.
     .PARAMETER relative_path
         The file's path below the repository root, with forward slashes.
     .OUTPUTS
-        A [pscustomobject] carrying List (repository-relative) and Count.
+        A [pscustomobject] with list (repository-relative) and count.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -88,13 +88,13 @@ function Get-SilentCatchAllowance {
     }
     $count = 0
     $path = Join-Path -Path $script:rule_root -ChildPath $list
-    # A list that is absent allows nothing. The private one is absent from the
-    # public tree, which carries none of the files it names.
+    # An absent list permits no such blocks. The private list is not in the
+    # public tree, which contains none of the files in that list.
     if (Test-Path -LiteralPath $path -PathType Leaf) {
         $entry = (ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($path))).files.PSObject.Properties[$relative_path]
         if ($entry) { $count = [int]$entry.Value }
     }
-    return [pscustomobject]@{ List = $list; Count = $count }
+    return [pscustomobject]@{ list = $list; count = $count }
 }
 
 # --- REGION: Measure-SilentCatch
@@ -104,17 +104,17 @@ function Measure-SilentCatch {
         Report the catch blocks that discard the error in a file that holds
         more of them than its allowance.
     .DESCRIPTION
-        The rule takes the file's tokens, not a syntax tree: PSScriptAnalyzer
-        calls a token rule once per file, but a syntax-tree rule once for
-        every node of its type (every script block, for a whole-file verdict),
-        each call a pipeline of its own in a runspace pool it builds for that
-        file. The tokens carry the whole text, and parsing it again costs less
-        than one of those calls.
+        The rule uses the tokens of the file and not a syntax tree.
+        PSScriptAnalyzer calls a token rule one time for each file, but a
+        syntax-tree rule for each node of its type (each script block, for a
+        full-file verdict). Each such call is a separate pipeline in a
+        runspace pool for that file. The tokens contain the full text, and a
+        new parse of it costs less than one of those calls.
 
-        A file over its allowance reports each such catch, because fixing any
-        one of them brings the file back within it. Text analyzed without a
-        file, such as an editor buffer, has no path to look up, so it is held
-        to an allowance of none, as is a file outside this repository.
+        A file above its allowance reports each such catch, because a
+        correction of one of them is sufficient for the allowance. Text
+        without a file, such as an editor buffer, has no path for the lookup.
+        Thus its allowance is none, as for a file outside this repository.
     .PARAMETER test_token
         The tokens of the analyzed text.
     .OUTPUTS
@@ -138,15 +138,15 @@ function Measure-SilentCatch {
             [IO.Path]::IsPathRooted($relative)) { $relative = $null }
     }
     $allowance = if ($relative) { Get-SilentCatchAllowance -relative_path $relative } else { $null }
-    if ($allowance -and $silent.Count -le $allowance.Count) { return }
+    if ($allowance -and $silent.Count -le $allowance.count) { return }
 
     foreach ($catch in $silent) {
         $shape = if ($catch.Body.Statements.Count -eq 0) { 'is empty' } else { 'only assigns $_ to $null' }
         $message = "This catch block $shape, which discards the error: write the reason (Write-Verbose or " +
             'Write-Warning), keep the error for a later decision, or rethrow it.'
         if ($allowance) {
-            $message += " $relative holds $($silent.Count) such catch block(s) and $($allowance.List) allows " +
-                "$($allowance.Count); that list only shrinks."
+            $message += " $relative has $($silent.Count) such catch block(s), and $($allowance.list) permits " +
+                "$($allowance.count). The numbers in that list can only decrease."
         }
         [Microsoft.Windows.PowerShell.ScriptAnalyzer.Generic.DiagnosticRecord]@{
             Message  = $message
@@ -157,6 +157,6 @@ function Measure-SilentCatch {
     }
 }
 
-# Only the rule is exported: PSScriptAnalyzer runs every exported function that
-# takes a syntax tree or tokens as a rule of its own.
+# Only the rule is exported, because PSScriptAnalyzer runs each exported
+# function that takes a syntax tree or tokens as a separate rule.
 Export-ModuleMember -Function Measure-SilentCatch

@@ -2,7 +2,7 @@
 
 # s010.certification sequence — The audit
 
-> One sentence: the auditor recomputes chains, residency, consent, and settlement evidence over a corpus spanning every kind of evidence s001-s009 produce, catches an injected tamper by recomputation, and certifies on evidence -- read-only throughout.
+> The auditor recomputes chains, residency, consent, and settlement evidence over a corpus spanning every kind of evidence s001-s009 produce. The auditor catches an injected tamper by recomputation, and certifies on evidence -- read-only throughout.
 
 See [../design.md](../design.md#9-diagrams) - [s010.certification](../scenarios.md#s010certification-independent-certification-of-the-full-evidence-trail).
 
