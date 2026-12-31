@@ -20,7 +20,7 @@ run_metadata_gate() {
     if ! NO_COLOR=1 pwsh -NoProfile -ExecutionPolicy Bypass -File "$metadata_gate" -Staged -Quiet -Root "$repo_root" >&2; then
         echo 'pre-commit: the source-metadata gate failed (see above). The commit is blocked.' >&2
         echo "  Add the lines it shows, or declare a generated or vendored path in the framework's" >&2
-        echo '  framework/tools/source-metadata.exemptions.json. git commit --no-verify skips the check (discouraged).' >&2
+        echo '  framework/tools/source-metadata.exemptions.json.' >&2
         return 1
     fi
 }

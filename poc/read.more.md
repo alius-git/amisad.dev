@@ -58,6 +58,12 @@ Each service runs in a software container with the files for that service.
 If a test uses an edge VM, the script copies `slice-runtime` to the VM with SSH and registers an edge in `resource-svc`.
 An edge is an endpoint with a region and a capacity.
 
+No test sequence starts `test/ubuntu.server.24/ubuntu.server.24.workload.k8s.amisad.sh`.
+You can run this script manually in one VM with Docker, Helm, a Kubernetes cluster and this repository in `~/yuruna/data/work/project`.
+It builds the 10 service images in the VM and sends them to a registry at `127.0.0.1:5000`.
+Then it installs the Helm charts with their default values, thus the services keep their data only in memory.
+The tests in `test/image_import_contracts.py` examine only the registry functions of this script.
+
 ## s001.fulfillment implementation notes
 
 In `s001.fulfillment`, the buyer CLI (`buyer-client`) sends a request for a gift from Maya in a need envelope.
