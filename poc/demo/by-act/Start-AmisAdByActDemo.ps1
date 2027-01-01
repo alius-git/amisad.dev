@@ -2,7 +2,7 @@
 .VERSION 2027.01.01
 .GUID 42b0ff39-ab6e-4de5-a099-664979112a02
 .AUTHOR Alisson Sol et al.
-.Copyright (c) 2026-2027 by Alisson Sol et al.
+.COPYRIGHT (c) 2026-2027 by Alisson Sol et al.
 .TAGS amisad poc demo serve
 .LICENSEURI https://yuruna.link/license
 .PROJECTURI https://amisad.com

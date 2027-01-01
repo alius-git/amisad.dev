@@ -2,7 +2,7 @@
 .VERSION 2027.01.01
 .GUID 429b5807-8003-4dea-bd4b-a962d5f7a4df
 .AUTHOR Alisson Sol et al.
-.Copyright (c) 2019-2027 by Alisson Sol et al.
+.COPYRIGHT (c) 2019-2027 by Alisson Sol et al.
 .TAGS yuruna lint pssa analyzer-rule catch
 .LICENSEURI https://yuruna.link/license
 .PROJECTURI https://yuruna.com

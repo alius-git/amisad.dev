@@ -2,7 +2,7 @@
 .VERSION 2027.01.01
 .GUID 42db3be5-9299-4386-ab00-b638128e3389
 .AUTHOR Alisson Sol et al.
-.Copyright (c) 2026-2027 by Alisson Sol et al.
+.COPYRIGHT (c) 2026-2027 by Alisson Sol et al.
 .TAGS amisad poc lab host portability
 .LICENSEURI https://yuruna.link/license
 .PROJECTURI https://amisad.com
