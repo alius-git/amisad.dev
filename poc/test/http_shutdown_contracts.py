@@ -23,6 +23,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 # The STALL_LIMIT of amisad-common, in seconds. No setting overrides it.
@@ -123,6 +124,21 @@ class RunningService:
         self.log.close()
 
 
+def fixture_compiler():
+    compiler = os.environ.get('RUSTC') or shutil.which('rustc')
+    if sys.platform != 'win32' or not compiler or os.environ.get('RUSTC') or os.environ.get('RUSTUP_TOOLCHAIN'):
+        return compiler
+    # Git for Windows supplies a link.exe that cannot link an MSVC binary.
+    linker = shutil.which('link.exe') or ''
+    rustup = shutil.which('rustup')
+    if rustup and linker.replace('\\', '/').lower().endswith('/git/usr/bin/link.exe'):
+        result = subprocess.run([rustup, 'which', '--toolchain', 'stable-x86_64-pc-windows-gnu', 'rustc'],
+                                capture_output=True, text=True, timeout=10)
+        if result.returncode == 0:
+            return result.stdout.strip()
+    return compiler
+
+
 class LifecycleFixture(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -132,7 +148,7 @@ class LifecycleFixture(unittest.TestCase):
         if supplied:
             cls.binary = Path(supplied).resolve()
         else:
-            compiler = os.environ.get('RUSTC') or shutil.which('rustc')
+            compiler = fixture_compiler()
             if not compiler:
                 raise unittest.SkipTest('rustc is necessary. Set RUSTC or AMISAD_LIFECYCLE_BINARY')
             output = Path(cls.build.name)
@@ -158,6 +174,24 @@ class LifecycleFixture(unittest.TestCase):
         self.assertTrue(service.directory.joinpath('dropped').exists(), 'service state was not dropped')
         with self.assertRaises(OSError):
             socket.create_connection(('127.0.0.1', service.port), timeout=.2)
+
+
+class CompilerSelection(unittest.TestCase):
+    def test_git_linker_uses_installed_gnu_rust_only_without_an_override(self):
+        tools = {'link.exe': 'C:/Program Files/Git/usr/bin/link.exe', 'rustc': 'rustc.exe', 'rustup': 'rustup.exe'}
+        with mock.patch.object(sys, 'platform', 'win32'), mock.patch.object(shutil, 'which', tools.get), \
+                mock.patch.dict(os.environ, {'RUSTC': '', 'RUSTUP_TOOLCHAIN': ''}), \
+                mock.patch.object(subprocess, 'run') as run:
+            run.return_value = subprocess.CompletedProcess([], 0, stdout='gnu/rustc.exe\n')
+            self.assertEqual(fixture_compiler(), 'gnu/rustc.exe')
+            run.return_value = subprocess.CompletedProcess([], 1)
+            self.assertEqual(fixture_compiler(), 'rustc.exe')
+            run.reset_mock()
+            os.environ['RUSTUP_TOOLCHAIN'] = 'custom'
+            self.assertEqual(fixture_compiler(), 'rustc.exe')
+            os.environ['RUSTC'] = 'custom/rustc.exe'
+            self.assertEqual(fixture_compiler(), 'custom/rustc.exe')
+            run.assert_not_called()
 
 
 class HttpLifecycle(LifecycleFixture):

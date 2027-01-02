@@ -3,6 +3,7 @@
 # Copyright (c) 2026-2027 by Alisson Sol et al.
 # GUID: 423a7477-2f5e-4b25-b30a-5adfef52b264
 """Find a bounded Bash that can execute fixtures on the native file system."""
+from contextlib import contextmanager
 import os
 from pathlib import Path
 import shutil
@@ -50,14 +51,31 @@ def run_probe(command, *, timeout, **options):
         return process
 
 
-def find_usable_bash(timeout=2):
+@contextmanager
+def probe_directory():
+    directory = tempfile.TemporaryDirectory(prefix='amisad Bash path with spaces ')
+    try:
+        yield Path(directory.name)
+    finally:
+        # Windows can keep the folder open for a short time after taskkill.
+        deadline = time.monotonic() + 1
+        while True:
+            try:
+                directory.cleanup()
+                break
+            except PermissionError as error:
+                if getattr(error, 'winerror', None) != 32 or time.monotonic() >= deadline:
+                    raise
+                time.sleep(.05)
+
+
+def find_usable_bash(timeout=8 if os.name == 'nt' else 2):
     deadline = time.monotonic() + timeout
     for candidate in bash_candidates():
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             break
-        with tempfile.TemporaryDirectory(prefix='amisad Bash path with spaces ') as directory:
-            root = Path(directory)
+        with probe_directory() as root:
             (root / 'bin').mkdir()
             source = root / 'input with spaces.txt'
             source.write_bytes(b'amisad-bash-fixture\n')

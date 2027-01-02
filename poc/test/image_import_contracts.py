@@ -48,7 +48,7 @@ build)
     ;;
 save)
     shift
-    for tag in "$@"; do grep -Fxq "$tag" built || exit 34; done
+    printf '%s\\n' "$@" | cmp -s - built || exit 34
     printf '%s\\n' "$@"
     [ "${FAIL_SAVE:-0}" = 0 ] || exit 22
     ;;
@@ -60,7 +60,7 @@ cat > imported
 [ "${FAIL_IMPORT:-0}" = 0 ] || exit 23''',
             'helm': '''echo "helm $*" >> actions
 [ "$1 $2" = 'upgrade --install' ] || exit 37
-while read -r tag; do grep -Fxq "$tag" imported || exit 38; done < built
+cmp -s built imported || exit 38
 [ "$(wc -l < imported)" -eq 10 ] || exit 39
 [ "$3" != "${FAIL_HELM:-}" ] || exit 24''',
             'kubectl': '''echo "kubectl $*" >> actions
@@ -74,9 +74,10 @@ if [ "$3" = wait ] && [[ "$*" == *"deployment/${FAIL_WAIT:-none}"* ]]; then exit
 
     @staticmethod
     def run_fixture(root, **changes):
+        # Git Bash starts more than 100 processes for the 10 deployments.
         result = subprocess.run([BASH, '-c', 'export PATH="$PWD/bin:$PATH"; exec "$BASH" case.sh'],
                                 cwd=root, env={**os.environ, **changes}, capture_output=True,
-                                text=True, timeout=12)
+                                text=True, timeout=60 if os.name == 'nt' else 12)
         actions = (root / 'actions').read_text().splitlines()
         return result, actions
 

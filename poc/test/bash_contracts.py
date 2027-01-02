@@ -146,6 +146,23 @@ class BashPrerequisites(unittest.TestCase):
                 mock.patch.object(support, 'run_probe', side_effect=OSError('fixture missing')):
             self.assertIsNone(support.find_usable_bash())
 
+    def test_probe_removes_the_folder_after_a_windows_sharing_violation(self):
+        cleanup = tempfile.TemporaryDirectory.cleanup
+        attempts = []
+
+        def release(directory):
+            attempts.append(Path(directory.name))
+            if len(attempts) == 1:
+                error = PermissionError()
+                error.winerror = 32
+                raise error
+            cleanup(directory)
+
+        with mock.patch.object(tempfile.TemporaryDirectory, 'cleanup', release):
+            self.assertIsNone(self.failed_launcher('raise SystemExit(126)'))
+        self.assertEqual(len(attempts), 2)
+        self.assertFalse(attempts[0].exists())
+
     def test_native_bash_proves_paths_shims_and_posix_tools(self):
         bash = support.find_usable_bash()
         if bash is None:
