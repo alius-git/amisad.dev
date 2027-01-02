@@ -1,5 +1,5 @@
 <#PSScriptInfo
-.VERSION 2027.01.01
+.VERSION 2027.01.02
 .GUID 423b0429-a6bf-4b76-884e-a2931b3a7781
 .AUTHOR Alisson Sol et al.
 .COPYRIGHT (c) 2026-2027 by Alisson Sol et al.
